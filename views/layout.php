@@ -13,6 +13,7 @@
  * @var string $year
  * @var string $content
  * @var string $pageTitle
+ * @var array<string, mixed> $shivaNav
  */
 $isHome = $canonical !== null;
 $anchor = static fn (string $id): string => $isHome ? '#' . $id : '/' . $lang . '#' . $id;
@@ -40,29 +41,24 @@ $anchor = static fn (string $id): string => $isHome ? '#' . $id : '/' . $lang . 
     <meta name="robots" content="noindex">
 <?php endif; ?>
     <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/assets/css/site.css?v=1">
+    <link rel="stylesheet" href="/assets/shiva-nav/shiva-nav.css?v=1">
+    <link rel="stylesheet" href="/assets/css/site.css?v=2">
 </head>
 <body>
 <a class="skip" href="#main"><?= $e($t->text('skip')) ?></a>
 
 <header class="site-header">
-    <div class="container header-inner">
-        <a class="brand" href="/<?= $e($lang) ?>" aria-label="Shiva Rescue OS">
-            <span class="brand-mark" aria-hidden="true">SC</span>
-            <span class="brand-text"><strong>Shiva Computers</strong><span><?= $e($t->text('brand_sub')) ?></span></span>
-        </a>
-        <nav class="main-nav" aria-label="<?= $e($t->text('nav.label')) ?>">
-            <ul>
-                <li><a href="<?= $e($anchor('features')) ?>"><?= $e($t->text('nav.features')) ?></a></li>
-                <li><a href="<?= $e($anchor('process')) ?>"><?= $e($t->text('nav.process')) ?></a></li>
-                <li><a href="<?= $e($anchor('safety')) ?>"><?= $e($t->text('nav.safety')) ?></a></li>
-                <li><a href="<?= $e($anchor('status')) ?>"><?= $e($t->text('nav.status')) ?></a></li>
-                <li><a href="<?= $e($anchor('faq')) ?>"><?= $e($t->text('nav.faq')) ?></a></li>
-            </ul>
-        </nav>
-        <div class="header-actions">
-            <a class="lang" href="/<?= $e($otherLang) ?>" hreflang="<?= $e($otherLang) ?>" lang="<?= $e($otherLang) ?>" title="<?= $e($t->text('lang_switch_label')) ?>"><?= $e($t->text('lang_switch')) ?></a>
-            <a class="btn btn-small" href="<?= $e($contactUrl) ?>"><?= $e($t->text('nav.contact')) ?></a>
+<?php require __DIR__ . '/../shiva-nav/header.php'; ?>
+    <div class="product-bar">
+        <div class="container product-bar-inner">
+            <a class="product-name" href="/<?= $e($lang) ?>"><span class="product-mark" aria-hidden="true">RO</span>Shiva Rescue OS</a>
+            <nav class="product-nav" aria-label="<?= $e($t->text('nav.label')) ?>">
+                <ul>
+<?php foreach (['features', 'process', 'safety', 'status', 'faq'] as $section): ?>
+                    <li><a href="<?= $e($anchor($section)) ?>"><?= $e($t->text('nav.' . $section)) ?></a></li>
+<?php endforeach; ?>
+                </ul>
+            </nav>
         </div>
     </div>
 </header>

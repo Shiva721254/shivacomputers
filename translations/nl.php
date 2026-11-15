@@ -12,7 +12,7 @@ return [
     'skip' => 'Direct naar de inhoud',
     'brand_sub' => 'Rescue OS',
     'nav' => [
-        'label' => 'Hoofdmenu',
+        'label' => 'Onderdelen van Shiva Rescue OS',
         'why' => 'Waarom',
         'features' => 'Functies',
         'process' => 'Werkwijze',

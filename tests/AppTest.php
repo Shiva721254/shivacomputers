@@ -19,6 +19,7 @@ final class AppTest extends TestCase
             'phone' => null,
             'languages' => ['en', 'nl'],
             'default_language' => 'en',
+            'assist_site_url' => 'https://assist.shivacomputers.nl',
             'hsts' => true,
         ], $overrides);
 
@@ -128,7 +129,8 @@ final class AppTest extends TestCase
         self::assertStringNotContainsString('<script', $body);
         self::assertStringNotContainsString('<form', $body);
         self::assertStringNotContainsString('<iframe', $body);
-        self::assertDoesNotMatchRegularExpression('/(src|href)="https?:\/\/(?!shivacomputers\.nl|rescue\.shivacomputers\.nl)/', $body);
+        // Links may only go to shivacomputers.nl and its subdomains (the shared menu links to all three sites).
+        self::assertDoesNotMatchRegularExpression('/(src|href)="https?:\/\/(?!(?:[a-z0-9-]+\.)?shivacomputers\.nl[\/"])/', $body);
     }
 
     public function testCallButtonOnlyAppearsWhenPhoneIsConfigured(): void
@@ -148,5 +150,30 @@ final class AppTest extends TestCase
         self::assertStringContainsString('fictieve gegevens', $nl);
         self::assertStringContainsString('In development', $en);
         self::assertStringContainsString('fictional data', $en);
+    }
+
+    public function testSharedShivaComputersMenuIsOnTop(): void
+    {
+        $body = $this->app()->handle('GET', '/nl')->body;
+        $bar = substr($body, (int) strpos($body, '<div class="snav"'), (int) strpos($body, '<div class="product-bar">') - (int) strpos($body, '<div class="snav"'));
+
+        self::assertStringContainsString('<a class="snav-brand" href="https://shivacomputers.nl/nl"', $bar);
+        self::assertStringContainsString('href="https://assist.shivacomputers.nl/nl"', $bar);
+        self::assertStringContainsString('href="https://shivacomputers.nl/nl/contact"', $bar);
+        self::assertStringContainsString('<a href="/nl" aria-current="page"><strong>Shiva Rescue OS</strong>', $bar);
+        self::assertStringContainsString('<summary class="snav-link is-active">Computerhulp</summary>', $bar);
+        self::assertStringContainsString('<a class="snav-lang" href="/en" hreflang="en"', $bar);
+    }
+
+    public function testProductBarLinksToTheSectionsOfThisPage(): void
+    {
+        $body = $this->app()->handle('GET', '/en')->body;
+        $product = substr($body, (int) strpos($body, '<div class="product-bar">'));
+        $product = substr($product, 0, (int) strpos($product, '</header>'));
+
+        foreach (['features', 'process', 'safety', 'status', 'faq'] as $section) {
+            self::assertStringContainsString('href="#' . $section . '"', $product);
+            self::assertStringContainsString('id="' . $section . '"', $body);
+        }
     }
 }

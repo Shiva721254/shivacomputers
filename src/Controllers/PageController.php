@@ -7,6 +7,7 @@ namespace ShivaRescue\Controllers;
 use ShivaRescue\Http\Response;
 use ShivaRescue\Translator;
 use ShivaRescue\View;
+use ShivaNav\Navigation;
 
 final class PageController
 {
@@ -15,6 +16,7 @@ final class PageController
         private readonly array $config,
         private readonly View $view,
         private readonly string $translationDir,
+        private readonly Navigation $navigation,
     ) {
     }
 
@@ -41,7 +43,15 @@ final class PageController
             }
         }
 
+        $other = $lang === 'nl' ? 'en' : 'nl';
+
         return $this->view->render($template, [
+            'shivaNav' => $this->navigation->build($lang, 'rescue', [[
+                'code' => $other,
+                'name' => $t->text('lang_switch'),
+                'title' => $t->text('lang_switch_label'),
+                'url' => '/' . $other,
+            ]]),
             't' => $t,
             'pageTitle' => $t->text($template === '404' ? 'meta.not_found_title' : 'meta.title'),
             'lang' => $lang,

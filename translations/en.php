@@ -12,7 +12,7 @@ return [
     'skip' => 'Skip to content',
     'brand_sub' => 'Rescue OS',
     'nav' => [
-        'label' => 'Main menu',
+        'label' => 'Shiva Rescue OS sections',
         'why' => 'Why',
         'features' => 'Features',
         'process' => 'Process',

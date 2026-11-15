@@ -23,6 +23,9 @@ return [
     // Main website. Contact and privacy links point here, so this site has no forms and no cookies.
     'main_site_url' => rtrim((string) $env('MAIN_SITE_URL', 'https://shivacomputers.nl'), '/'),
 
+    // Shiva Assist subdomain, linked from the shared Shiva Computers menu (shiva-nav/).
+    'assist_site_url' => rtrim((string) $env('ASSIST_SITE_URL', 'https://assist.shivacomputers.nl'), '/'),
+
     // Optional business phone number in international format, e.g. "+31612345678". Null hides the call button.
     'phone' => $env('BUSINESS_PHONE'),
 

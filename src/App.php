@@ -6,6 +6,7 @@ namespace ShivaRescue;
 
 use ShivaRescue\Controllers\PageController;
 use ShivaRescue\Http\Response;
+use ShivaNav\Navigation;
 
 /**
  * Front controller: maps a request to a response.
@@ -24,7 +25,14 @@ final class App
     /** @param array<string, mixed> $config */
     public function __construct(private readonly array $config, string $root)
     {
-        $this->pages = new PageController($config, new View($root . '/views'), $root . '/translations');
+        // The shared Shiva Computers menu (identical copy in every site, see shiva-nav/README.md).
+        require_once $root . '/shiva-nav/Navigation.php';
+        $navigation = new Navigation(
+            ['main' => $config['main_site_url'], 'rescue' => $config['base_url'], 'assist' => $config['assist_site_url']],
+            'rescue',
+            $config['env'] === 'development',
+        );
+        $this->pages = new PageController($config, new View($root . '/views'), $root . '/translations', $navigation);
     }
 
     public function handle(string $method, string $uri, bool $https = false): Response
