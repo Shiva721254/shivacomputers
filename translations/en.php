@@ -8,13 +8,20 @@ return [
     ],
     'skip' => 'Skip to content',
     'brand_label' => 'Shiva Assist home page',
-    'lang_switch' => 'Nederlands',
-    'lang_switch_label' => 'Bekijk deze pagina in het Nederlands',
+    // Describes this language. Shown to visitors of OTHER languages in the language switcher, so it is
+    // written in this language itself.
+    'language' => [
+        'name' => 'English',
+        'switch_label' => 'View this page in English',
+        'locale' => 'en_GB',
+        'date_format' => 'j M Y',
+    ],
     'status_badge' => 'In development · not yet available',
     'nav' => [
         'label' => 'Main navigation',
         'menu' => 'Menu',
         'breadcrumb' => 'Breadcrumb',
+        'language' => 'Language',
         'home' => 'Home',
         'how-it-works' => 'How it works',
         'emergency' => 'PC won’t start',

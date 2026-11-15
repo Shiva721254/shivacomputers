@@ -12,6 +12,9 @@ use ShivaAssist\View\View;
 
 final class PageController
 {
+    /** @var array<string, Translator> */
+    private array $translators = [];
+
     /** @param array<string, mixed> $config */
     public function __construct(
         private readonly array $config,
@@ -45,10 +48,40 @@ final class PageController
         return Response::html($this->render('500', $lang, null), 500);
     }
 
+    /**
+     * Links to the same page in every other supported language. Each label comes from that language's
+     * own translation file, so "Nederlands" is always written in Dutch, whatever page it appears on.
+     *
+     * @return list<array{code: string, name: string, label: string, url: string}>
+     */
+    private function languageLinks(string $current, string $slug): array
+    {
+        $links = [];
+        foreach ($this->config['languages'] as $code) {
+            if ($code === $current) {
+                continue;
+            }
+            $other = $this->translator($code);
+            $links[] = [
+                'code' => $code,
+                'name' => $other->text('language.name'),
+                'label' => $other->text('language.switch_label'),
+                'url' => Pages::path($code, $slug),
+            ];
+        }
+
+        return $links;
+    }
+
+    private function translator(string $lang): Translator
+    {
+        return $this->translators[$lang] ??= new Translator($lang, $this->translationDir);
+    }
+
     /** @param array<string, mixed> $extra */
     private function render(string $template, string $lang, ?string $slug, array $extra = []): string
     {
-        $t = new Translator($lang, $this->translationDir);
+        $t = $this->translator($lang);
         $base = $this->config['base_url'];
         $main = $this->config['main_site_url'];
         $titleKey = in_array($template, ['404', '500'], true) ? 'errors.' . $template . '.title' : 'pages.' . $template . '.meta_title';
@@ -63,7 +96,7 @@ final class PageController
         return $this->view->page(in_array($template, ['404', '500'], true) ? 'error' : $template, array_merge([
             't' => $t,
             'lang' => $lang,
-            'otherLang' => $lang === 'nl' ? 'en' : 'nl',
+            'languages' => $this->languageLinks($lang, $slug ?? ''),
             'slug' => $slug,
             'template' => $template,
             'pageTitle' => $t->text($titleKey),
@@ -72,7 +105,6 @@ final class PageController
             'alternates' => $alternates,
             'defaultLang' => $this->config['default_language'],
             'url' => static fn (string $page = ''): string => Pages::path($lang, $page),
-            'otherLangUrl' => Pages::path($lang === 'nl' ? 'en' : 'nl', $slug ?? ''),
             'mainSite' => $main . '/' . $lang,
             'contactUrl' => $main . '/' . $lang . '/contact',
             'privacyUrl' => $main . '/' . $lang . '/privacy',

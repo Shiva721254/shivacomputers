@@ -2,7 +2,7 @@
 
 Product website and public update API for **Shiva Assist**, the Windows diagnostic, repair and recovery application by Shiva Computers. Specification: *SC-SA-PRA v2.0, Product Requirements & Technical Architecture*.
 
-Same architecture as the main website and `rescue.shivacomputers.nl`: PHP 8.2+ MVC, no Composer packages in production, no database, no JavaScript, no cookies, Dutch and English.
+Same architecture as the main website and `rescue.shivacomputers.nl`: PHP 8.2+ MVC, no Composer packages in production, no database, no JavaScript, no cookies. **English is the default language**; Dutch is available, and more languages can be added without code changes.
 
 ## Start locally
 
@@ -12,7 +12,7 @@ Same architecture as the main website and `rescue.shivacomputers.nl`: PHP 8.2+ M
 docker compose up --build -d
 ```
 
-Open http://localhost:8083/nl or http://localhost:8083/en. Stop with `docker compose down`.
+Open http://localhost:8083 (redirects to `/en`) or http://localhost:8083/nl. Stop with `docker compose down`.
 Ports: 8080 main website · 8081 remote support portal · 8082 rescue site · **8083 this site**.
 
 **PHP CLI** (without Docker):
@@ -25,7 +25,7 @@ php -S localhost:8083 -t public public/index.php
 
 | Route | Content |
 |---|---|
-| `/` | 302 → `/nl` |
+| `/` | 302 → `/en` (the default language) |
 | `/{lang}` | Home: hero with dashboard preview, approach, 12 checks, findings explained, two routes, safety, free promise, FAQ |
 | `/{lang}/how-it-works` | Seven-stage journey, repair transaction, offline use |
 | `/{lang}/emergency` | PC won't start: first steps, escalation ladder, recovery USB (planned), help today |
@@ -37,7 +37,7 @@ php -S localhost:8083 -t public public/index.php
 | `/api/v1/releases/latest?channel=stable\|preview` | Latest release for the desktop app's update check (JSON, RFC 9457 errors) |
 | `/sitemap.xml` | Generated from the page list |
 
-`{lang}` is `nl` or `en`. Everything else returns a 404 page in the right language (or a JSON problem for `/api/...`).
+`{lang}` is any configured language (now `en`, `nl`). Everything else returns a 404 page in the right language (or a JSON problem for `/api/...`).
 
 ## Architecture
 
@@ -60,18 +60,28 @@ public/index.php ──► Kernel ──► Router ──► Controller ──�
 | `src/I18n/`, `src/View/` | Translator (dotted keys, fails loudly on a missing key) and template renderer |
 | `src/Pages.php` | **One list** of pages that drives routing, navigation, sitemap and tests |
 | `views/` | `layout.php`, `pages/*.php`, `partials/*.php` (icons, app preview, page header, call to action) |
-| `translations/` | `nl.php`, `en.php`: all text. Tests require both to have exactly the same structure |
+| `translations/` | One file per language (`en.php` is the reference). Each file also describes its own language: name, switch label, locale, date format |
 | `data/releases.json` | Release manifest (empty until the first release) |
 
 Design rules: templates escape all output with `$e()`; no inline styles or scripts (the CSP blocks them); controllers depend on the `ReleaseRepository` interface, so a database can replace the JSON file in stage 4 without touching pages or the API.
+
+### Languages
+
+English is the default (`default_language` in `config/app.php`). Visitors switch language with the globe link in the header; it keeps them on the same page. With two languages the switch is a single link; from three languages on it automatically becomes a menu.
+
+**Adding a language**, for example German:
+
+1. Copy `translations/en.php` to `translations/de.php` and translate every text. Set the `language` block in the new file: `name` (`Deutsch`), `switch_label` (`Diese Seite auf Deutsch anzeigen`), `locale` (`de_DE`) and `date_format`.
+2. Add `'de'` to `languages` in `config/app.php`.
+3. Run the tests. They check that the new file has exactly the same keys and list lengths as English, that config and files match, and every page then renders in German too. Routes, hreflang links, the sitemap and the language menu pick it up automatically.
 
 ### Adding a page
 
 1. Add the slug to `Pages::ALL` (and to `Pages::NAVIGATION` if it belongs in the menu).
 2. Create `views/pages/{slug}.php`.
-3. Add `pages.{slug}` with `meta_title`, `meta_description`, `crumb`, `eyebrow`, `title`, `lead` to **both** translation files.
+3. Add `pages.{slug}` with `meta_title`, `meta_description`, `crumb`, `eyebrow`, `title`, `lead` to **every** translation file.
 
-The tests then check the new page in both languages automatically.
+The tests then check the new page in every language automatically.
 
 ## Publishing a release
 
@@ -121,14 +131,14 @@ composer install
 composer test
 ```
 
-71 test cases: every page in both languages (status, canonical, hreflang, one `<h1>`, no inline styles or scripts), redirects, 404s and 405s, security headers and CSP, HSTS rules, no error details in production, no cookies, release validation (13 invalid-field cases, look-alike hosts), repository behaviour, API responses, and identical NL/EN translation structure. CI runs them on PHP 8.2, 8.3 and 8.4.
+76 test cases: every page in every language (status, canonical, hreflang, one `<h1>`, no inline styles or scripts), redirects, 404s and 405s, security headers and CSP, HSTS rules, no error details in production, no cookies, release validation (13 invalid-field cases, look-alike hosts), repository behaviour, API responses, identical translation structure for every language, and a simulated third language to prove the language menu, routes and sitemap scale. CI runs them on PHP 8.2, 8.3 and 8.4.
 
 ## Deploying on STRATO
 
 1. In the STRATO panel, create the subdomain **assist.shivacomputers.nl** and enable SSL for it. Check PHP ≥ 8.2.
 2. Point the subdomain's document root to the project's **`public/`** folder. `src/`, `views/`, `translations/`, `config/` and `data/` must stay outside the web root.
 3. Upload with SFTP (not `vendor/`, `tests/` or `.git/`). Check that `public/.htaccess` is present and URL rewriting works.
-4. Test `/nl`, `/en`, every page, `/api/v1/health` and HTTPS. Confirm `/data/releases.json` returns 404.
+4. Test `/` (should go to `/en`), `/en`, `/nl`, every page, `/api/v1/health` and HTTPS. Confirm `/data/releases.json` returns 404.
 5. Add `assist.shivacomputers.nl` to the main website's navigation or footer when you want it to be found.
 
 ## Before going live: content to confirm

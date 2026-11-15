@@ -21,8 +21,8 @@ use ShivaAssist\View\View;
  *   Request → Router → Controller → Response → SecurityHeaders
  *
  * Routes
- *   GET /                         302 → /nl
- *   GET /{lang}                   home page (nl, en)
+ *   GET /                         302 → /{default_language} (en)
+ *   GET /{lang}                   home page in any configured language
  *   GET /{lang}/{page}            pages listed in Pages::ALL
  *   GET /{lang}/contact|privacy   302 → main website
  *   GET /api/v1/health            service status (JSON)
@@ -38,10 +38,10 @@ final class Kernel
     private readonly SecurityHeaders $security;
 
     /** @param array<string, mixed> $config */
-    public function __construct(private readonly array $config, string $root, ?ReleaseRepository $releases = null)
+    public function __construct(private readonly array $config, string $root, ?ReleaseRepository $releases = null, ?string $translationDir = null)
     {
         $releases ??= new JsonReleaseRepository($config['releases_file'], $config['download_hosts']);
-        $this->pages = new PageController($config, new View($root . '/views'), $root . '/translations', $releases);
+        $this->pages = new PageController($config, new View($root . '/views'), $translationDir ?? $root . '/translations', $releases);
         $this->security = new SecurityHeaders((bool) $config['hsts'] && $config['env'] === 'production');
         $this->router = $this->routes(new ApiController($releases), new SeoController($config));
     }

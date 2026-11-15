@@ -36,21 +36,51 @@ final class TranslationTest extends TestCase
         return $shape;
     }
 
-    public function testDutchAndEnglishHaveExactlyTheSameStructure(): void
+    /** @return list<string> Every language with a translation file. */
+    private static function languages(): array
     {
-        $nl = self::shape(self::load('nl'));
-        $en = self::shape(self::load('en'));
+        return array_map(static fn (string $f): string => basename($f, '.php'), glob(dirname(__DIR__) . '/translations/*.php') ?: []);
+    }
 
-        self::assertSame([], array_keys(array_diff_key($nl, $en)), 'Only in Dutch');
-        self::assertSame([], array_keys(array_diff_key($en, $nl)), 'Only in English');
-        foreach ($nl as $path => $type) {
-            self::assertSame($type, $en[$path], 'Different type or list length at ' . $path);
+    public function testEveryLanguageHasExactlyTheSameStructureAsEnglish(): void
+    {
+        $reference = self::shape(self::load('en'));
+
+        foreach (self::languages() as $lang) {
+            $shape = self::shape(self::load($lang));
+            self::assertSame([], array_keys(array_diff_key($reference, $shape)), 'Missing in ' . $lang);
+            self::assertSame([], array_keys(array_diff_key($shape, $reference)), 'Extra in ' . $lang);
+            foreach ($reference as $path => $type) {
+                self::assertSame($type, $shape[$path], "Different type or list length at $path in $lang");
+            }
+        }
+    }
+
+    public function testConfiguredLanguagesAndTranslationFilesMatch(): void
+    {
+        $config = require dirname(__DIR__) . '/config/app.php';
+        $files = self::languages();
+        sort($files);
+        $configured = $config['languages'];
+        sort($configured);
+
+        self::assertSame($files, $configured, 'Each configured language needs a translation file, and the reverse');
+        self::assertTrue(in_array($config['default_language'], $config['languages'], true), 'Default language must be configured');
+        self::assertSame('en', $config['default_language']);
+    }
+
+    public function testEachLanguageDescribesItself(): void
+    {
+        foreach (self::languages() as $lang) {
+            $language = self::load($lang)['language'];
+            self::assertTrue(preg_match('/^[a-z]{2}_[A-Z]{2}$/', $language['locale']) === 1, "Locale of $lang");
+            self::assertNotSame('', $language['name']);
         }
     }
 
     public function testNoEmptyOrPlaceholderTexts(): void
     {
-        foreach (['nl', 'en'] as $lang) {
+        foreach (self::languages() as $lang) {
             $data = self::load($lang);
             array_walk_recursive($data, static function (mixed $value) use ($lang): void {
                 if (is_string($value)) {
@@ -63,7 +93,7 @@ final class TranslationTest extends TestCase
 
     public function testEveryPageHasMetadataAndHeader(): void
     {
-        foreach (['nl', 'en'] as $lang) {
+        foreach (self::languages() as $lang) {
             $pages = self::load($lang)['pages'];
             foreach (Pages::ALL as $template) {
                 self::assertArrayHasKey($template, $pages, $lang);

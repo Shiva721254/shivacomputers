@@ -13,19 +13,24 @@ final class RoutingTest extends TestCase
 {
     use TestSupport;
 
-    public function testRootRedirectsToDutch(): void
+    public function testRootRedirectsToEnglish(): void
     {
         $response = self::request('GET', '/');
 
         self::assertSame(302, $response->status);
-        self::assertSame('/nl', $response->header('Location'));
+        self::assertSame('/en', $response->header('Location'));
+    }
+
+    public function testDefaultLanguageIsConfigurable(): void
+    {
+        self::assertSame('/nl', self::request('GET', '/', ['default_language' => 'nl'])->header('Location'));
     }
 
     /** @return array<string, array{string, string}> */
     public static function allPages(): array
     {
         $cases = [];
-        foreach (['nl', 'en'] as $lang) {
+        foreach (['en', 'nl'] as $lang) {
             foreach (array_keys(Pages::ALL) as $slug) {
                 $cases[$lang . ' ' . ($slug === '' ? 'home' : $slug)] = [$lang, $slug];
             }
@@ -43,7 +48,7 @@ final class RoutingTest extends TestCase
         self::assertSame(200, $response->status, $path);
         self::assertStringContainsString('<html lang="' . $lang . '">', $response->body);
         self::assertStringContainsString('<link rel="canonical" href="https://assist.shivacomputers.nl' . $path . '">', $response->body);
-        self::assertStringContainsString('hreflang="x-default" href="https://assist.shivacomputers.nl' . Pages::path('nl', $slug) . '"', $response->body);
+        self::assertStringContainsString('hreflang="x-default" href="https://assist.shivacomputers.nl' . Pages::path('en', $slug) . '"', $response->body);
         self::assertSame(1, substr_count($response->body, '<h1'), 'Exactly one h1 on ' . $path);
         self::assertStringNotContainsString('style="', $response->body, 'Inline styles are blocked by the CSP');
         self::assertStringNotContainsString('<script', $response->body);
@@ -60,6 +65,39 @@ final class RoutingTest extends TestCase
     {
         self::assertStringContainsString('href="/en/security" hreflang="en"', self::request('GET', '/nl/security')->body);
         self::assertStringContainsString('href="/nl/security" hreflang="nl"', self::request('GET', '/en/security')->body);
+    }
+
+    public function testLanguageSwitchIsWrittenInTheTargetLanguage(): void
+    {
+        $body = self::request('GET', '/en')->body;
+
+        self::assertStringContainsString('lang="nl" title="Bekijk deze pagina in het Nederlands"><svg', $body);
+        self::assertStringContainsString('<span>Nederlands</span>', $body);
+        self::assertStringContainsString('<meta property="og:locale" content="en_GB">', $body);
+    }
+
+    public function testThreeOrMoreLanguagesGetAMenu(): void
+    {
+        // Simulates a future third language by serving the English file under another code.
+        $dir = sys_get_temp_dir() . '/assist-i18n-' . getmypid();
+        @mkdir($dir);
+        foreach (['en', 'nl'] as $code) {
+            copy(dirname(__DIR__) . '/translations/' . $code . '.php', $dir . '/' . $code . '.php');
+        }
+        $de = (string) file_get_contents($dir . '/en.php');
+        file_put_contents($dir . '/de.php', str_replace(["'name' => 'English'", "'locale' => 'en_GB'"], ["'name' => 'Deutsch'", "'locale' => 'de_DE'"], $de));
+
+        $kernel = new \ShivaAssist\Kernel(array_merge(self::kernelConfig(), ['languages' => ['en', 'nl', 'de']]), dirname(__DIR__), null, $dir);
+        $body = $kernel->handle(\ShivaAssist\Http\Request::create('GET', '/de/pricing'))->body;
+
+        self::assertStringContainsString('<details class="langs">', $body);
+        self::assertStringContainsString('<a href="/en/pricing" hreflang="en"', $body);
+        self::assertStringContainsString('<a href="/nl/pricing" hreflang="nl"', $body);
+        self::assertStringContainsString('hreflang="de" href="https://assist.shivacomputers.nl/de/pricing"', $body);
+        self::assertSame(count(Pages::ALL) * 3, substr_count($kernel->handle(\ShivaAssist\Http\Request::create('GET', '/sitemap.xml'))->body, '<loc>'));
+
+        array_map('unlink', glob($dir . '/*.php') ?: []);
+        rmdir($dir);
     }
 
     public function testTrailingSlashIsPermanentlyRedirected(): void
@@ -104,9 +142,9 @@ final class RoutingTest extends TestCase
         return [
             'unknown page nl' => ['/nl/does-not-exist', 'nl'],
             'unknown page en' => ['/en/does-not-exist', 'en'],
-            'unknown language' => ['/fr', 'nl'],
+            'unknown language' => ['/fr', 'en'],
             'deep path' => ['/en/pricing/extra', 'en'],
-            'path traversal' => ['/nl/../config/app.php', 'nl'],
+            'path traversal' => ['/en/../config/app.php', 'en'],
         ];
     }
 

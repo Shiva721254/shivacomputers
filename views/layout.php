@@ -5,8 +5,7 @@
  * @var callable $icon
  * @var callable $url
  * @var string $lang
- * @var string $otherLang
- * @var string $otherLangUrl
+ * @var list<array{code: string, name: string, label: string, url: string}> $languages
  * @var ?string $slug
  * @var string $template
  * @var ?string $canonical
@@ -45,7 +44,7 @@ $flushFooter = in_array($template, ['home'], true);
     <meta property="og:title" content="<?= $e($pageTitle) ?>">
     <meta property="og:description" content="<?= $e($description) ?>">
     <meta property="og:url" content="<?= $e($canonical) ?>">
-    <meta property="og:locale" content="<?= $lang === 'nl' ? 'nl_NL' : 'en_GB' ?>">
+    <meta property="og:locale" content="<?= $e($t->text('language.locale')) ?>">
 <?php else: ?>
     <meta name="robots" content="noindex">
 <?php endif; ?>
@@ -71,7 +70,18 @@ $flushFooter = in_array($template, ['home'], true);
             </ul>
         </nav>
         <div class="header-actions">
-            <a class="lang" href="<?= $e($otherLangUrl) ?>" hreflang="<?= $e($otherLang) ?>" lang="<?= $e($otherLang) ?>" title="<?= $e($t->text('lang_switch_label')) ?>"><?= $icon('globe') ?><span><?= $e($t->text('lang_switch')) ?></span></a>
+<?php if (count($languages) === 1): ?>
+            <a class="lang" href="<?= $e($languages[0]['url']) ?>" hreflang="<?= $e($languages[0]['code']) ?>" lang="<?= $e($languages[0]['code']) ?>" title="<?= $e($languages[0]['label']) ?>"><?= $icon('globe') ?><span><?= $e($languages[0]['name']) ?></span></a>
+<?php elseif ($languages !== []): ?>
+            <details class="langs">
+                <summary class="lang"><?= $icon('globe') ?><span><?= $e($t->text('language.name')) ?></span><span class="visually-hidden"> · <?= $e($t->text('nav.language')) ?></span></summary>
+                <ul class="langs-panel" aria-label="<?= $e($t->text('nav.language')) ?>">
+<?php foreach ($languages as $language): ?>
+                    <li><a href="<?= $e($language['url']) ?>" hreflang="<?= $e($language['code']) ?>" lang="<?= $e($language['code']) ?>" title="<?= $e($language['label']) ?>"><?= $e($language['name']) ?></a></li>
+<?php endforeach; ?>
+                </ul>
+            </details>
+<?php endif; ?>
             <a class="btn btn-small" href="<?= $e($contactUrl) ?>"><?= $e($t->text('nav.contact')) ?></a>
             <details class="menu">
                 <summary><?= $icon('menu') ?><?= $e($t->text('nav.menu')) ?></summary>

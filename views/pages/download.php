@@ -6,7 +6,7 @@
  */
 $p = 'pages.download.';
 $current = 1; // Roadmap stage in progress (SC-SA-PRA section 13).
-$date = static fn (\DateTimeImmutable $d): string => $d->format($lang === 'nl' ? 'd-m-Y' : 'j M Y');
+$date = static fn (\DateTimeImmutable $d): string => $d->format($t->text('language.date_format'));
 ?>
 <?= $partial('page-hero', ['key' => 'pages.download']) ?>
 

@@ -31,8 +31,10 @@ return [
     // Optional business phone number in international format, e.g. "+31612345678". Null hides the call button.
     'phone' => $env('BUSINESS_PHONE'),
 
-    'languages' => ['nl', 'en'],
-    'default_language' => 'nl',
+    // Supported languages, in menu order. The first entry is not special; default_language decides where / goes.
+    // To add a language: create translations/{code}.php (copy en.php and translate it), then add the code here.
+    'languages' => ['en', 'nl'],
+    'default_language' => 'en',
 
     // Release manifest read by the download page and the update API (see README, "Publishing a release").
     'releases_file' => $env('RELEASES_FILE', $root . '/data/releases.json'),

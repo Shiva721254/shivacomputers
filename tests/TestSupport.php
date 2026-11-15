@@ -14,22 +14,25 @@ trait TestSupport
     /** @param array<string, mixed> $overrides */
     private static function kernel(array $overrides = []): Kernel
     {
-        $root = dirname(__DIR__);
-        $config = array_merge([
+        return new Kernel(array_merge(self::kernelConfig(), $overrides), dirname(__DIR__));
+    }
+
+    /** @return array<string, mixed> */
+    private static function kernelConfig(): array
+    {
+        return [
             'env' => 'production',
             'base_url' => 'https://assist.shivacomputers.nl',
             'main_site_url' => 'https://shivacomputers.nl',
             'rescue_site_url' => 'https://rescue.shivacomputers.nl',
             'phone' => null,
-            'languages' => ['nl', 'en'],
-            'default_language' => 'nl',
+            'languages' => ['en', 'nl'],
+            'default_language' => 'en',
             'releases_file' => __DIR__ . '/fixtures/releases-empty.json',
             'download_hosts' => ['assist.shivacomputers.nl'],
             'hsts' => true,
             'asset_version' => 'test',
-        ], $overrides);
-
-        return new Kernel($config, $root);
+        ];
     }
 
     /** @param array<string, mixed> $config */

@@ -8,13 +8,19 @@ return [
     ],
     'skip' => 'Direct naar de inhoud',
     'brand_label' => 'Startpagina van Shiva Assist',
-    'lang_switch' => 'English',
-    'lang_switch_label' => 'View this page in English',
+    // Beschrijft deze taal. Wordt getoond aan bezoekers van ANDERE talen in de taalkeuze, dus in deze taal zelf geschreven.
+    'language' => [
+        'name' => 'Nederlands',
+        'switch_label' => 'Bekijk deze pagina in het Nederlands',
+        'locale' => 'nl_NL',
+        'date_format' => 'd-m-Y',
+    ],
     'status_badge' => 'In ontwikkeling · nog niet beschikbaar',
     'nav' => [
         'label' => 'Hoofdmenu',
         'menu' => 'Menu',
         'breadcrumb' => 'Kruimelpad',
+        'language' => 'Taal',
         'home' => 'Home',
         'how-it-works' => 'Hoe het werkt',
         'emergency' => 'Pc start niet',
