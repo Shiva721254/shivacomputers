@@ -1,0 +1,3 @@
+# The technician account may run the scan as root without a password.
+# Nothing else is granted; the live user has no general sudo rights in production builds.
+technician ALL=(root) NOPASSWD: /usr/local/bin/shiva-rescue

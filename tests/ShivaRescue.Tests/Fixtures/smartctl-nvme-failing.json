@@ -1,0 +1,24 @@
+{
+  "json_format_version": [1, 0],
+  "smartctl": { "version": [7, 4], "svn_revision": "5530", "exit_status": 8 },
+  "device": { "name": "/dev/nvme0n1", "info_name": "/dev/nvme0n1", "type": "nvme", "protocol": "NVMe" },
+  "model_name": "SAMPLE NVMe SSD 512GB",
+  "serial_number": "SAMPLE0000000001",
+  "firmware_version": "1B2QEXM7",
+  "smart_status": { "passed": false, "nvme": { "value": 1 } },
+  "nvme_smart_health_information_log": {
+    "critical_warning": 1,
+    "temperature": 41,
+    "available_spare": 3,
+    "available_spare_threshold": 10,
+    "percentage_used": 104,
+    "data_units_read": 81234567,
+    "data_units_written": 93456789,
+    "power_on_hours": 18233,
+    "unsafe_shutdowns": 211,
+    "media_errors": 12,
+    "num_err_log_entries": 340
+  },
+  "temperature": { "current": 41 },
+  "power_on_time": { "hours": 18233 }
+}

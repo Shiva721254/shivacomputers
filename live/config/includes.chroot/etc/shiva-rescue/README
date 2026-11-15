@@ -1,0 +1,5 @@
+Shiva Rescue OS configuration
+
+hash.key   Installation secret (at least 16 random bytes) for hashing serial numbers.
+           Not stored in Git. The build script creates it from SHIVA_HASH_KEY_FILE, or the
+           technician tool falls back to a development key and warns about it.

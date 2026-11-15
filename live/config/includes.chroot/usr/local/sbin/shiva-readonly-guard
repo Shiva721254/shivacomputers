@@ -1,0 +1,72 @@
+#!/bin/sh
+# Shiva Rescue OS read-only guard (ADR-07).
+#
+# Called by udev for every disk and partition that appears. Sets the device read-only in the kernel,
+# so no tool, mount or mistake can write to customer storage. Writes are re-enabled later only through
+# an approved action (Release 2), never automatically.
+#
+# Exception: the rescue medium itself and the technician's data drives, recognised by their labels.
+# Labels are read with a low-level blkid probe, which only reads; it never writes.
+#
+# Usage: shiva-readonly-guard <kernel-name>     e.g. sda, nvme0n1, nvme0n1p3
+
+set -eu
+
+ALLOWED_LABELS="SHIVA_RESCUE SHIVA_DATA SHIVA_VAULT Ventoy VTOYEFI"
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+
+log() {
+    logger -t shiva-readonly-guard -- "$*" 2>/dev/null || true
+}
+
+name=${1:-}
+case "$name" in
+    "" | */* | *..*) log "refusing invalid device name '$name'"; exit 64 ;;
+esac
+
+sysdir="/sys/class/block/$name"
+[ -e "$sysdir" ] || exit 0
+
+# Resolve the whole disk: a partition's sysfs directory sits inside its disk's directory.
+if [ -e "$sysdir/partition" ]; then
+    disk=$(basename "$(dirname "$(readlink -f "$sysdir")")")
+else
+    disk="$name"
+fi
+
+label_of() {
+    blkid -p -o value -s LABEL "/dev/$1" 2>/dev/null || true
+}
+
+is_allowed() {
+    label=$(label_of "$1")
+    [ -n "$label" ] || return 1
+    for allowed in $ALLOWED_LABELS; do
+        [ "$label" = "$allowed" ] && return 0
+    done
+    return 1
+}
+
+# Is this disk (or any of its partitions) the rescue medium or a technician drive?
+allowed_disk=no
+for entry in "/sys/class/block/$disk" /sys/class/block/"$disk"/"$disk"*; do
+    [ -e "$entry" ] || continue
+    if is_allowed "$(basename "$entry")"; then
+        allowed_disk=yes
+        break
+    fi
+done
+
+if [ "$allowed_disk" = yes ]; then
+    # Partitions appear after their disk; if the disk was locked before its label was visible, unlock it.
+    if [ "$(blockdev --getro "/dev/$disk")" = 1 ]; then
+        blockdev --setrw "/dev/$disk"
+        log "rescue or technician drive /dev/$disk unlocked"
+    fi
+    exit 0
+fi
+
+if [ "$(blockdev --getro "/dev/$name")" != 1 ]; then
+    blockdev --setro "/dev/$name"
+    log "customer device /dev/$name set read-only"
+fi

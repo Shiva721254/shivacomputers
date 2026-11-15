@@ -1,0 +1,19 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- NU1900 = vulnerability feed unreachable (offline build); a real vulnerability (NU1901-NU1904) still fails the build -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1900</WarningsNotAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <Version>0.1.0</Version>
+    <Company>Shiva Computers</Company>
+    <Product>Shiva Rescue OS</Product>
+    <Copyright>© Shiva Computers</Copyright>
+    <!-- Library code does not need ConfigureAwait noise or localized-string analyzers -->
+    <NoWarn>$(NoWarn);CA2007;CA1303;CA1848;CA1515</NoWarn>
+  </PropertyGroup>
+</Project>

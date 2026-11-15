@@ -1,0 +1,9 @@
+{
+   "blockdevices": [
+      {"name":"sda", "path":"/dev/sda", "type":"disk", "size":"500107862016", "model":"OLD HDD", "serial":"OLD123", "tran":"sata", "ro":"1", "rm":"0", "fstype":null, "label":null, "pttype":"dos", "mountpoint":null,
+         "children": [
+            {"name":"sda1", "path":"/dev/sda1", "type":"part", "size":"500106813440", "ro":"1", "rm":"0", "fstype":"ntfs", "label":"Windows", "pttype":"dos", "mountpoint":null}
+         ]
+      }
+   ]
+}

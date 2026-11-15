@@ -1,0 +1,11 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\ShivaRescue.Core\ShivaRescue.Core.csproj" />
+    <ProjectReference Include="..\ShivaRescue.Domain\ShivaRescue.Domain.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+  </PropertyGroup>
+
+</Project>
