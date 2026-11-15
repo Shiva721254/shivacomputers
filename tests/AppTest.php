@@ -17,20 +17,20 @@ final class AppTest extends TestCase
             'base_url' => 'https://rescue.shivacomputers.nl',
             'main_site_url' => 'https://shivacomputers.nl',
             'phone' => null,
-            'languages' => ['nl', 'en'],
-            'default_language' => 'nl',
+            'languages' => ['en', 'nl'],
+            'default_language' => 'en',
             'hsts' => true,
         ], $overrides);
 
         return new App($config, dirname(__DIR__));
     }
 
-    public function testRootRedirectsToDutch(): void
+    public function testRootRedirectsToEnglish(): void
     {
         $response = $this->app()->handle('GET', '/');
 
         self::assertSame(302, $response->status);
-        self::assertSame('/nl', $response->headers['Location']);
+        self::assertSame('/en', $response->headers['Location']);
     }
 
     #[DataProvider('languages')]
@@ -42,7 +42,7 @@ final class AppTest extends TestCase
         self::assertStringContainsString('<html lang="' . $lang . '">', $response->body);
         self::assertStringContainsString($title, $response->body);
         self::assertStringContainsString('<link rel="canonical" href="https://rescue.shivacomputers.nl/' . $lang . '">', $response->body);
-        self::assertStringContainsString('hreflang="x-default" href="https://rescue.shivacomputers.nl/nl"', $response->body);
+        self::assertStringContainsString('hreflang="x-default" href="https://rescue.shivacomputers.nl/en"', $response->body);
     }
 
     public static function languages(): array
@@ -91,9 +91,9 @@ final class AppTest extends TestCase
     public static function unknownPaths(): array
     {
         return [
-            'unknown language' => ['/de', 'nl'],
+            'unknown language' => ['/de', 'en'],
             'unknown page' => ['/en/download', 'en'],
-            'path traversal' => ['/nl/../../config/app.php', 'nl'],
+            'path traversal' => ['/en/../../config/app.php', 'en'],
         ];
     }
 

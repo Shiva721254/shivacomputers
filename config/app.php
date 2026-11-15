@@ -26,8 +26,8 @@ return [
     // Optional business phone number in international format, e.g. "+31612345678". Null hides the call button.
     'phone' => $env('BUSINESS_PHONE'),
 
-    'languages' => ['nl', 'en'],
-    'default_language' => 'nl',
+    'languages' => ['en', 'nl'],
+    'default_language' => 'en',
 
     // Send Strict-Transport-Security only when the site is served over HTTPS in production.
     'hsts' => true,

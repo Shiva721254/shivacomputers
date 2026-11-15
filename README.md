@@ -17,7 +17,7 @@ features are marked "first version" or "next version", in line with the product 
 docker compose up --build -d
 ```
 
-Open http://localhost:8082/nl or http://localhost:8082/en. Stop with `docker compose down`.
+Open http://localhost:8082 (redirects to `/en`, the default language) or http://localhost:8082/nl. Stop with `docker compose down`.
 
 **PHP CLI** (without Docker):
 
@@ -39,8 +39,8 @@ scripts/forms/external assets, the "in development" labels, and that Dutch and E
 
 | Path | Result |
 |---|---|
-| `/` | 302 to `/nl` |
-| `/nl`, `/en` | Product page |
+| `/` | 302 to `/en` (default language; change `default_language` in `config/app.php`) |
+| `/en`, `/nl` | Product page |
 | `/nl/`, `/en/` | 301 to the path without a slash |
 | `/{lang}/contact` | 302 to `https://shivacomputers.nl/{lang}/contact` |
 | `/{lang}/privacy` | 302 to `https://shivacomputers.nl/{lang}/privacy` |
@@ -80,7 +80,7 @@ All text lives in `translations/`. Change wording there, never in the views.
    `views/` and `translations/` outside the web root.
 4. Set PHP 8.2 or newer for the subdomain, and activate an SSL certificate for `rescue.shivacomputers.nl`.
    Check in the panel that your package covers SSL for subdomains.
-5. Test `https://rescue.shivacomputers.nl/nl`, `/en`, `/nl/contact`, a 404 page, and that
+5. Test `https://rescue.shivacomputers.nl` (should go to `/en`), `/en`, `/nl`, `/nl/contact`, a 404 page, and that
    `https://rescue.shivacomputers.nl/../config/app.php` is not reachable.
 6. Check the security headers, for example with `curl -I https://rescue.shivacomputers.nl/nl`.
 

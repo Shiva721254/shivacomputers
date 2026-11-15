@@ -10,7 +10,7 @@ use ShivaRescue\Http\Response;
 /**
  * Front controller: maps a request to a response.
  *
- *   /                 302 → /nl
+ *   /                 302 → /en (default language)
  *   /{lang}           landing page (nl, en)
  *   /{lang}/          301 → /{lang}
  *   /{lang}/contact   302 → main website contact page
