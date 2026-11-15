@@ -26,7 +26,8 @@ public sealed class SystemRoot
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(absolutePath);
         var full = Path.GetFullPath(Path.Combine(Root, absolutePath.TrimStart('/')));
-        var prefix = Root.EndsWith('/') ? Root : Root + "/";
+        // Compare with the platform's separator, so the check also works when tests run on Windows.
+        var prefix = Root.EndsWith(Path.DirectorySeparatorChar) ? Root : Root + Path.DirectorySeparatorChar;
         if (full != Root && !full.StartsWith(prefix, StringComparison.Ordinal))
         {
             throw new ArgumentException($"Path escapes the system root: {absolutePath}", nameof(absolutePath));

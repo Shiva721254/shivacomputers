@@ -169,9 +169,9 @@ public class LinuxSysfsAdapterTests
             .File("/sys/class/dmi/id/product_serial", "ABC1234")
             .File("/proc/cpuinfo", "processor\t: 0\nmodel name\t: 11th Gen Intel(R) Core(TM) i5-1145G7 @ 2.60GHz\n\nprocessor\t: 1\nmodel name\t: 11th Gen Intel(R) Core(TM) i5-1145G7 @ 2.60GHz")
             .File("/proc/meminfo", "MemTotal:       16127400 kB")
-            .File("/sys/bus/pci/devices/0000:00:02.0/class", "0x030000")
-            .File("/sys/bus/pci/devices/0000:00:02.0/vendor", "0x8086")
-            .File("/sys/bus/pci/devices/0000:00:02.0/device", "0x9a49");
+            .File("/sys/bus/pci/devices/pci-gpu0/class", "0x030000")
+            .File("/sys/bus/pci/devices/pci-gpu0/vendor", "0x8086")
+            .File("/sys/bus/pci/devices/pci-gpu0/device", "0x9a49");
 
         var inventory = (await new LinuxHardwareInventory(sys.SysRoot, Fixtures.Hasher).GetInventoryAsync(CancellationToken.None)).Value!;
         var findings = HardwareRules.Assess(inventory, Fixtures.Now);

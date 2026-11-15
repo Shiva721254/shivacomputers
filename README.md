@@ -81,6 +81,26 @@ dotnet test ShivaRescueOS.slnx
 
 Warnings are errors. CI runs build, tests and shellcheck on every push.
 
+### Developing on Windows
+
+Everything except the actual hardware checks works on Windows:
+
+| Task | On Windows |
+|---|---|
+| Edit, build, unit and integration tests | ✅ `dotnet build` / `dotnet test` (Linux-only integration tests skip themselves) |
+| `environment`, `workflow list`, `workflow validate` | ✅ |
+| `scan`, `devices` with real results | Reports **Unsupported** on Windows by design; run them in WSL 2 (Ubuntu) or a Linux VM |
+| Build the USB image (ISO) | Through GitHub Actions; no Linux needed on your PC |
+| Test the ISO | Hyper-V or VirtualBox with UEFI enabled, or `tests/SystemTests/test-vm.sh` in WSL 2 |
+
+Editors: Visual Studio 2026 opens `ShivaRescueOS.slnx` directly; with an older Visual Studio use
+VS Code with the C# Dev Kit, or JetBrains Rider. `.gitattributes` keeps the Linux scripts in LF line endings,
+so they still work after you edit them on Windows.
+
+To run a real scan in WSL 2: install the .NET 10 SDK and `smartmontools` inside Ubuntu, then run
+`sudo dotnet run --project src/ShivaRescue.CLI -- scan --job SC-2026-0001 --consent test` from the repository
+folder (reachable under `/mnt/c/...`). WSL shows virtual disks, so drive health will be limited.
+
 ## Use the CLI (Linux)
 
 ```bash

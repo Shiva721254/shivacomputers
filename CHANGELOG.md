@@ -2,6 +2,16 @@
 
 All notable changes are recorded here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.2.1] - 2026-11-15 (Windows development)
+
+### Fixed
+- `SystemRoot` path check used `/` and rejected every path on Windows; it now uses the platform separator.
+- A unit test created a folder with `:` in its name, which Windows does not allow.
+
+### Added
+- `.gitattributes`: Linux scripts and live-build files keep LF line endings when edited on Windows.
+- README: developing on Windows (what works where, WSL 2, editors).
+
 ## [0.2.0] - 2026-11-15 (Unified architecture)
 
 Restructured to the Unified Architecture Specification (SC-RO-UAS v2.1).

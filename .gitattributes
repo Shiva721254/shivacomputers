@@ -1,0 +1,18 @@
+# Normalize text files in the repository to LF.
+* text=auto eol=lf
+
+# Linux scripts and build files must keep LF, also when edited on Windows,
+# otherwise bash and live-build fail ("bad interpreter", "$'\r': command not found").
+*.sh text eol=lf
+build/Linux/auto/* text eol=lf
+build/Linux/config/** text eol=lf
+
+# Windows scripts use CRLF.
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Binary files
+*.pdf binary
+*.png binary
+*.iso binary
