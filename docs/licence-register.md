@@ -21,6 +21,9 @@ only and is not sold or given to third parties (development plan, section 9).
 | Windows PE + ADK | Microsoft | Microsoft licence terms | Windows repair (R2) | R2 | ☐ |
 | GNU ddrescue | Debian | GPL-3.0+ | Imaging failing disks | R2 | ☐ |
 | TestDisk / PhotoRec | Debian | GPL-2.0+ | File recovery | R2 | ☐ |
+| Microsoft Safety Scanner | Microsoft download | Microsoft licence terms | On-demand malware scan; downloaded per job, expires after 10 days | R2 | ☐ |
+| Sysinternals utilities | Microsoft download | Sysinternals licence terms (no transfer to third parties) | Technician use on supported devices; not on distributed media | R2 | ☐ |
+| DaRT | n/a | Legacy | **Excluded** from the build | n/a | n/a |
 
 ## Obligations for distribution (only relevant after G3)
 

@@ -1,138 +1,138 @@
 # Shiva Rescue OS
 
-Bootable diagnostics, repair and recovery environment for Windows PCs, by Shiva Computers.
-Product development plan: **SC-RO-PDP v2.0**.
+Unified diagnostics, repair and recovery framework for Windows PCs, by Shiva Computers.
 
-> **Status: Release 0 (prototype), version 0.1.0.** All checks are read-only. Nothing in this version
-> writes to a customer disk, and the live system blocks such writes at kernel level.
+| Document | Reference |
+|---|---|
+| Product development plan | SC-RO-PDP v2.0 |
+| Unified architecture specification | SC-RO-UAS v2.1 ([`docs/`](docs/)) |
+
+> **Status: version 0.2.0.** Read-only diagnostics run end to end on Linux through the workflow engine.
+> Nothing in this version writes to a customer disk; workflows that would are reported as not available.
+
+## Architecture in one picture
+
+```text
+  CLI (now) · Avalonia UI (Release 1) · Windows PE host (Release 2, ADR-0008)
+        │  calls use cases
+        ▼
+  Application ── modules (Diagnostics, Repair, …) · workflow engine · shared rules · reporting
+        │  depends on contracts only (IStorageDiagnostics, ICommandExecutor, …)
+        ▼
+  Domain ── job, consent, approvals, ApprovalPolicy, findings, OperationResult      (no dependencies)
+
+  Infrastructure ── command executor + tool manifest · permission checks · audit log · configuration
+  Adapters.Linux ── sysfs/procfs, lsblk, smartctl                 (Adapters.Windows / .WinPE: planned)
+```
+
+Dependencies point inward; `ArchitectureTests` fail the build if they don't.
+
+**DRY in practice:** an adapter only *measures* (for example, it turns `smartctl` JSON into `DriveHealthMetrics`).
+Whether 8 pending sectors is critical is decided once, in `Application/Rules/StorageRules.cs`. A future Windows
+adapter maps its own data to the same metrics, and the same rule judges it.
 
 ## What works now
 
 | Area | Status |
 |---|---|
-| Domain model: job, six workflow stages, findings, consent, approvals | ✅ with tests |
-| Approval policy per safety class (R, C, W, D) | ✅ with tests |
-| Read-only checks: hardware, firmware/Secure Boot/TPM, battery, disks, BitLocker, SMART/NVMe, OEM key | ✅ with tests on recorded tool output |
-| Secret redaction (product keys, BitLocker recovery keys) and serial hashing | ✅ with tests |
-| `shiva-rescue` command-line tool with JSON export | ✅ runs on Linux |
-| Kernel read-only guard (udev + `blockdev --setro`) | ✅ tested on loop devices; partitions to verify in VM |
-| Debian 13 live-build configuration, ISO build, VM safety test, CI | ✍️ written, first ISO build pending |
-| Avalonia technician GUI | ⏭ next (Release 1, phase 3) |
-| Network check, PDF report, job database | ⏭ Release 1, phases 4–5 |
+| Workflow engine, JSON workflows, action catalog, validator | ✅ |
+| Shared command executor, tool manifest, permission service, audit log | ✅ |
+| Linux adapters: hardware, firmware/Secure Boot/TPM, battery, storage, SMART/NVMe, OEM key | ✅ |
+| Shared rules and remediation advice | ✅ |
+| CLI: `scan`, `workflow list/validate/run`, `devices`, `environment` | ✅ |
+| Kernel read-only guard for customer disks | ✅ tested on loop devices |
+| Debian live-build, ISO build, VM safety test, media assembly, CI | ✍️ written; first ISO build pending |
+| Windows PE build script | ✍️ written; not yet run |
+| Avalonia UI, network check, PDF report, job database | ⏭ Release 1 |
+| Imaging, Windows repair, installation, erasure | ⏭ Release 2 |
 
 ## Repository layout
 
 ```text
 src/
-  ShivaRescue.Domain/   Job, findings, consent, approvals, ApprovalPolicy (no dependencies)
-  ShivaRescue.Core/     Orchestrator, redaction, serial hashing, recommendations, JSON export
-  ShivaRescue.Linux/    sysfs/procfs reader, command runner (allow-list, no shell), checks
-  ShivaRescue.Cli/      shiva-rescue command-line tool
-tests/ShivaRescue.Tests/
-  Fixtures/             Recorded smartctl and lsblk output
-live/                   Debian live-build configuration (packages, hooks, read-only guard)
-scripts/
-  build-iso.sh          Build the ISO (Debian 13, root)
-  test-vm.sh            Boot the ISO in QEMU/OVMF and prove the test disk is unchanged
-docs/
-  adr/                  Architecture decision records
-  licence-register.md   Every shipped component and its licence
+  ShivaRescue.Domain/            Job, consent, approvals, ApprovalPolicy, findings, OperationResult
+  ShivaRescue.Application/       Abstractions (contracts), Rules, Security, Workflows, Modules, Reporting
+  ShivaRescue.Infrastructure/    Commands (executor, manifest), Audit, Configuration, Hosting, Platform
+  ShivaRescue.Adapters.Linux/    sysfs/procfs reader, lsblk and smartctl parsers, Linux adapters
+  ShivaRescue.CLI/               shiva-rescue command-line host and composition root
+workflows/                       Versioned JSON workflows
+configuration/                   tool-manifest.json
+tools/                           Third-party tool sources (sources.json); binaries never committed
+drivers/                         Driver packages by OS and architecture
+build/
+  Linux/                         Debian live-build config, read-only guard, build-iso.sh
+  WindowsPE/                     Build-WinPE.ps1
+  BootableMedia/                 assemble-media.sh (shared partition layout + MANIFEST.sha256)
+tests/
+  UnitTests/                     Rules, adapters, executor, workflows, architecture rules
+  IntegrationTests/              Real processes, shipped configuration, end-to-end workflow
+  SystemTests/                   test-vm.sh (QEMU/OVMF, proves the customer disk is unchanged)
+docs/                            Specification, ADRs, licence register, test results
 ```
 
-## Develop on your machine
+## Develop
 
-Requirements: [.NET 10 SDK](https://dotnet.microsoft.com/download). Works on Windows, macOS or Linux; the checks
-themselves only produce real results on Linux.
+Requirements: [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
 ```bash
-dotnet build
-dotnet test
+dotnet build ShivaRescueOS.slnx
+dotnet test ShivaRescueOS.slnx
 ```
 
-Warnings are treated as errors. CI runs the same commands on every push (`.github/workflows/ci.yml`).
+Warnings are errors. CI runs build, tests and shellcheck on every push.
 
-### Try the scan on a Linux machine or VM
+## Use the CLI (Linux)
 
 ```bash
-dotnet run --project src/ShivaRescue.Cli -- scan
-sudo dotnet run --project src/ShivaRescue.Cli -- scan --job SC-2026-0001 --out reports/scan.json
-dotnet run --project src/ShivaRescue.Cli -- devices
+dotnet run --project src/ShivaRescue.CLI -- environment
+dotnet run --project src/ShivaRescue.CLI -- workflow list
+sudo dotnet run --project src/ShivaRescue.CLI -- scan --job SC-2026-0142 --consent signed-intake-form --customer CUST-001
+sudo dotnet run --project src/ShivaRescue.CLI -- workflow run storage-health --job SC-2026-0142 --consent signed-intake-form
+dotnet run --project src/ShivaRescue.CLI -- workflow validate windows-startup-repair
 ```
 
-Exit code `2` means at least one **critical** finding (for example, a failing drive).
-Without root, drive health and the OEM key check are limited; the tool says so.
+| Exit code | Meaning |
+|---|---|
+| 0 | Completed, no critical findings |
+| 2 | Critical finding, or routed to a safe path (for example `safe-imaging`) |
+| 3 | Workflow invalid, blocked (consent/approval) or stopped |
+| 1 | Usage or configuration error |
 
-On a normal Linux PC the scan reports your own disks as **Degraded: writable**. That is correct: the read-only
-guard only runs inside the live system.
+Each run writes `<reports>/<job>/<workflow>-<time>.json` (schema `shiva.rescue.scan/1.1`) and appends to
+`<reports>/<job>/audit.jsonl`. On a normal Linux PC your own disks show as **Degraded: writable**; that is correct,
+because the read-only guard only runs inside the live system.
 
-### Example output
+## Add a workflow
 
-```text
-STATUS     CHECK                    TARGET       SUMMARY
-INFO       hardware.system          -            Dell Inc. Latitude 5420 · firmware 1.30.0
-PASS       hardware.cpu             -            11th Gen Intel(R) Core(TM) i5-1145G7 @ 2.60GHz · 8 threads
-INFO       hardware.memory          -            16 GB detected; run the extended test to verify
-PASS       firmware.secureboot      -            Secure Boot enabled
-DEGRADED   hardware.battery         BAT0         42% of design capacity; replacement advised
-INFO       storage.inventory        nvme0n1      SAMPLE NVMe SSD 512GB · 512 GB · NVME · GPT · 4 partitions
-PASS       storage.write-protection nvme0n1      Read-only at kernel level
-CRITICAL   storage.health           nvme0n1      NVMe critical warning: available spare below threshold; ...
-DETECTED   license.oem              -            OEM key in firmware (ends in VWXY9); verify the Windows edition and activation
+1. Create `workflows/<id>.json` with schema `shiva.rescue.workflow/1.0`, using action IDs from
+   `Application/Workflows/ActionCatalog.cs`.
+2. Run `shiva-rescue workflow validate <id>`. The validator enforces: Diagnose consent; an approval gate before any
+   step that copies or changes data; CopyData consent for copy steps; no "continue" after a failed changing step.
+3. The integration tests validate every shipped workflow in CI.
 
-Recommended next steps
-  1. (C) [nvme0n1] Image this disk to encrypted technician storage before any repair. ...
-```
+## Add a tool
 
-## Build the live ISO
+1. Add an entry to `configuration/tool-manifest.json`: platforms, executable name, search paths, safety class,
+   time limit, exact allowed arguments, anchored device pattern, and SHA-256 if it ships on the shared partition.
+2. Record source and licence in `tools/sources.json` and `docs/licence-register.md`.
+3. Call it only through `ICommandExecutor` with typed `CommandArgument`s.
 
-The ISO is built on Debian 13 with root rights, because live-build creates a full system image.
-
-**Option A: GitHub Actions (easiest).** Push the repository to GitHub, open *Actions → CI → Run workflow*,
-tick **Build the live ISO**, and download the `shiva-rescue-os-iso` artifact. Tags starting with `v` build it automatically.
-
-**Option B: locally** in a Debian 13 VM or container:
+## Build and test the ISO
 
 ```bash
-sudo apt install live-build
-# install the .NET 10 SDK, then:
-head -c 32 /dev/urandom > ~/shiva-hash.key          # once; keep it safe, never commit it
-sudo scripts/build-iso.sh --hash-key-file ~/shiva-hash.key
+sudo build/Linux/build-iso.sh --hash-key-file ~/shiva-hash.key      # Debian 13, root
+tests/SystemTests/test-vm.sh out/shiva-rescue-os-0.2.0-amd64.iso --secure-boot
+build/BootableMedia/assemble-media.sh /media/$USER/SHIVA_DATA out/shiva-rescue-os-0.2.0-amd64.iso
 ```
 
-The ISO and `SHA256SUMS` are written to `out/`.
-
-### Serial-hash key
-
-Disk and device serial numbers are stored only as keyed hashes. The key lives in `/etc/shiva-rescue/hash.key`
-on the image and is **not** in Git. In CI, store it as the repository secret `SHIVA_HASH_KEY`.
-Without a key the tool uses a development key and prints a warning.
-
-## Test the ISO (release gate G0)
-
-```bash
-sudo apt install qemu-system-x86 ovmf
-scripts/test-vm.sh out/shiva-rescue-os-0.1.0-amd64.iso                 # UEFI
-scripts/test-vm.sh out/shiva-rescue-os-0.1.0-amd64.iso --secure-boot   # UEFI + Secure Boot (Microsoft keys)
-```
-
-Inside the VM run `sudo shiva-rescue scan`, then power off. The script compares the SHA-256 of the virtual
-customer disk before and after, and fails if a single byte changed.
-
-Then write the ISO to a USB stick and boot at least three physical PCs. Record the results per model in
-`docs/test-results/` (G0 exit criteria, development plan section 11).
+Or let CI build it: *Actions → CI → Run workflow → Build the live ISO*. Store the serial-hash key as the repository
+secret `SHIVA_HASH_KEY`.
 
 ## Safety rules for contributors
 
-1. Checks in `ShivaRescue.Linux.Checks` are **read-only**. Anything that writes needs a `PlannedAction`
-   and must pass `ApprovalPolicy.Evaluate` first (Release 2).
-2. External tools run only through `ICommandRunner`: allow-listed, argument arrays, no shell, with a timeout.
-3. Never log, print or export a product key, password or BitLocker recovery key. Use `Redactor`.
-4. Every new parser gets a recorded fixture in `tests/ShivaRescue.Tests/Fixtures`.
-5. Every new shipped component goes into `docs/licence-register.md` first.
-
-## Next steps (Release 1)
-
-1. Run the first ISO build and the VM safety test; boot three physical PCs (gate G0).
-2. Avalonia technician app on top of `ShivaRescue.Core`: job intake, scan view, findings.
-3. Network diagnostics check (FR-09).
-4. SQLite job database and PDF report in Dutch and English (FR-06, FR-07).
+1. Every external tool goes through `ICommandExecutor` and the tool manifest. No `Process.Start` anywhere else.
+2. Anything that copies or changes data needs a `PlannedAction`, customer approval and `PermissionService` approval.
+3. Adapters measure; rules judge. Never put a threshold in an adapter.
+4. Return Unsupported or Unavailable explicitly. Never fall back silently to another method.
+5. Never log, print or export a product key, password or BitLocker recovery key. Use `Redactor`.
+6. Every parser gets a recorded fixture; every shipped component goes into the licence register first.

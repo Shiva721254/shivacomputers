@@ -1,0 +1,26 @@
+{
+  "schema": "shiva.rescue.tools/1.0",
+  "version": "0.2.0",
+  "tools": [
+    {
+      "id": "lsblk",
+      "platforms": ["linux"],
+      "executable": "lsblk",
+      "searchPaths": ["/usr/bin", "/bin"],
+      "safetyClass": "R",
+      "metadataOnly": true,
+      "maxTimeoutSeconds": 15,
+      "allowedArguments": ["--json", "--bytes", "--tree", "--output", "NAME,PATH,TYPE,SIZE,MODEL,SERIAL,TRAN,RO,RM,FSTYPE,LABEL,PTTYPE,MOUNTPOINTS"]
+    },
+    {
+      "id": "smartctl",
+      "platforms": ["linux"],
+      "executable": "smartctl",
+      "searchPaths": ["/usr/sbin", "/sbin", "/usr/bin"],
+      "safetyClass": "R",
+      "maxTimeoutSeconds": 60,
+      "allowedArguments": ["--json=c", "--all", "--info", "--health"],
+      "devicePattern": "^/dev/(sd[a-z]{1,2}|nvme[0-9]+n[0-9]+|vd[a-z]{1,2}|hd[a-z]|mmcblk[0-9]+)$"
+    }
+  ]
+}

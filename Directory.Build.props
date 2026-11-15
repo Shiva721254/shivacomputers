@@ -9,7 +9,7 @@
     <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1900</WarningsNotAsErrors>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <InvariantGlobalization>true</InvariantGlobalization>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Company>Shiva Computers</Company>
     <Product>Shiva Rescue OS</Product>
     <Copyright>© Shiva Computers</Copyright>

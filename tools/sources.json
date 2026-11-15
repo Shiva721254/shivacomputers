@@ -1,0 +1,11 @@
+{
+  "schema": "shiva.rescue.tool-sources/1.0",
+  "note": "Download manifest for third-party tools. sha256 is filled in when a version is verified; empty means not yet approved.",
+  "tools": [
+    { "id": "ddrescue", "platform": "linux", "source": "Debian package gddrescue", "licence": "GPL-3.0-or-later", "redistributable": true, "delivery": "image package", "release": "R2", "sha256": "" },
+    { "id": "testdisk", "platform": "linux", "source": "Debian package testdisk", "licence": "GPL-2.0-or-later", "redistributable": true, "delivery": "image package", "release": "R2", "sha256": "" },
+    { "id": "windows-pe", "platform": "winpe", "source": "Windows ADK + WinPE add-on (Microsoft)", "licence": "Microsoft licence terms", "redistributable": false, "delivery": "built per drive, internal use only", "release": "R2", "sha256": "" },
+    { "id": "safety-scanner", "platform": "windows", "source": "learn.microsoft.com/defender-endpoint/safety-scanner-download", "licence": "Microsoft licence terms", "redistributable": false, "delivery": "download per job (expires after 10 days)", "release": "R2", "sha256": "" },
+    { "id": "sysinternals", "platform": "windows", "source": "learn.microsoft.com/sysinternals", "licence": "Sysinternals licence terms", "redistributable": false, "delivery": "technician workstation only; not on distributed media", "release": "R2", "sha256": "" }
+  ]
+}

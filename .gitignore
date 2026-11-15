@@ -6,26 +6,33 @@ TestResults/
 test-results/
 
 # live-build output and caches
-live/.build/
-live/cache/
-live/chroot/
-live/binary/
-live/build.log
-live/config/binary
-live/config/bootstrap
-live/config/chroot
-live/config/common
-live/config/source
-live/*.iso
-live/*.contents
-live/*.files
-live/*.packages
+build/Linux/.build/
+build/Linux/cache/
+build/Linux/chroot/
+build/Linux/binary/
+build/Linux/build.log
+build/Linux/config/binary
+build/Linux/config/bootstrap
+build/Linux/config/chroot
+build/Linux/config/common
+build/Linux/config/source
+build/Linux/*.iso
+build/Linux/*.contents
+build/Linux/*.files
+build/Linux/*.packages
 out/
 
-# Built into the image by scripts/build-iso.sh, never committed
-live/config/includes.chroot/usr/local/bin/shiva-rescue
-live/config/includes.chroot/etc/shiva-rescue/hash.key
-live/config/includes.chroot/etc/shiva-rescue/build-info
+# Built into the image by build/Linux/build-iso.sh, never committed
+build/Linux/config/includes.chroot/usr/local/bin/shiva-rescue
+build/Linux/config/includes.chroot/usr/local/share/shiva-rescue/
+build/Linux/config/includes.chroot/etc/shiva-rescue/hash.key
+build/Linux/config/includes.chroot/etc/shiva-rescue/build-info
+
+# Windows PE work folders
+build/WindowsPE/work/
+
+# Third-party binaries are downloaded per manifest, never committed (tools/sources.json)
+tools/bin/
 
 # Customer data must never enter the repository
 *.raw

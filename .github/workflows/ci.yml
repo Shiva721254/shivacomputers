@@ -27,13 +27,13 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Build (warnings are errors)
-        run: dotnet build ShivaRescue.slnx --configuration Debug
+        run: dotnet build ShivaRescueOS.slnx --configuration Debug
 
       - name: Test
-        run: dotnet test ShivaRescue.slnx --no-build --logger "trx;LogFileName=results.trx" --results-directory test-results
+        run: dotnet test ShivaRescueOS.slnx --no-build --logger "trx;LogFileName=results.trx" --results-directory test-results
 
       - name: Shellcheck
-        run: shellcheck -x scripts/*.sh live/auto/* live/config/hooks/normal/*.hook.chroot live/config/includes.chroot/usr/local/sbin/shiva-readonly-guard
+        run: shellcheck -x build/Linux/*.sh build/Linux/auto/* build/Linux/config/hooks/normal/*.hook.chroot build/Linux/config/includes.chroot/usr/local/sbin/shiva-readonly-guard build/BootableMedia/*.sh tests/SystemTests/*.sh
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -72,9 +72,9 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           if [ -f /tmp/hash.key ]; then
-            scripts/build-iso.sh --hash-key-file /tmp/hash.key
+            build/Linux/build-iso.sh --hash-key-file /tmp/hash.key
           else
-            scripts/build-iso.sh
+            build/Linux/build-iso.sh
           fi
           rm -f /tmp/hash.key
 

@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ShivaRescue.Domain/ShivaRescue.Domain.csproj" />
+    <Project Path="src/ShivaRescue.Application/ShivaRescue.Application.csproj" />
+    <Project Path="src/ShivaRescue.Infrastructure/ShivaRescue.Infrastructure.csproj" />
+    <Project Path="src/ShivaRescue.Adapters.Linux/ShivaRescue.Adapters.Linux.csproj" />
+    <Project Path="src/ShivaRescue.CLI/ShivaRescue.CLI.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/UnitTests/ShivaRescue.UnitTests/ShivaRescue.UnitTests.csproj" />
+    <Project Path="tests/IntegrationTests/ShivaRescue.IntegrationTests/ShivaRescue.IntegrationTests.csproj" />
+  </Folder>
+</Solution>

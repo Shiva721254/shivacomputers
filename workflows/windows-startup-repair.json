@@ -1,0 +1,20 @@
+{
+  "schema": "shiva.rescue.workflow/1.0",
+  "workflowId": "windows-startup-repair",
+  "name": "Windows startup repair",
+  "version": "1.0",
+  "description": "Repairs a Windows installation that no longer starts. Unhealthy storage routes to safe imaging before any repair. Repair actions arrive in Release 2; until then validation reports them as not available and nothing runs.",
+  "requiresConsent": ["Diagnose", "CopyData"],
+  "steps": [
+    { "action": "DetectEnvironment" },
+    { "action": "DetectWindowsInstallation" },
+    { "action": "CollectStorageInventory" },
+    { "action": "CheckDiskHealth", "onFailure": "route:safe-imaging", "requires": ["CollectStorageInventory"] },
+    { "action": "CheckBitLockerStatus" },
+    { "action": "CheckBootConfiguration" },
+    { "action": "RequestRepairApproval" },
+    { "action": "CreateRecoveryBackup", "requires": ["RequestRepairApproval"] },
+    { "action": "RepairBootConfiguration", "requires": ["CreateRecoveryBackup"] },
+    { "action": "GenerateRepairReport" }
+  ]
+}
