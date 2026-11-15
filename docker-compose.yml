@@ -1,0 +1,13 @@
+services:
+  web:
+    build: .
+    ports:
+      - "8083:80"   # 8080 = main website, 8081 = remote support portal, 8082 = rescue site
+    environment:
+      APP_ENV: development
+      APP_URL: http://localhost:8083
+      MAIN_SITE_URL: http://localhost:8080
+      RESCUE_SITE_URL: http://localhost:8082
+      # BUSINESS_PHONE: "+316xxxxxxxx"
+    volumes:
+      - ./:/var/www/html
