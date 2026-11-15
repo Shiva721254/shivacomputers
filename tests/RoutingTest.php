@@ -71,8 +71,7 @@ final class RoutingTest extends TestCase
     {
         $body = self::request('GET', '/en')->body;
 
-        self::assertStringContainsString('lang="nl" title="Bekijk deze pagina in het Nederlands"><svg', $body);
-        self::assertStringContainsString('<span>Nederlands</span>', $body);
+        self::assertStringContainsString('hreflang="nl" lang="nl" title="Bekijk deze pagina in het Nederlands">Nederlands</a>', $body);
         self::assertStringContainsString('<meta property="og:locale" content="en_GB">', $body);
     }
 
@@ -90,7 +89,7 @@ final class RoutingTest extends TestCase
         $kernel = new \ShivaAssist\Kernel(array_merge(self::kernelConfig(), ['languages' => ['en', 'nl', 'de']]), dirname(__DIR__), null, $dir);
         $body = $kernel->handle(\ShivaAssist\Http\Request::create('GET', '/de/pricing'))->body;
 
-        self::assertStringContainsString('<details class="langs">', $body);
+        self::assertStringContainsString('<details class="snav-dropdown snav-langs" name="snav">', $body);
         self::assertStringContainsString('<a href="/en/pricing" hreflang="en"', $body);
         self::assertStringContainsString('<a href="/nl/pricing" hreflang="nl"', $body);
         self::assertStringContainsString('hreflang="de" href="https://assist.shivacomputers.nl/de/pricing"', $body);

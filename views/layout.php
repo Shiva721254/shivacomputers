@@ -6,6 +6,7 @@
  * @var callable $url
  * @var string $lang
  * @var list<array{code: string, name: string, label: string, url: string}> $languages
+ * @var array<string, mixed> $shivaNav
  * @var ?string $slug
  * @var string $template
  * @var ?string $canonical
@@ -22,7 +23,6 @@
  * @var string $content
  */
 $current = static fn (string $page): string => $slug === $page ? ' aria-current="page"' : '';
-$navIcons = ['how-it-works' => 'layers', 'emergency' => 'alert', 'security' => 'shield', 'pricing' => 'euro', 'download' => 'download'];
 $flushFooter = in_array($template, ['home'], true);
 ?>
 <!DOCTYPE html>
@@ -51,49 +51,24 @@ $flushFooter = in_array($template, ['home'], true);
     <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
     <link rel="preload" href="/assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/assets/fonts/inter-700.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/assets/shiva-nav/shiva-nav.css?v=1">
     <link rel="stylesheet" href="/assets/css/site.css?v=<?= $e($assetVersion) ?>">
 </head>
 <body>
 <a class="skip" href="#main"><?= $e($t->text('skip')) ?></a>
 
 <header class="site-header">
-    <div class="container header-inner">
-        <a class="brand" href="<?= $e($url()) ?>" aria-label="<?= $e($t->text('brand_label')) ?>">
-            <span class="brand-mark" aria-hidden="true">SC</span>
-            <span class="brand-text"><strong>Shiva Computers</strong><span>Assist</span></span>
-        </a>
-        <nav class="main-nav" aria-label="<?= $e($t->text('nav.label')) ?>">
-            <ul>
+<?php require __DIR__ . '/../shiva-nav/header.php'; ?>
+    <div class="product-bar">
+        <div class="container product-bar-inner">
+            <a class="product-name" href="<?= $e($url()) ?>"><span class="product-mark" aria-hidden="true">SA</span>Shiva Assist</a>
+            <nav class="product-nav" aria-label="<?= $e($t->text('nav.product_label')) ?>">
+                <ul>
 <?php foreach (\ShivaAssist\Pages::NAVIGATION as $page): ?>
-                <li><a href="<?= $e($url($page)) ?>"<?= $current($page) ?>><?= $e($t->text('nav.' . $page)) ?></a></li>
-<?php endforeach; ?>
-            </ul>
-        </nav>
-        <div class="header-actions">
-<?php if (count($languages) === 1): ?>
-            <a class="lang" href="<?= $e($languages[0]['url']) ?>" hreflang="<?= $e($languages[0]['code']) ?>" lang="<?= $e($languages[0]['code']) ?>" title="<?= $e($languages[0]['label']) ?>"><?= $icon('globe') ?><span><?= $e($languages[0]['name']) ?></span></a>
-<?php elseif ($languages !== []): ?>
-            <details class="langs">
-                <summary class="lang"><?= $icon('globe') ?><span><?= $e($t->text('language.name')) ?></span><span class="visually-hidden"> · <?= $e($t->text('nav.language')) ?></span></summary>
-                <ul class="langs-panel" aria-label="<?= $e($t->text('nav.language')) ?>">
-<?php foreach ($languages as $language): ?>
-                    <li><a href="<?= $e($language['url']) ?>" hreflang="<?= $e($language['code']) ?>" lang="<?= $e($language['code']) ?>" title="<?= $e($language['label']) ?>"><?= $e($language['name']) ?></a></li>
+                    <li><a href="<?= $e($url($page)) ?>"<?= $current($page) ?>><?= $e($t->text('nav.' . $page)) ?></a></li>
 <?php endforeach; ?>
                 </ul>
-            </details>
-<?php endif; ?>
-            <a class="btn btn-small" href="<?= $e($contactUrl) ?>"><?= $e($t->text('nav.contact')) ?></a>
-            <details class="menu">
-                <summary><?= $icon('menu') ?><?= $e($t->text('nav.menu')) ?></summary>
-                <nav class="menu-panel" aria-label="<?= $e($t->text('nav.label')) ?>">
-                    <a href="<?= $e($url()) ?>"<?= $current('') ?>><?= $icon('home') ?><?= $e($t->text('nav.home')) ?></a>
-<?php foreach (\ShivaAssist\Pages::NAVIGATION as $page): ?>
-                    <a href="<?= $e($url($page)) ?>"<?= $current($page) ?>><?= $icon($navIcons[$page]) ?><?= $e($t->text('nav.' . $page)) ?></a>
-<?php endforeach; ?>
-                    <hr>
-                    <a href="<?= $e($contactUrl) ?>"><?= $icon('chat') ?><?= $e($t->text('nav.contact')) ?></a>
-                </nav>
-            </details>
+            </nav>
         </div>
     </div>
 </header>

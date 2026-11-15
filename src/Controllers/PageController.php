@@ -9,6 +9,7 @@ use ShivaAssist\I18n\Translator;
 use ShivaAssist\Pages;
 use ShivaAssist\Releases\ReleaseRepository;
 use ShivaAssist\View\View;
+use ShivaNav\Navigation;
 
 final class PageController
 {
@@ -21,6 +22,7 @@ final class PageController
         private readonly View $view,
         private readonly string $translationDir,
         private readonly ReleaseRepository $releases,
+        private readonly Navigation $navigation,
     ) {
     }
 
@@ -96,7 +98,11 @@ final class PageController
         return $this->view->page(in_array($template, ['404', '500'], true) ? 'error' : $template, array_merge([
             't' => $t,
             'lang' => $lang,
-            'languages' => $this->languageLinks($lang, $slug ?? ''),
+            'languages' => $languages = $this->languageLinks($lang, $slug ?? ''),
+            'shivaNav' => $this->navigation->build($lang, 'assist', array_map(
+                static fn (array $l): array => ['code' => $l['code'], 'name' => $l['name'], 'title' => $l['label'], 'url' => $l['url']],
+                $languages,
+            )),
             'slug' => $slug,
             'template' => $template,
             'pageTitle' => $t->text($titleKey),

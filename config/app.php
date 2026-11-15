@@ -49,5 +49,5 @@ return [
     'hsts' => true,
 
     // Increase when CSS changes, so browsers fetch the new file.
-    'asset_version' => '1',
+    'asset_version' => '2',
 ];

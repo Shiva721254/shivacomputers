@@ -14,6 +14,7 @@ use ShivaAssist\Http\SecurityHeaders;
 use ShivaAssist\Releases\JsonReleaseRepository;
 use ShivaAssist\Releases\ReleaseRepository;
 use ShivaAssist\View\View;
+use ShivaNav\Navigation;
 
 /**
  * Composition root and request pipeline:
@@ -41,7 +42,14 @@ final class Kernel
     public function __construct(private readonly array $config, string $root, ?ReleaseRepository $releases = null, ?string $translationDir = null)
     {
         $releases ??= new JsonReleaseRepository($config['releases_file'], $config['download_hosts']);
-        $this->pages = new PageController($config, new View($root . '/views'), $translationDir ?? $root . '/translations', $releases);
+        // The shared Shiva Computers menu (identical copy in every site, see shiva-nav/README.md).
+        require_once $root . '/shiva-nav/Navigation.php';
+        $navigation = new Navigation(
+            ['main' => $config['main_site_url'], 'rescue' => $config['rescue_site_url'], 'assist' => $config['base_url']],
+            'assist',
+            $config['env'] === 'development',
+        );
+        $this->pages = new PageController($config, new View($root . '/views'), $translationDir ?? $root . '/translations', $releases, $navigation);
         $this->security = new SecurityHeaders((bool) $config['hsts'] && $config['env'] === 'production');
         $this->router = $this->routes(new ApiController($releases), new SeoController($config));
     }

@@ -7,7 +7,6 @@ return [
         'description' => 'Shiva Assist finds hardware and software problems on your Windows PC, explains them in plain language and repairs only what you approve. Free scan, by Shiva Computers.',
     ],
     'skip' => 'Skip to content',
-    'brand_label' => 'Shiva Assist home page',
     // Describes this language. Shown to visitors of OTHER languages in the language switcher, so it is
     // written in this language itself.
     'language' => [
@@ -18,11 +17,8 @@ return [
     ],
     'status_badge' => 'In development · not yet available',
     'nav' => [
-        'label' => 'Main navigation',
-        'menu' => 'Menu',
+        'product_label' => 'Shiva Assist pages',
         'breadcrumb' => 'Breadcrumb',
-        'language' => 'Language',
-        'home' => 'Home',
         'how-it-works' => 'How it works',
         'emergency' => 'PC won’t start',
         'security' => 'Security',

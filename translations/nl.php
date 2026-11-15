@@ -7,7 +7,6 @@ return [
         'description' => 'Shiva Assist vindt hardware- en softwareproblemen op uw Windows-pc, legt ze uit in gewone taal en herstelt alleen wat u goedkeurt. Gratis scan, van Shiva Computers.',
     ],
     'skip' => 'Direct naar de inhoud',
-    'brand_label' => 'Startpagina van Shiva Assist',
     // Beschrijft deze taal. Wordt getoond aan bezoekers van ANDERE talen in de taalkeuze, dus in deze taal zelf geschreven.
     'language' => [
         'name' => 'Nederlands',
@@ -17,11 +16,8 @@ return [
     ],
     'status_badge' => 'In ontwikkeling · nog niet beschikbaar',
     'nav' => [
-        'label' => 'Hoofdmenu',
-        'menu' => 'Menu',
+        'product_label' => 'Pagina’s van Shiva Assist',
         'breadcrumb' => 'Kruimelpad',
-        'language' => 'Taal',
-        'home' => 'Home',
         'how-it-works' => 'Hoe het werkt',
         'emergency' => 'Pc start niet',
         'security' => 'Veiligheid',
