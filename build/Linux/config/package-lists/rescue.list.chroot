@@ -2,6 +2,8 @@
 live-boot
 live-config
 live-config-systemd
+# Creates the "technician" live user; without it the automatic login fails
+user-setup
 systemd-sysv
 sudo
 less
