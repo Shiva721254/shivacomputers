@@ -55,13 +55,15 @@ amd64-microcode
 libssl3t64
 ca-certificates
 
-# Graphical session for the Avalonia technician app (Release 1, phase 3)
-xserver-xorg-core
-xserver-xorg-input-libinput
-xinit
-openbox
-xterm
-fonts-dejavu-core
-libfontconfig1
-libice6
-libsm6
+# Graphical session for the Avalonia technician app (Release 1, phase 3).
+# Disabled until that app exists: with xinit installed, live-config starts an empty X session,
+# which shows only a black screen.
+#xserver-xorg-core
+#xserver-xorg-input-libinput
+#xinit
+#openbox
+#xterm
+#fonts-dejavu-core
+#libfontconfig1
+#libice6
+#libsm6
