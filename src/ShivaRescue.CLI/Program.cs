@@ -34,6 +34,13 @@ try
 {
     app = Composition.Build(options);
 }
+catch (UnauthorizedAccessException)
+{
+    // The serial-hash key is readable by root only (0400), so disk commands need sudo.
+    Console.Error.WriteLine("This command needs administrator rights. Run it with sudo:");
+    Console.Error.WriteLine("  sudo shiva-rescue " + string.Join(' ', args));
+    return ExitCodes.Usage;
+}
 catch (Exception ex) when (ex is DirectoryNotFoundException or InvalidDataException or IOException)
 {
     Console.Error.WriteLine("Configuration error: " + ex.Message);
