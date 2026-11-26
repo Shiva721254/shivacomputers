@@ -7,16 +7,27 @@ namespace Shiva.DevOps.Application;
 
 // ---------------------------------------------------------------- immutable proposal document (schema 1)
 
-public sealed record DocRevision(Guid Id, Guid RequirementId, int Revision, string ContentDigest);
+// Schema 1 stays the stored schema (database check document_schema = 1). R01 adds explicitly discriminated, optional
+// snapshot members: a document whose Snapshot is "complete-1" carries the full approved content; legacy documents
+// (Snapshot null) parse unchanged, keep their exact bytes and digests, and are reported as incomplete.
 
-public sealed record DocPrerequisite(Guid Id, string TaskType);
+public sealed record DocCriterion(int Index, string Code, string Text);
+
+public sealed record DocRevision(Guid Id, Guid RequirementId, int Revision, string ContentDigest,
+    string? RequirementCode = null, string? Title = null, string? Body = null, IReadOnlyList<DocCriterion>? Criteria = null);
+
+public sealed record DocPrerequisite(Guid Id, string TaskType, string? Code = null, string? State = null, long? Version = null);
 
 public sealed record DocTask(Guid Id, string Code, long Version, string TaskType, string State, Guid MilestoneId, string MilestoneState,
-    IReadOnlyList<DocRevision> RequirementRevisions, IReadOnlyList<DocPrerequisite> Prerequisites);
+    IReadOnlyList<DocRevision> RequirementRevisions, IReadOnlyList<DocPrerequisite> Prerequisites,
+    string? Title = null, string? Objective = null, string? MilestoneCode = null);
+
+public sealed record DocInventoryEntry(string Path, string Blob, string Mode);
 
 public sealed record DocBinding(string BindingKey, Guid RepositoryId, Guid InstallationId, Guid AccountId, string Provider, string ExternalRepositoryId,
     string ProviderMode, string RefName, string CommitSha, string TreeSha, DateTimeOffset ObservedAt, DateTimeOffset AssociatedAt, string DefaultBranch,
-    string InventoryDigest, IReadOnlyList<Guid> TaskIds);
+    string InventoryDigest, IReadOnlyList<Guid> TaskIds,
+    IReadOnlyList<Guid>? BindingIds = null, IReadOnlyList<DocInventoryEntry>? Inventory = null);
 
 public sealed record DocScope(string BindingKey, string Path, string ChangeKind, string? ExpectedBlob, string? ExpectedMode, string? AllowedMode);
 
@@ -30,14 +41,87 @@ public sealed record DocPolicy(IReadOnlyList<DocAssignment> Assignments, string 
 
 public sealed record DocControls(long GlobalEpoch, long ProjectEpoch);
 
+/// <summary>Effective (intersected) policy captured for the project (BindingKey null) or one binding.</summary>
+public sealed record DocEffectivePolicy(string? BindingKey, IReadOnlyList<string> AllowedOperations, IReadOnlyList<IReadOnlyList<string>> RefPrefixSets,
+    IReadOnlyList<string> ProtectedPaths, int MaxGrantHours, int MaxScopeEntries, bool RequireIndependentReview);
+
 /// <summary>The complete immutable programme proposal. Its canonical bytes are stored verbatim and hashed.</summary>
 public sealed record ProposalDocument(int SchemaVersion, string Kind, Guid ProposalId, Guid ProjectId, string ProjectCode, string ProjectStatus, long ProjectVersion,
     string Code, Guid SubmittedBy, DateTimeOffset SubmittedAt, DateTimeOffset ExpiresAt, int DurationHours, IReadOnlyList<DocTask> Tasks, string DependencyGraphDigest,
     IReadOnlyList<DocBinding> Bindings, IReadOnlyList<DocScope> Scope, IReadOnlyList<DocOperationPlan> OperationPlans, IReadOnlyList<DocGate> Gates,
-    DocPolicy Policy, DocControls Controls, IReadOnlyList<string> ProhibitedActions, bool ExecutionAllowed, string ProviderMode, string InventoryAssurance);
+    DocPolicy Policy, DocControls Controls, IReadOnlyList<string> ProhibitedActions, bool ExecutionAllowed, string ProviderMode, string InventoryAssurance,
+    string? Snapshot = null, IReadOnlyList<DocEffectivePolicy>? EffectivePolicies = null, IReadOnlyList<string>? VerificationRequirements = null)
+{
+    public const string CompleteSnapshot = "complete-1";
+
+    private static bool InventoryMatches(DocBinding b)
+    {
+        if (b.Inventory is null || b.BindingIds is null || b.BindingIds.Count == 0)
+        {
+            return false;
+        }
+
+        try
+        {
+            var entries = Domain.Inventory.Validate(b.Inventory.Select(e => new InventoryEntry(e.Path, e.Blob, e.Mode)).ToList());
+            return Canonical.Digest("inventory", Domain.Inventory.CanonicalText(entries)) == b.InventoryDigest;
+        }
+        catch (DomainValidationException)
+        {
+            return false;   // malformed snapshot inventory: reported as incomplete, never a generic validation error
+        }
+    }
+
+    /// <summary>Why this document cannot back a complete assignment (empty when complete).</summary>
+    public IReadOnlyList<string> IncompleteReasons()
+    {
+        var r = new List<string>();
+        if (Snapshot != CompleteSnapshot)
+        {
+            r.Add("LEGACY_SNAPSHOT: captured before complete content snapshots; submit a new proposal.");
+            return r;
+        }
+
+        if (Tasks.Any(t => t.Title is null || t.Objective is null || t.MilestoneCode is null))
+        {
+            r.Add("TASK_CONTENT_MISSING");
+        }
+
+        if (Tasks.SelectMany(t => t.RequirementRevisions).Any(x => x.Title is null || x.Body is null || x.Criteria is null || x.Criteria.Count == 0
+                || x.Criteria.Any(c => c is null || c.Code is null || c.Text is null) || x.RequirementCode is null))
+        {
+            r.Add("REQUIREMENT_CONTENT_MISSING");
+        }
+
+        if (Tasks.SelectMany(t => t.Prerequisites).Any(x => x.Code is null || x.State is null || x.Version is null))
+        {
+            r.Add("PREREQUISITE_CONTENT_MISSING");
+        }
+
+        if (Bindings.Any(b => !InventoryMatches(b)))
+        {
+            r.Add("BINDING_INVENTORY_MISSING_OR_MISMATCHED");
+        }
+
+        if (EffectivePolicies is null || VerificationRequirements is null)
+        {
+            r.Add("POLICY_OR_VERIFICATION_MISSING");
+        }
+
+        return r;
+    }
+}
 
 public static class ProposalDocuments
 {
+    public static readonly IReadOnlyList<string> Verification =
+    [
+        "Re-verify the exact baseline commit and tree before any separately authorized work.",
+        "Every change must stay inside the declared scope; protected paths and refs are never targets.",
+        "Independent gates require evidence produced outside this system; this record does not satisfy them.",
+        "The repository inventory is an owner declaration and has not been independently verified.",
+    ];
+
     public static readonly IReadOnlyList<string> Prohibitions =
     [
         "No execution: this record authorizes nothing outside Shiva DevOps Manager.",

@@ -253,4 +253,61 @@ public sealed class GovernanceDomainTests
             vectors,
         }, new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
     }
+
+    [Fact]
+    [Trait("Scenario", "P02-R01-T09")]
+    public void ExportDigestMatchesAGoldenVectorComputedOutsideDotNet()
+    {
+        // QA-9: expected hex computed with Python hashlib over b"SDM:assignment-export:v1\n" + b'{"a":1,"b":[true,null,"x"]}'
+        // (keys sorted, exportDigest dropped, compact). Recorded in evidence as GOLDEN-DIGEST-VECTOR-R01.txt.
+        var body = System.Text.Encoding.UTF8.GetBytes("{ \"exportDigest\": \"ignored\", \"b\": [true, null, \"x\"], \"a\": 1 }");
+        Assert.Equal("0d2e8a1cef163f6e6f963a137412aed0f76e1795f986c66f8509bff3332c0ee9", Application.GovernanceExportService.PayloadDigest(body, "assignment-export"));
+    }
+
+    [Fact]
+    [Trait("Scenario", "P02-R01-T11-partial")]
+    [Trait("KnownLimitation", "R01-IR-05")]
+    [Trait("Scenario", "P02-R01-T09")]
+    public void ExportCanonicalizationVectors()
+    {
+        // Ordering, explicit nulls, arrays in order, booleans, invariant integers, UTC timestamps, non-ASCII prose.
+        var json = "{\"z\":null,\"a\":[3,1,2],\"m\":{\"y\":true,\"b\":-9007199254740991},\"t\":\"2026-11-26T12:00:00.0000000Z\",\"s\":\"Résumé ✓ 漢字 😀 <&>\",\"exportDigest\":\"ignored\"}";
+        var reordered = "{\"exportDigest\":\"other\",\"s\":\"Résumé ✓ 漢字 😀 <&>\",\"t\":\"2026-11-26T12:00:00.0000000Z\",\"m\":{\"b\":-9007199254740991,\"y\":true},\"a\":[3,1,2],\"z\":null}";
+        var d1 = GovernanceExportService.PayloadDigest(System.Text.Encoding.UTF8.GetBytes(json), "assignment-export");
+        Assert.Equal(d1, GovernanceExportService.PayloadDigest(System.Text.Encoding.UTF8.GetBytes(reordered), "assignment-export"));
+        Assert.Equal(d1, GovernanceApiTests.IndependentDigest(json, "assignment-export"));
+        Assert.NotEqual(d1, GovernanceExportService.PayloadDigest(System.Text.Encoding.UTF8.GetBytes(json.Replace("[3,1,2]", "[1,2,3]", StringComparison.Ordinal)), "assignment-export"));
+        Assert.NotEqual(d1, GovernanceExportService.PayloadDigest(System.Text.Encoding.UTF8.GetBytes(json.Replace("\"z\":null", "\"z\":\"\"", StringComparison.Ordinal)), "assignment-export"));
+        Assert.NotEqual(d1, GovernanceExportService.PayloadDigest(System.Text.Encoding.UTF8.GetBytes(json.Replace("\"z\":null,", string.Empty, StringComparison.Ordinal)), "assignment-export"));
+        Assert.NotEqual(d1, GovernanceExportService.PayloadDigest(System.Text.Encoding.UTF8.GetBytes(json), "handoff-export"));
+        Assert.Equal(GovernanceExportService.PayloadDigest(System.Text.Encoding.UTF8.GetBytes("{\"s\":\"\\u00e9\"}"), "k"), GovernanceExportService.PayloadDigest(System.Text.Encoding.UTF8.GetBytes("{\"s\":\"é\"}"), "k"));
+        Assert.ThrowsAny<Exception>(() => GovernanceExportService.PayloadDigest(System.Text.Encoding.UTF8.GetBytes("{\"a\":1,\"a\":2}"), "k"));
+        Assert.ThrowsAny<Exception>(() => GovernanceExportService.PayloadDigest(System.Text.Encoding.UTF8.GetBytes("{\"a\":1.5}"), "k"));
+        // Observed limitation (internal finding R01-IR-05): the build sets InvariantGlobalization=true, under which
+        // string.Normalize(FormC) does not compose. Canonical bytes are therefore deterministic over the supplied code
+        // points, but decomposed and composed forms hash differently. Fixing it needs protected files (Domain,
+        // Directory.Build.props), so it is reported, not changed. This assertion records the actual behaviour.
+        Assert.NotEqual(GovernanceExportService.PayloadDigest(System.Text.Encoding.UTF8.GetBytes("{\"s\":\"e\u0301\"}"), "k"), GovernanceExportService.PayloadDigest(System.Text.Encoding.UTF8.GetBytes("{\"s\":\"\u00e9\"}"), "k"));
+        Assert.ThrowsAny<Exception>(() => GovernanceExportService.PayloadDigest(System.Text.Encoding.UTF8.GetBytes("[1]"), "k"));
+        Assert.Equal("2026-11-26T12:00:00.0000000Z", GovText.Stamp(new DateTimeOffset(2026, 11, 26, 13, 0, 0, TimeSpan.FromHours(1))));
+        Assert.Equal("2026-11-26T12:00:00.1234560Z", GovText.Stamp(new DateTimeOffset(2026, 11, 26, 12, 0, 0, TimeSpan.Zero).AddTicks(1234567)));
+
+        if (Environment.GetEnvironmentVariable("SDM_EVIDENCE_DIR") is { Length: > 0 } dir)
+        {
+            File.WriteAllText(Path.Combine(dir, "CANONICALIZATION-VECTORS-R01.json"), JsonSerializer.Serialize(new
+            {
+                scheme = "SDM-CANON-1 export digest",
+                rule = "Parse the response body; drop the top-level exportDigest member; write canonical JSON (ordinal key order at every level, arrays in order, explicit null, true/false, integers only, strings NFC with relaxed escaping); SHA-256 of UTF-8 \"SDM:<kind>:v1\\n\" + bytes; lowercase hex.",
+                vectors = new object[]
+                {
+                    new { kind = "assignment-export", input = json, digest = d1 },
+                    new { kind = "assignment-export", input = reordered, digest = d1, note = "same members, different order and exportDigest" },
+                    new { kind = "handoff-export", input = json, digest = GovernanceExportService.PayloadDigest(System.Text.Encoding.UTF8.GetBytes(json), "handoff-export") },
+                    new { kind = "k", input = "{\"s\":\"\\u00e9\"}", digest = GovernanceExportService.PayloadDigest(System.Text.Encoding.UTF8.GetBytes("{\"s\":\"é\"}"), "k"), note = "escaped and literal NFC text are equal" },
+                },
+                rejected = new[] { "duplicate keys", "non-integer numbers", "non-object root" },
+                normalization = "NOT effective in this build (InvariantGlobalization=true): strings are hashed as supplied; decomposed and composed forms differ (finding R01-IR-05)",
+            }, new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
+        }
+    }
 }

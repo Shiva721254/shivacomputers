@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Shiva.DevOps.Domain;
 
 namespace Shiva.DevOps.Application;
@@ -6,11 +7,16 @@ namespace Shiva.DevOps.Application;
 /// Architecture decisions, risks, handoff checkpoints and planning exports (P02-F20–F24). Exports are documents for
 /// manual, separately authorized use: they always carry executionAllowed=false and the planning banner.
 /// </summary>
-public sealed class GovernanceExportService(IGovernanceStore store, StaleThreshold staleThreshold)
+public sealed class GovernanceExportService(IGovernanceStore store, StaleThreshold staleThreshold, GovernanceExportLimits? limits = null)
 {
     public const string PlanningBanner = "PLANNING EXPORT — NOT AN EXECUTION AUTHORIZATION";
     public const string StaleBanner = "STALE/HISTORICAL — DO NOT EXECUTE";
-    public const int ExportSchema = 1;
+    public const int ExportSchema = 2;
+    public const string DigestAlgorithm = "SDM-CANON-1 SHA-256 over the complete returned JSON object without exportDigest (integrity only; not a signature or authorization)";
+    public const string DecisionsScope = "All current (non-superseded) architecture decisions of this project; project-wide, not grant-specific";
+    public const string CurrentLabel = "CURRENT CONTEXT — live state at export time, not part of the approval";
+
+    private readonly int maxBodyBytes = (limits ?? new GovernanceExportLimits()).MaxBodyBytes;
 
     // ================================================================== architecture decisions
 
@@ -312,24 +318,80 @@ public sealed class GovernanceExportService(IGovernanceStore store, StaleThresho
                 return denied;
             }
 
-            var found = await HandoffById(s, projectId, handoffId);
-            if (found.Value is not { } handoff)
+            var h = await s.FirstAsync(s.Query<HandoffCheckpoint>().Where(x => x.Id == handoffId && x.ProjectId == projectId));
+            if (h is null)
             {
                 return GovResult<HandoffExportDto>.Fail(404, "not_found", "Not found.");
             }
 
-            var now = GovText.Micro(s.Now);
-            var digest = Canonical.Digest("handoff-export", Canonical.SerializeText(Canonical.Obj(
-                ("banner", PlanningBanner), ("exportedAt", now), ("handoffSnapshotDigest", handoff.SnapshotDigest), ("projectId", projectId), ("schemaVersion", ExportSchema))));
-            s.Add(GovKernel.Audit(c, evt, AuditOutcome.Succeeded, projectId, $"handoff {handoff.SnapshotDigest[..12]} export {digest[..12]}", s.Now));
-            return GovResult<HandoffExportDto>.Ok(new HandoffExportDto(PlanningBanner, ExportSchema, projectId, project!.Code, handoff, digest, now, ExecutionAllowed: false));
+            if (RecomputeHandoffDigest(h) != h.SnapshotDigest)
+            {
+                return GovKernel.Fail<HandoffExportDto>(s, c, 409, "integrity_mismatch", "The checkpoint snapshot does not match its digest; export refused.", evt, projectId);
+            }
+
+            string? grantStatus = null;
+            if (h.GrantId is { } gid && await s.FirstAsync(s.Query<ExecutionGrant>().Where(g => g.Id == gid)) is { } grant)
+            {
+                var proposal = (await s.FirstAsync(s.Query<ApprovalProposal>().Where(p => p.Id == grant.ProposalId)))!;
+                grantStatus = (await GovernanceApprovalService.StatusAsync(s, grant, proposal, staleThreshold.Value)).Status;
+            }
+
+            var taskState = h.TaskId is { } tid ? (await s.FirstAsync(s.Query<DevelopmentTask>().Where(t => t.Id == tid)))?.State.ToString() : null;
+            var dto = ToDto(h);
+            var now = GovText.Stamp(s.Now);
+            var handoffBanner = grantStatus is not null && grantStatus != "Active" ? StaleBanner + " · " + PlanningBanner : PlanningBanner;
+            var export = new HandoffExportDto(handoffBanner, ExportSchema, DigestAlgorithm, projectId, project!.Code,
+                new ExportProvenance("Immutable handoff checkpoint " + h.SnapshotDigest, "Project, task and grant state read at " + now,
+                    "Evidence references are owner-entered metadata; never fetched or verified", "Every member except exportDigest"),
+                new HandoffSnapshot(dto.Id, dto.ProjectId, dto.TaskId, dto.GrantId, dto.Summary, dto.NextAction, dto.EvidenceReferences, false, dto.SnapshotDigest,
+                    dto.AuthorId, GovText.Stamp(dto.CreatedAt), dto.Provenance),
+                new HandoffCurrentContext(CurrentLabel, now, project.Status.ToString(), grantStatus, taskState),
+                now, ExecutionAllowed: false, ExportDigest: null);
+            var (sealedExport, bytes) = Seal(export, "handoff-export", (e, d) => e with { ExportDigest = d });
+            if (bytes > maxBodyBytes)
+            {
+                return GovResult<HandoffExportDto>.Fail(422, "export_too_large", $"The export would be {bytes} bytes; the limit is {maxBodyBytes}. Nothing was exported.",
+                    GovKernel.Audit(c, evt, AuditOutcome.Denied, projectId, $"422 export_too_large {bytes}B > {maxBodyBytes}B", s.Now));
+            }
+
+            s.Add(GovKernel.Audit(c, evt, AuditOutcome.Succeeded, projectId, $"handoff {h.SnapshotDigest[..12]} export {sealedExport.ExportDigest![..12]} {bytes}B", s.Now));
+            return GovResult<HandoffExportDto>.Ok(sealedExport);
         }, ct);
+
+    /// <summary>Recomputes the checkpoint snapshot digest exactly as HandoffCheckpoint.Create produced it.</summary>
+    public static string RecomputeHandoffDigest(HandoffCheckpoint h) => Canonical.Digest("handoff", Canonical.SerializeText(Canonical.Obj(
+        ("authorId", h.AuthorId), ("createdAt", h.CreatedAt), ("evidenceReferences", Canonical.Raw(h.EvidenceReferences)), ("evidenceVerified", false),
+        ("grantId", h.GrantId), ("id", h.Id), ("nextAction", h.NextAction), ("projectId", h.ProjectId), ("summary", h.Summary), ("taskId", h.TaskId))));
+
+    /// <summary>
+    /// Serializes with the response contract, computes the full-payload digest (every member except exportDigest),
+    /// and returns the sealed object with the byte length of the exact final response body.
+    /// </summary>
+    public static (T Sealed, int Bytes) Seal<T>(T unsealed, string kind, Func<T, string, T> withDigest)
+    {
+        var digest = PayloadDigest(JsonSerializer.SerializeToUtf8Bytes(unsealed, GovernanceJson.Options), kind);
+        var sealedValue = withDigest(unsealed, digest);
+        return (sealedValue, JsonSerializer.SerializeToUtf8Bytes(sealedValue, GovernanceJson.Options).Length);
+    }
+
+    /// <summary>Independent recomputation from a response body: drop exportDigest, canonicalize, hash.</summary>
+    public static string PayloadDigest(byte[] json, string kind)
+    {
+        using var doc = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = 64, AllowTrailingCommas = false, CommentHandling = JsonCommentHandling.Disallow });
+        if (doc.RootElement.ValueKind != JsonValueKind.Object)
+        {
+            throw new DomainValidationException("export", "Export must be a JSON object.");
+        }
+
+        var members = doc.RootElement.EnumerateObject().Where(p => p.Name != "exportDigest").Select(p => (p.Name, (object?)p.Value.Clone())).ToArray();
+        return Canonical.Digest(kind, Canonical.SerializeText(Canonical.Obj(members)));
+    }
 
     // ================================================================== assignment export
 
     /// <summary>
-    /// Planning export built from the immutable grant snapshot. Non-active grants export only with the stale banner
-    /// and a status that says so; nothing in it authorizes execution.
+    /// Planning export. Approved content comes only from the immutable complete snapshot; live state is returned
+    /// separately as labelled current context. Legacy or inconsistent snapshots fail closed.
     /// </summary>
     public Task<GovResult<AssignmentExportDto>> ExportAssignmentAsync(GovCaller c, Guid projectId, Guid grantId, CancellationToken ct) =>
         store.WriteAsync(async s =>
@@ -349,62 +411,91 @@ public sealed class GovernanceExportService(IGovernanceStore store, StaleThresho
 
             var proposal = (await s.FirstAsync(s.Query<ApprovalProposal>().Where(p => p.Id == grant.ProposalId)))!;
             var doc = ProposalDocuments.Parse(proposal.CanonicalDocument);
+            if (!await GovernancePolicyEvaluator.VerifyIntegrityAsync(s, grant, proposal, doc))
+            {
+                return GovKernel.Fail<AssignmentExportDto>(s, c, 409, "integrity_mismatch", "The grant does not match its immutable proposal; export refused.", evt, projectId);
+            }
+
+            if (doc.IncompleteReasons() is { Count: > 0 } missing)
+            {
+                return GovKernel.Fail<AssignmentExportDto>(s, c, 409, "snapshot_incomplete",
+                    "This grant was approved from a snapshot without complete content (" + string.Join("; ", missing) + "). No assignment can be reconstructed; submit and approve a new proposal.", evt, projectId);
+            }
+
             var (status, reasons) = await GovernanceApprovalService.StatusAsync(s, grant, proposal, staleThreshold.Value);
             var banner = status == "Active" ? PlanningBanner : StaleBanner + " · " + PlanningBanner;
+            var scopeByBinding = doc.Scope.ToLookup(x => x.BindingKey, StringComparer.Ordinal);
+            var policyByBinding = (doc.EffectivePolicies ?? []).ToDictionary(p => p.BindingKey ?? string.Empty, StringComparer.Ordinal);
 
-            var taskIds = doc.Tasks.Select(t => t.Id).ToList();
-            var tasks = (await s.ListAsync(s.Query<DevelopmentTask>().Where(t => taskIds.Contains(t.Id)))).ToDictionary(t => t.Id);
-            var milestoneIds = doc.Tasks.Select(t => t.MilestoneId).Distinct().ToList();
-            var milestones = (await s.ListAsync(s.Query<Milestone>().Where(m => milestoneIds.Contains(m.Id)))).ToDictionary(m => m.Id);
-            var revIds = doc.Tasks.SelectMany(t => t.RequirementRevisions.Select(r => r.Id)).Distinct().ToList();
-            var revisions = (await s.ListAsync(s.Query<RequirementRevision>().Where(r => revIds.Contains(r.Id)))).ToDictionary(r => r.Id);
-            var reqIds = revisions.Values.Select(r => r.RequirementId).Distinct().ToList();
-            var requirements = (await s.ListAsync(s.Query<Requirement>().Where(r => reqIds.Contains(r.Id)))).ToDictionary(r => r.Id);
-            var prereqIds = doc.Tasks.SelectMany(t => t.Prerequisites.Select(p => p.Id)).Distinct().ToList();
-            var prereqs = (await s.ListAsync(s.Query<DevelopmentTask>().Where(t => prereqIds.Contains(t.Id)))).ToDictionary(t => t.Id);
-            var bindings = await s.ListAsync(s.Query<TaskRepository>().Where(b => taskIds.Contains(b.TaskId)));
+            var tasks = doc.Tasks.Select(t => new ExportTask(t.Id, t.Code, V.S(t.Version), t.TaskType, t.State, t.Title!, t.Objective!,
+                new ExportMilestone(t.MilestoneId, t.MilestoneCode!, t.MilestoneState),
+                t.RequirementRevisions.Select(r => new ExportRequirement(r.Id, r.RequirementId, r.RequirementCode!, r.Revision, r.Title!, r.Body!,
+                    r.Criteria!.Select(x => new ExportCriterion(x.Index, x.Code, x.Text)).ToList(), r.ContentDigest)).ToList(),
+                t.Prerequisites.Select(p => new ExportPrerequisite(p.Id, p.Code!, p.TaskType, p.State!, p.Version is { } v ? V.S(v) : null)).ToList())).ToList();
 
-            var exportTasks = doc.Tasks.Select(dt =>
+            var bindings = doc.Bindings.Select(b =>
             {
-                var t = tasks[dt.Id];
-                return new ExportTask(t.Id, t.Code, t.Title, t.Objective, dt.TaskType, dt.State, V.S(dt.Version), dt.MilestoneId, milestones[dt.MilestoneId].Code,
-                    dt.Prerequisites.Select(p => new ExportDependency(p.Id, prereqs[p.Id].Code, prereqs[p.Id].State.ToString())).ToList(),
-                    dt.RequirementRevisions.Select(r =>
-                    {
-                        var rev = revisions[r.Id];
-                        var dto = GovernancePlanningService.ToDto(rev, requirements[rev.RequirementId].Code, true);
-                        return new ExportRequirement(rev.RequirementId, dto.RequirementCode, rev.Id, rev.Revision, rev.Title, rev.Body, dto.AcceptanceCriteria, rev.ContentDigest);
-                    }).ToList(),
-                    bindings.Where(b => b.TaskId == t.Id).Select(b => GovernancePlanningService.ToDto(b, includeInventory: false)).ToList());
+                var rules = scopeByBinding[b.BindingKey].ToDictionary(x => x.Path, StringComparer.Ordinal);
+                var policy = policyByBinding.GetValueOrDefault(b.BindingKey);
+                var policyPaths = new HashSet<string>(policy?.ProtectedPaths ?? [], StringComparer.Ordinal);
+                var inventory = b.Inventory!.Select(e => new ExportInventoryEntry(e.Path, e.Blob, e.Mode,
+                    rules.TryGetValue(e.Path, out var rule) ? "InScope:" + rule.ChangeKind
+                    : ScopePaths.IsHardProtected(e.Path) ? "Protected:HardProtected"
+                    : policyPaths.Contains(e.Path) ? "Protected:Policy"
+                    : "Protected:OutsideScope")).ToList();
+                var protectedPaths = inventory.Where(e => e.Disposition.StartsWith("Protected:", StringComparison.Ordinal)).Select(e => e.Path)
+                    .Concat(policyPaths).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
+                return new ExportBinding(b.BindingKey, b.BindingIds!, b.TaskIds, b.RepositoryId, b.InstallationId, b.AccountId, b.Provider, b.ExternalRepositoryId,
+                    b.ProviderMode, b.RefName, b.CommitSha, b.TreeSha, GovText.Stamp(b.ObservedAt), GovText.Stamp(b.AssociatedAt), b.DefaultBranch, b.InventoryDigest,
+                    "Declared by the owner; not independently verified", inventory.Count, inventory, protectedPaths);
             }).ToList();
 
+            var approved = new ApprovedAssignment(doc.ProjectId, doc.ProjectCode, proposal.Id, proposal.ProposalCode, proposal.ProposalDigest, proposal.DocumentSchema,
+                doc.Snapshot!, grant.Id, grant.GrantDigest, grant.ApprovedBy, GovText.Stamp(doc.SubmittedAt), GovText.Stamp(grant.ApprovedAt), GovText.Stamp(grant.ExpiresAt),
+                tasks, doc.DependencyGraphDigest, bindings,
+                doc.Scope.Select(x => new ScopeEntryDto(x.BindingKey, x.Path, x.ChangeKind, x.ExpectedBlob, x.ExpectedMode, x.AllowedMode)).ToList(),
+                doc.OperationPlans.Select(p => new OperationPlanDto(p.Operation, p.BindingKey, p.TargetRef, p.GateCodes)).ToList(),
+                doc.Gates.Select(x => new GateDto(x.Code, x.Operation, x.Kind, x.Description,
+                    x.Kind == nameof(GateKind.IndependentEvidence) ? "Unverified (unavailable in Phase 2)" : "Evaluated at preview")).ToList(),
+                doc.EffectivePolicies!.Select(p => new ExportPolicy(p.BindingKey, p.AllowedOperations, p.RefPrefixSets, p.ProtectedPaths, p.MaxGrantHours,
+                    p.MaxScopeEntries, p.RequireIndependentReview)).ToList(),
+                doc.ProhibitedActions, doc.VerificationRequirements!, ExecutionAllowed: false);
+
+            // Current context: explicitly separate and labelled.
+            var taskIds = doc.Tasks.Select(t => t.Id).ToList();
+            var prereqIds = doc.Tasks.SelectMany(t => t.Prerequisites.Select(p => p.Id)).Distinct().ToList();
+            var currentTasks = (await s.ListAsync(s.Query<DevelopmentTask>().Where(t => taskIds.Contains(t.Id) || prereqIds.Contains(t.Id)))).ToDictionary(t => t.Id);
+            CurrentTaskState Current(Guid id, string code, long? approvedVersion) => currentTasks.TryGetValue(id, out var t)
+                ? new CurrentTaskState(id, t.Code, t.State.ToString(), V.S(t.Version), approvedVersion is { } v && v != t.Version)
+                : new CurrentTaskState(id, code, "Missing", "0", true);
             var unmet = reasons.Concat(doc.Gates.Where(g => g.Kind == nameof(GateKind.IndependentEvidence)).Select(g => $"GATE_UNVERIFIED:{g.Code}"))
                 .Distinct(StringComparer.Ordinal).ToList();
             var (assignments, _) = await PolicySnapshot.LoadAsync(s, projectId, doc.Bindings.Select(b => b.RepositoryId));
-            var activePolicyDigest = assignments.FirstOrDefault(a => a.ScopeKey == PolicyAssignment.ProjectScope)?.ProfileDigest ?? PolicySnapshot.BuiltInDigest;
-            var adrs = (await s.ListAsync(s.Query<ArchitectureDecision>().Where(a => a.ProjectId == projectId).Select(a => new { a.Id, a.SupersedesId })));
-            var supersededIds = adrs.Where(a => a.SupersedesId != null).Select(a => a.SupersedesId!.Value).ToHashSet();
-            var relevant = adrs.Where(a => !supersededIds.Contains(a.Id)).Select(a => a.Id).Order().Take(50).ToList();
-            var checkpoint = await s.FirstAsync(s.Query<HandoffCheckpoint>().Where(h => h.ProjectId == projectId && h.GrantId == grantId).OrderByDescending(h => h.Id));
-            var now = GovText.Micro(s.Now);
+            var adrs = await s.ListAsync(s.Query<ArchitectureDecision>().Where(a => a.ProjectId == projectId));
+            var superseded = adrs.Where(a => a.SupersedesId != null).Select(a => a.SupersedesId!.Value).ToHashSet();
+            var decisions = adrs.Where(a => !superseded.Contains(a.Id)).OrderBy(a => a.Code, StringComparer.Ordinal)
+                .Select(a => new CurrentDecision(a.Id, a.Code, a.Revision, a.Title, GovText.Stamp(a.CreatedAt))).ToList();
+            var checkpoints = (await s.ListAsync(s.Query<HandoffCheckpoint>().Where(h => h.ProjectId == projectId && h.GrantId == grantId)))
+                .OrderBy(h => h.CreatedAt).ThenBy(h => h.Id).Select(h => new CurrentCheckpoint(h.Id, h.SnapshotDigest, h.NextAction, GovText.Stamp(h.CreatedAt))).ToList();
+            var now = GovText.Stamp(s.Now);
+            var current = new CurrentContext(CurrentLabel, now, status, reasons, unmet, DecisionsScope,
+                doc.Tasks.Select(t => Current(t.Id, t.Code, t.Version)).ToList(),
+                doc.Tasks.SelectMany(t => t.Prerequisites).DistinctBy(p => p.Id).OrderBy(p => p.Id.ToString("D"), StringComparer.Ordinal).Select(p => Current(p.Id, p.Code!, p.Version)).ToList(),
+                assignments.FirstOrDefault(a => a.ScopeKey == PolicyAssignment.ProjectScope)?.ProfileDigest ?? PolicySnapshot.BuiltInDigest,
+                decisions, checkpoints, checkpoints.LastOrDefault()?.NextAction);
 
-            var plans = doc.OperationPlans.Select(p => new OperationPlanDto(p.Operation, p.BindingKey, p.TargetRef, p.GateCodes)).ToList();
-            var scope = doc.Scope.Select(x => new ScopeEntryDto(x.BindingKey, x.Path, x.ChangeKind, x.ExpectedBlob, x.ExpectedMode, x.AllowedMode)).ToList();
-            var gates = doc.Gates.Select(x => new GateDto(x.Code, x.Operation, x.Kind, x.Description,
-                x.Kind == nameof(GateKind.IndependentEvidence) ? "Unverified (unavailable in Phase 2)" : "Evaluated at preview")).ToList();
-            var verification = new List<string>
+            var export = new AssignmentExportDto(banner, status, ExportSchema, DigestAlgorithm,
+                new ExportProvenance("Immutable proposal snapshot " + proposal.ProposalDigest + " and grant " + grant.GrantDigest,
+                    "Live records read at " + now, "Declared by the owner; not independently verified", "Every member except exportDigest"),
+                approved, current, now, ExecutionAllowed: false, ExportDigest: null);
+            var (sealedExport, bytes) = Seal(export, "assignment-export", (e, d) => e with { ExportDigest = d });
+            if (bytes > maxBodyBytes)
             {
-                "Re-verify the exact baseline commit and tree before any separately authorized work.",
-                "Every change must stay inside the declared scope; protected paths and refs are never targets.",
-                "Independent gates require evidence produced outside this system; this export does not satisfy them.",
-            };
+                return GovResult<AssignmentExportDto>.Fail(422, "export_too_large", $"The export would be {bytes} bytes; the limit is {maxBodyBytes}. Nothing was exported.",
+                    GovKernel.Audit(c, evt, AuditOutcome.Denied, projectId, $"422 export_too_large {bytes}B > {maxBodyBytes}B", s.Now));
+            }
 
-            var digest = Canonical.Digest("assignment-export", Canonical.SerializeText(Canonical.Obj(
-                ("banner", banner), ("exportedAt", now), ("grantDigest", grant.GrantDigest), ("proposalDigest", grant.ProposalDigest), ("schemaVersion", ExportSchema),
-                ("status", status), ("unmetBlockers", unmet.Select(x => (object?)x).ToList()))));
-            s.Add(GovKernel.Audit(c, evt, AuditOutcome.Succeeded, projectId, $"grant {grant.GrantDigest[..12]} {status} export {digest[..12]}", s.Now));
-            return GovResult<AssignmentExportDto>.Ok(new AssignmentExportDto(banner, status, ExportSchema, projectId, project!.Code, grant.Id, grant.GrantDigest,
-                proposal.Id, proposal.ProposalCode, proposal.ProposalDigest, grant.ApprovedAt, grant.ExpiresAt, exportTasks, plans, scope, gates, unmet,
-                activePolicyDigest, doc.ProhibitedActions, verification, relevant, checkpoint?.NextAction, ExecutionAllowed: false, doc.InventoryAssurance, digest, now));
+            s.Add(GovKernel.Audit(c, evt, AuditOutcome.Succeeded, projectId, $"grant {grant.GrantDigest[..12]} {status} export {sealedExport.ExportDigest![..12]} {bytes}B", s.Now));
+            return GovResult<AssignmentExportDto>.Ok(sealedExport);
         }, ct);
 }

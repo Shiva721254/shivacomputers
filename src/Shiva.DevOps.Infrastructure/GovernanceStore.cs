@@ -30,7 +30,7 @@ public sealed class GovernanceStore(SdmDbContext db, TimeProvider time, IGoverna
         for (var attempt = 1; ; attempt++)
         {
             db.ChangeTracker.Clear();
-            var session = new Session(db, GovText.Micro(time.GetUtcNow()), faults, ct);
+            var session = new Session(db, time, faults, ct);
             GovResult<T> result;
             await using (var tx = await db.Database.BeginTransactionAsync(isolation, ct))
             {
@@ -148,6 +148,8 @@ public sealed class GovernanceStore(SdmDbContext db, TimeProvider time, IGoverna
         DbUpdateConcurrencyException => GovResult<T>.Fail(412, "precondition_failed", "The resource changed; reload and retry."),
         _ when SqlState(ex) is PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.DeadlockDetected =>
             GovResult<T>.Fail(503, "contention", "The change conflicted with concurrent changes; retry with the same Idempotency-Key."),
+        _ when SqlState(ex) is PostgresErrorCodes.LockNotAvailable =>
+            GovResult<T>.Fail(503, "quota_busy", "Too many concurrent previews for this user; retry shortly."),
         _ when SqlState(ex) is PostgresErrorCodes.UniqueViolation => GovResult<T>.Fail(409, "conflict", "A conflicting record exists."),
         _ when SqlState(ex) is PostgresErrorCodes.ForeignKeyViolation or PostgresErrorCodes.CheckViolation =>
             GovResult<T>.Fail(409, "integrity_violation", "The change violates a governance integrity rule."),
@@ -156,9 +158,23 @@ public sealed class GovernanceStore(SdmDbContext db, TimeProvider time, IGoverna
         _ => null,
     };
 
-    private sealed class Session(SdmDbContext db, DateTimeOffset now, IGovernanceFaults faults, CancellationToken ct) : IGovernanceSession
+    /// <summary>Advisory-lock namespace for per-user preview quotas (two-key form; distinct from the hashed single-key locks).</summary>
+    public const int PreviewQuotaLockNamespace = 0x5344_5051; // "SDPQ"
+
+    private sealed class Session(SdmDbContext db, TimeProvider time, IGovernanceFaults faults, CancellationToken ct) : IGovernanceSession
     {
-        public DateTimeOffset Now { get; } = now;
+        public DateTimeOffset Now { get; private set; } = GovText.Micro(time.GetUtcNow());
+
+        public DateTimeOffset ResampleNow() => Now = GovText.Micro(time.GetUtcNow());
+
+        public async Task LockPreviewQuotaAsync(Guid userId)
+        {
+            // Key: the first 32 bits of SHA-256 over the canonical user id; collisions only serialize two users, never merge counts.
+            var key = BitConverter.ToInt32(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(userId.ToString("D"))), 0);
+            // Bounded wait: a waiter that cannot get the lock within 5 s gets 503 quota_busy (SQLSTATE 55P03), never a hang.
+            await db.Database.ExecuteSqlRawAsync("SET LOCAL lock_timeout = '5s'", ct);
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({PreviewQuotaLockNamespace}, {key})", ct);
+        }
 
         public CancellationToken Cancellation => ct;
 

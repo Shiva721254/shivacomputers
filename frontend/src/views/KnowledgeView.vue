@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
 import { formatTime } from '../api'
-import { Action, gov, governanceMessage, toMarkdown, useProjectPicker, type ArchitectureDecision, type Handoff, type HandoffSummary, type Risk } from '../governanceApi'
+import { Action, gov, governanceMessage, PLANNING_BANNER, STALE_BANNER, toMarkdown, type HandoffExport, useProjectPicker, type ArchitectureDecision, type Handoff, type HandoffSummary, type Risk } from '../governanceApi'
 import { useSession } from '../stores/session'
 
 const session = useSession()
@@ -11,6 +11,7 @@ const risks = ref<Risk[]>([])
 const handoffs = ref<HandoffSummary[]>([])
 const handoff = ref<Handoff | null>(null)
 const exported = ref<string | null>(null)
+const exportDoc = ref<HandoffExport | null>(null)
 const error = ref<string | null>(null)
 const reloadable = ref(false)
 const notice = ref<string | null>(null)
@@ -62,6 +63,7 @@ async function openHandoff(id: string): Promise<void> {
   try {
     handoff.value = await gov(projectId.value).handoff(id)
     exported.value = null
+    exportDoc.value = null
   } catch (e) {
     fail(e)
   }
@@ -69,15 +71,29 @@ async function openHandoff(id: string): Promise<void> {
 
 async function exportHandoff(): Promise<void> {
   if (!handoff.value) return
+  exported.value = null
+  exportDoc.value = null
+  error.value = null
+  reloadable.value = false
+  notice.value = null
   try {
-    exported.value = JSON.stringify(await gov(projectId.value).exportHandoff(handoff.value.id), null, 2)
+    exportDoc.value = await gov(projectId.value).exportHandoff(handoff.value.id)
+    exported.value = JSON.stringify(exportDoc.value, null, 2)
   } catch (e) {
     fail(e)
   }
 }
 
 async function copy(): Promise<void> {
-  if (exported.value) await navigator.clipboard.writeText(toMarkdown(JSON.parse(exported.value))).catch(() => undefined)
+  if (!exported.value) return
+  error.value = null
+  notice.value = null
+  try {
+    await navigator.clipboard.writeText(toMarkdown(JSON.parse(exported.value), exportDoc.value?.banner ?? PLANNING_BANNER))
+    notice.value = 'Copied the complete checkpoint export as Markdown.'
+  } catch {
+    error.value = 'Copying failed; select the complete document below and copy it manually.'
+  }
 }
 
 watch(projectId, () => { handoff.value = null; void load() })
@@ -161,7 +177,16 @@ onMounted(load)
       <ul class="small"><li v-for="r in handoff.evidenceReferences" :key="r.reference">{{ r.label }}: <span class="mono">{{ r.reference }}</span> <span class="badge badge--warn">not verified</span></li></ul>
       <p class="muted small">{{ handoff.provenance }}</p>
       <div v-if="session.canAdminister" class="actions"><button class="button button--secondary" type="button" @click="exportHandoff">Export</button></div>
-      <div v-if="exported"><pre class="doc">{{ exported }}</pre><button class="button button--secondary" type="button" @click="copy">Copy as Markdown</button></div>
+      <div v-if="exportDoc && exported" class="export">
+        <p :class="['export-banner', exportDoc.banner.startsWith(STALE_BANNER) ? 'export-banner--stale' : '']">{{ exportDoc.banner }}</p>
+        <p class="small">Export digest <span class="mono" aria-label="Export digest">{{ exportDoc.exportDigest }}</span> — integrity hash over the whole document except this field; not a signature and not an authorization.</p>
+        <h4>Checkpoint (immutable)</h4>
+        <pre class="doc">{{ JSON.stringify(exportDoc.handoff, null, 2) }}</pre>
+        <h4>{{ exportDoc.current?.label ?? 'Current context (not approved)' }}</h4>
+        <pre class="doc">{{ JSON.stringify(exportDoc.current, null, 2) }}</pre>
+        <details><summary>Complete document (as copied)</summary><pre class="doc">{{ exported }}</pre></details>
+        <button class="button button--secondary" type="button" @click="copy">Copy as Markdown</button>
+      </div>
     </section>
     <form v-if="session.canAdminister && projectId" class="card" @submit.prevent="createHandoff">
       <h3>Record a checkpoint</h3>

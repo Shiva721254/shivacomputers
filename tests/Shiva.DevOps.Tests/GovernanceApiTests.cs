@@ -183,6 +183,16 @@ public sealed class GovFlow : IAsyncDisposable
 
     public Task<long> Count(string table, string where = "true") => Db.ScalarAsync<long>($"SELECT count(*) FROM sdm.{table} WHERE {where}");
 
+    /// <summary>Second, independent session for the same owner (shares the owner's ephemeral recovery codes).</summary>
+    public async Task<SdmClient> SecondOwnerSessionAsync()
+    {
+        var clone = new TestUser(Owner.Id, Owner.Email, Owner.Password, Api.NewClient(), Api);
+        typeof(TestUser).GetProperty(nameof(TestUser.RecoveryCodes))!.SetValue(clone, Owner.RecoveryCodes.Skip(5).ToList());
+        typeof(TestUser).GetProperty(nameof(TestUser.RecoveryCodes))!.SetValue(Owner, Owner.RecoveryCodes.Take(5).ToList());
+        Assert.True((await clone.ReauthenticateAsync()).IsSuccessStatusCode);
+        return clone.Client;
+    }
+
     public async ValueTask DisposeAsync()
     {
         await Worker.DisposeAsync();
@@ -488,15 +498,17 @@ public sealed class GovernanceApiTests
         var r = await f.Client.GetAsync($"{f.P}/grants/{grantId}/assignment");
         Assert.True(r.Headers.CacheControl?.NoStore);
         var e = await f.Ok(r);
-        Assert.Equal(grantId, e.GetProperty("grantId").GetGuid());
+        var approved = e.GetProperty("approved");
+        Assert.Equal(grantId, approved.GetProperty("grantId").GetGuid());
         Assert.Equal("Active", e.GetProperty("status").GetString());
         Assert.Matches("^[0-9a-f]{64}$", e.GetProperty("exportDigest").GetString()!);
-        var task = e.GetProperty("tasks")[0];
+        var task = approved.GetProperty("tasks")[0];
         Assert.Equal(taskId, task.GetProperty("id").GetGuid());
         Assert.Equal("AC-1", task.GetProperty("requirements")[0].GetProperty("acceptanceCriteria")[0].GetProperty("code").GetString());
-        Assert.Equal(f.MainTree, task.GetProperty("repositoryBindings")[0].GetProperty("treeSha").GetString());
-        Assert.Equal(2, e.GetProperty("declaredScope").GetArrayLength());
-        Assert.NotEmpty(e.GetProperty("prohibitions").EnumerateArray());
+        Assert.Equal(f.MainTree, approved.GetProperty("bindings")[0].GetProperty("treeSha").GetString());
+        Assert.Equal(2, approved.GetProperty("scope").GetArrayLength());
+        Assert.NotEmpty(approved.GetProperty("prohibitions").EnumerateArray());
+        Assert.StartsWith("CURRENT CONTEXT", e.GetProperty("current").GetProperty("label").GetString());
         Assert.False(e.GetProperty("executionAllowed").GetBoolean());
         var text = e.GetRawText();
         Assert.DoesNotContain("password", text, StringComparison.OrdinalIgnoreCase);
@@ -700,5 +712,328 @@ public sealed class GovernanceApiTests
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await f.Send(HttpMethod.Post, $"{f.P}/handoffs", new { summary = "s", nextAction = "n", evidenceReferences = new[] { new { label = "x", reference = "file:///etc/shadow", digest = (string?)null } } })).StatusCode);
         var other = await f.Post("/api/v1/projects", new { code = "OTHER", name = "Other" }, expected: HttpStatusCode.Created);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await f.Send(HttpMethod.Post, $"/api/v1/projects/{other.GetProperty("id").GetGuid()}/handoffs", new { grantId, summary = "s", nextAction = "n", evidenceReferences = Array.Empty<object>() })).StatusCode);
+    }
+
+    // ================================================================== SDM-P02-R01 (F02, F03, F04 exports)
+
+    /// <summary>Independent recomputation (does not call the service): SDM-CANON-1 over the response minus exportDigest.</summary>
+    public static string IndependentDigest(string json, string kind)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var sb = new StringBuilder();
+        void Write(JsonElement e)
+        {
+            switch (e.ValueKind)
+            {
+                case JsonValueKind.Object:
+                    sb.Append('{');
+                    var first = true;
+                    foreach (var p in e.EnumerateObject().OrderBy(p => p.Name, StringComparer.Ordinal))
+                    {
+                        if (!first)
+                        {
+                            sb.Append(',');
+                        }
+
+                        first = false;
+                        sb.Append(JsonSerializer.Serialize(p.Name, Relaxed)).Append(':');
+                        Write(p.Value);
+                    }
+
+                    sb.Append('}');
+                    break;
+                case JsonValueKind.Array:
+                    sb.Append('[');
+                    var i = 0;
+                    foreach (var x in e.EnumerateArray())
+                    {
+                        if (i++ > 0)
+                        {
+                            sb.Append(',');
+                        }
+
+                        Write(x);
+                    }
+
+                    sb.Append(']');
+                    break;
+                case JsonValueKind.String:
+                    sb.Append(JsonSerializer.Serialize(e.GetString(), Relaxed));
+                    break;
+                case JsonValueKind.Number:
+                    sb.Append(e.GetInt64().ToString(System.Globalization.CultureInfo.InvariantCulture));
+                    break;
+                case JsonValueKind.True:
+                    sb.Append("true");
+                    break;
+                case JsonValueKind.False:
+                    sb.Append("false");
+                    break;
+                default:
+                    sb.Append("null");
+                    break;
+            }
+        }
+
+        sb.Append('{');
+        var firstTop = true;
+        foreach (var p in doc.RootElement.EnumerateObject().Where(p => p.Name != "exportDigest").OrderBy(p => p.Name, StringComparer.Ordinal))
+        {
+            if (!firstTop)
+            {
+                sb.Append(',');
+            }
+
+            firstTop = false;
+            sb.Append(JsonSerializer.Serialize(p.Name, Relaxed)).Append(':');
+            Write(p.Value);
+        }
+
+        sb.Append('}');
+        var bytes = Encoding.UTF8.GetBytes($"SDM:{kind}:v1\n" + sb);
+        return Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes));
+    }
+
+    private static readonly JsonSerializerOptions Relaxed = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    private static async Task<(JsonElement Json, string Raw, int Bytes)> ExportAsync(GovFlow f, string path)
+    {
+        var r = await f.Client.GetAsync(path);
+        var bytes = await r.Content.ReadAsByteArrayAsync();
+        var raw = Encoding.UTF8.GetString(bytes);
+        Assert.True(r.StatusCode == HttpStatusCode.OK, raw);
+        return (JsonDocument.Parse(raw).RootElement.Clone(), raw, bytes.Length);
+    }
+
+    [Fact]
+    [Trait("Scenario", "P02-R01-T03")]
+    [Trait("Scenario", "P02-R01-T04")]
+    [Trait("Scenario", "P02-R01-T05")]
+    [Trait("Scenario", "P02-R01-T06")]
+    public async Task ApprovedAssignmentIsImmutableAgainstLaterEdits()
+    {
+        await using var f = await GovFlow.StartAsync();
+        var (m, _) = await f.MilestoneAsync();
+        var r1 = await f.Post($"{f.P}/milestones/{m}/requirements", new { code = "REQ-1", title = "Approved title", body = "Approved body", acceptanceCriteria = new[] { new { code = "AC-1", text = "Approved criterion" } } }, expected: HttpStatusCode.Created);
+        var plan = await f.Post($"{f.P}/tasks", new { milestoneId = m, code = "PLAN-1", title = "Prerequisite", objective = "o", taskType = "Planning" }, expected: HttpStatusCode.Created);
+        var (taskId, key) = await f.ReadyExecutionTaskAsync(m, r1.GetProperty("id").GetGuid(), "T-1");
+        // Add the planning prerequisite (Ready → Draft → edge → Ready), complete it, then propose.
+        var t = await f.Ok(await f.Client.GetAsync($"{f.P}/tasks/{taskId}"));
+        t = await f.Patch($"{f.P}/tasks/{taskId}", new { state = "Draft" }, $"\"{t.GetProperty("version").GetString()}\"");
+        t = await f.Post($"{f.P}/tasks/{taskId}/dependencies", new { prerequisiteId = plan.GetProperty("id").GetGuid() }, $"\"{t.GetProperty("version").GetString()}\"");
+        await f.Patch($"{f.P}/tasks/{taskId}", new { state = "Ready" }, $"\"{t.GetProperty("version").GetString()}\"");
+        var pv = await f.Patch($"{f.P}/tasks/{plan.GetProperty("id").GetGuid()}", new { state = "Ready" }, "\"1\"");
+        await f.Patch($"{f.P}/tasks/{plan.GetProperty("id").GetGuid()}", new { state = "PlanningComplete", completionReference = "docs/plan.md" }, $"\"{pv.GetProperty("version").GetString()}\"");
+        var p = await f.Post($"{f.P}/proposals", f.ProposalBody("IMM", taskId, key), expected: HttpStatusCode.Created);
+        var g = await f.Post($"{f.P}/proposals/{p.GetProperty("id").GetGuid()}/approve", new { proposalDigest = p.GetProperty("proposalDigest").GetString(), acknowledged = true });
+        var gid = g.GetProperty("id").GetGuid();
+        var (before, _, _) = await ExportAsync(f, $"{f.P}/grants/{gid}/assignment");
+        var approvedBefore = before.GetProperty("approved").GetRawText();
+
+        // Complete approved content before any edit.
+        var approvedTask = before.GetProperty("approved").GetProperty("tasks")[0];
+        Assert.Equal("Task T-1", approvedTask.GetProperty("title").GetString());
+        Assert.Equal("Implement the governance change.", approvedTask.GetProperty("objective").GetString());
+        var approvedReq = approvedTask.GetProperty("requirements")[0];
+        Assert.Equal(1, approvedReq.GetProperty("revision").GetInt32());
+        Assert.Equal("Approved body", approvedReq.GetProperty("body").GetString());
+        var crit = approvedReq.GetProperty("acceptanceCriteria")[0];
+        Assert.Equal("AC-1", crit.GetProperty("code").GetString());
+        Assert.Equal("Approved criterion", crit.GetProperty("text").GetString());
+
+        // Complete inventory with dispositions; protection derived from the immutable scope.
+        var binding = before.GetProperty("approved").GetProperty("bindings")[0];
+        Assert.Equal(3, binding.GetProperty("inventoryCount").GetInt32());
+        var approvedRepo = binding.GetProperty("repositoryId").GetGuid();
+        var approvedCommit = binding.GetProperty("commitSha").GetString();
+        var approvedTree = binding.GetProperty("treeSha").GetString();
+        Assert.Equal(new[] { "README.md", "scripts/run.sh", "src/app.cs" }, binding.GetProperty("inventory").EnumerateArray().Select(x => x.GetProperty("path").GetString()).ToArray());
+        Assert.All(binding.GetProperty("inventory").EnumerateArray(), x => { Assert.Matches("^[0-9a-f]{40}$", x.GetProperty("blob").GetString()!); Assert.Matches("^1007[0-9]{2}$|^100644$", x.GetProperty("mode").GetString()!); });
+        Assert.Equal(new[] { "README.md", "scripts/run.sh" }, binding.GetProperty("protectedPaths").EnumerateArray().Select(x => x.GetString()).ToArray());
+        var inv = binding.GetProperty("inventory").EnumerateArray().ToDictionary(x => x.GetProperty("path").GetString()!, x => x);
+        Assert.Equal("InScope:Modify", inv["src/app.cs"].GetProperty("disposition").GetString());
+        Assert.Equal("Protected:OutsideScope", inv["README.md"].GetProperty("disposition").GetString());
+        Assert.Equal(new string('c', 40), inv["scripts/run.sh"].GetProperty("blob").GetString());
+        Assert.Equal("100755", inv["scripts/run.sh"].GetProperty("mode").GetString());
+        Assert.Contains("README.md", binding.GetProperty("protectedPaths").EnumerateArray().Select(x => x.GetString()));
+        Assert.Contains("not independently verified", binding.GetProperty("inventoryAssurance").GetString());
+        var prereq = before.GetProperty("approved").GetProperty("tasks")[0].GetProperty("prerequisites")[0];
+        Assert.Equal("PLAN-1", prereq.GetProperty("code").GetString());
+        Assert.Equal("PlanningComplete", prereq.GetProperty("stateAtApproval").GetString());
+
+        // Mutate everything mutable after approval.
+        t = await f.Ok(await f.Client.GetAsync($"{f.P}/tasks/{taskId}"));
+        t = await f.Patch($"{f.P}/tasks/{taskId}", new { state = "Draft" }, $"\"{t.GetProperty("version").GetString()}\"");
+        t = await f.Patch($"{f.P}/tasks/{taskId}", new { title = "EDITED title", objective = "EDITED objective" }, $"\"{t.GetProperty("version").GetString()}\"");
+        // Rebind to a different accessible repository (different repository id, ref, commit and tree) with another inventory.
+        var otherRepo = (await f.Ok(await f.Client.GetAsync("/api/v1/repositories"))).GetProperty("items").EnumerateArray()
+            .First(r => r.GetProperty("accessState").GetString() == "Accessible" && r.GetProperty("id").GetGuid() != f.RepositoryId);
+        var otherId = otherRepo.GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.Created, (await f.Client.PostAsync($"{f.P}/repositories", new { repositoryId = otherId })).StatusCode);
+        var otherRef = (await f.Ok(await f.Client.GetAsync($"/api/v1/repositories/{otherId}/refs"))).EnumerateArray().First(x => x.GetProperty("treeSha").ValueKind == JsonValueKind.String);
+        var rebound = await f.Post($"{f.P}/tasks/{taskId}/repository-bindings", new
+        {
+            bindings = new[] { new { repositoryId = otherId, installationId = f.InstallationId, baselineRef = otherRef.GetProperty("name").GetString(), commitSha = otherRef.GetProperty("commitSha").GetString(), treeSha = otherRef.GetProperty("treeSha").GetString(),
+                inventory = new object[] { new { path = "other.txt", blob = new string('e', 40), mode = "100644" } } } },
+        }, $"\"{t.GetProperty("version").GetString()}\"");
+        Assert.Equal(otherId, rebound.GetProperty("repositoryBindings")[0].GetProperty("repositoryId").GetGuid());   // the rebinding took effect
+        Assert.NotEqual(approvedCommit, otherRef.GetProperty("commitSha").GetString());
+        // A completed planning prerequisite is terminal (cannot change); current context reads its live row separately.
+        await f.Post($"{f.P}/requirements/{r1.GetProperty("requirementId").GetGuid()}/revisions", new { expectedLatestRevision = 1, title = "EDITED", body = "EDITED body", acceptanceCriteria = new[] { new { code = "AC-9", text = "x" } } }, expected: HttpStatusCode.Created);
+
+        var (after, raw, _) = await ExportAsync(f, $"{f.P}/grants/{gid}/assignment");
+        Assert.Equal(approvedBefore, after.GetProperty("approved").GetRawText());       // byte-identical approved section
+        Assert.DoesNotContain("EDITED", after.GetProperty("approved").GetRawText(), StringComparison.Ordinal);
+        Assert.Equal("Approved title", after.GetProperty("approved").GetProperty("tasks")[0].GetProperty("requirements")[0].GetProperty("title").GetString());
+        Assert.StartsWith("STALE/HISTORICAL", after.GetProperty("banner").GetString());
+        var afterBinding = after.GetProperty("approved").GetProperty("bindings")[0];
+        Assert.Equal(approvedRepo, afterBinding.GetProperty("repositoryId").GetGuid());
+        Assert.Equal(approvedCommit, afterBinding.GetProperty("commitSha").GetString());
+        Assert.Equal(approvedTree, afterBinding.GetProperty("treeSha").GetString());
+        Assert.Equal("main", afterBinding.GetProperty("refName").GetString());
+        Assert.DoesNotContain("other.txt", after.GetProperty("approved").GetRawText(), StringComparison.Ordinal);
+        var afterPrereq = after.GetProperty("approved").GetProperty("tasks")[0].GetProperty("prerequisites")[0];
+        Assert.Equal("PlanningComplete", afterPrereq.GetProperty("stateAtApproval").GetString());
+        Assert.Equal("3", afterPrereq.GetProperty("versionAtApproval").GetString());
+        var current = after.GetProperty("current");
+        Assert.Equal("PLAN-1", current.GetProperty("prerequisites")[0].GetProperty("code").GetString());
+        Assert.Equal("PlanningComplete", current.GetProperty("prerequisites")[0].GetProperty("state").GetString());
+        Assert.False(current.GetProperty("prerequisites")[0].GetProperty("changedSinceApproval").GetBoolean());
+        Assert.Equal(1, after.GetProperty("approved").GetProperty("tasks")[0].GetProperty("requirements")[0].GetProperty("revision").GetInt32());
+        Assert.True(current.GetProperty("tasks")[0].GetProperty("changedSinceApproval").GetBoolean());
+        Assert.Equal("Draft", current.GetProperty("tasks")[0].GetProperty("state").GetString());
+        Assert.Equal(IndependentDigest(raw, "assignment-export"), after.GetProperty("exportDigest").GetString());
+    }
+
+    [Fact]
+    [Trait("Scenario", "P02-R01-T09")]
+    [Trait("Scenario", "P02-R01-T10")]
+    [Trait("Scenario", "P02-R01-T14")]
+    public async Task ExportDigestsCoverTheCompletePayload()
+    {
+        await using var f = await GovFlow.StartAsync();
+        var (taskId, _, gid) = await f.GrantAsync();
+        var h = await f.Post($"{f.P}/handoffs", new { taskId, grantId = gid, summary = "Résumé — naïve ✓ 漢字 😀", nextAction = "n", evidenceReferences = new[] { new { label = "L", reference = "https://example.test/x", digest = (string?)null } } }, expected: HttpStatusCode.Created);
+        foreach (var (path, kind) in new[] { ($"{f.P}/grants/{gid}/assignment", "assignment-export"), ($"{f.P}/handoffs/{h.GetProperty("id").GetGuid()}/export", "handoff-export") })
+        {
+            var (json, raw, _) = await ExportAsync(f, path);
+            var digest = json.GetProperty("exportDigest").GetString()!;
+            Assert.Equal(digest, IndependentDigest(raw, kind));
+            Assert.False(json.GetProperty("executionAllowed").GetBoolean());
+            Assert.Contains("not a signature", json.GetProperty("digestAlgorithm").GetString(), StringComparison.Ordinal);
+
+            // Every field class changes the digest: top-level scalars, banner, timestamp, nested approved/current/handoff text, arrays, nulls, booleans.
+            var node = System.Text.Json.Nodes.JsonNode.Parse(raw)!.AsObject();
+            var mutations = new List<Action<System.Text.Json.Nodes.JsonObject>>
+            {
+                o => o["banner"] = "x", o => o["exportedAt"] = "2000-01-01T00:00:00.0000000Z", o => o["schemaVersion"] = 3, o => o["executionAllowed"] = true,
+                o => o["provenance"]!["inventoryAssurance"] = "Verified", o => o["current"]!["label"] = "y", o => o.Remove("current"),
+                o => o["digestAlgorithm"] = "none",
+            };
+            if (kind == "assignment-export")
+            {
+                mutations.Add(o => o["approved"]!["tasks"]![0]!["title"] = "changed");
+                mutations.Add(o => o["approved"]!["bindings"]![0]!["inventory"]!.AsArray().RemoveAt(0));
+                mutations.Add(o => o["approved"]!["scope"]![0]!["allowedMode"] = "100755");
+                mutations.Add(o => o["current"]!["nextCheckpoint"] = "now");
+                mutations.Add(o => o["approved"]!["prohibitions"]!.AsArray().Add("extra"));
+            }
+            else
+            {
+                mutations.Add(o => o["handoff"]!["summary"] = "Resume");
+                mutations.Add(o => o["handoff"]!["evidenceReferences"]![0]!["digest"] = new string('a', 64));
+                mutations.Add(o => o["current"]!["grantStatus"] = null);
+                mutations.Add(o => o["projectCode"] = "OTHER");
+            }
+
+            foreach (var mutate in mutations)
+            {
+                var copy = System.Text.Json.Nodes.JsonNode.Parse(raw)!.AsObject();
+                mutate(copy);
+                Assert.NotEqual(digest, IndependentDigest(copy.ToJsonString(), kind));
+            }
+
+            // The digest itself is excluded: changing only exportDigest keeps the recomputed value.
+            node["exportDigest"] = "0";
+            Assert.Equal(digest, IndependentDigest(node.ToJsonString(), kind));
+            Assert.DoesNotContain(f.Owner.Email, raw, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(f.Owner.Password, raw, StringComparison.Ordinal);
+            Assert.DoesNotContain("password", raw, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("token", raw, StringComparison.OrdinalIgnoreCase);
+            Assert.All(f.Owner.RecoveryCodes, code => Assert.DoesNotContain(code, raw, StringComparison.Ordinal));
+        }
+
+        // Server-side differential: changing only current metadata (revocation) changes the server digest, which still recomputes.
+        var (a1, raw1, _) = await ExportAsync(f, $"{f.P}/grants/{gid}/assignment");
+        await f.Post($"{f.P}/handoffs", new { taskId, grantId = gid, summary = "second", nextAction = "differs", evidenceReferences = Array.Empty<object>() }, expected: HttpStatusCode.Created);
+        var (a2, raw2, _) = await ExportAsync(f, $"{f.P}/grants/{gid}/assignment");
+        Assert.NotEqual(a1.GetProperty("exportDigest").GetString(), a2.GetProperty("exportDigest").GetString());
+        Assert.Equal(a1.GetProperty("approved").GetRawText(), a2.GetProperty("approved").GetRawText());
+        Assert.Equal(a2.GetProperty("exportDigest").GetString(), IndependentDigest(raw2, "assignment-export"));
+        Assert.Equal(a1.GetProperty("exportDigest").GetString(), IndependentDigest(raw1, "assignment-export"));
+
+        // Scope: other project's path, observer, auditor and anonymous cannot export.
+        var observer = await f.MemberAsync(ProjectRole.Observer);
+        Assert.Equal(HttpStatusCode.Forbidden, (await observer.Client.GetAsync($"{f.P}/grants/{gid}/assignment")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await observer.Client.GetAsync($"{f.P}/handoffs/{h.GetProperty("id").GetGuid()}/export")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await f.Api.NewClient().GetAsync($"{f.P}/grants/{gid}/assignment")).StatusCode);
+        var other = await f.Post("/api/v1/projects", new { code = "OTHER", name = "Other" }, expected: HttpStatusCode.Created);
+        Assert.Equal(HttpStatusCode.NotFound, (await f.Client.GetAsync($"/api/v1/projects/{other.GetProperty("id").GetGuid()}/grants/{gid}/assignment")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await f.Client.GetAsync($"/api/v1/projects/{other.GetProperty("id").GetGuid()}/handoffs/{h.GetProperty("id").GetGuid()}/export")).StatusCode);
+        var auditor = await f.MemberAsync(ProjectRole.Auditor);
+        Assert.Equal(HttpStatusCode.Forbidden, (await auditor.Client.GetAsync($"{f.P}/grants/{gid}/assignment")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await auditor.Client.GetAsync($"{f.P}/handoffs/{h.GetProperty("id").GetGuid()}/export")).StatusCode);
+        await f.Post($"{f.P}/grants/{gid}/revoke", new { reason = "r" });
+        var (stale, _, _) = await ExportAsync(f, $"{f.P}/grants/{gid}/assignment");
+        Assert.StartsWith("STALE/HISTORICAL — DO NOT EXECUTE", stale.GetProperty("banner").GetString());
+        Assert.False(stale.GetProperty("approved").GetProperty("executionAllowed").GetBoolean());
+        var (staleHandoff, _, _) = await ExportAsync(f, $"{f.P}/handoffs/{h.GetProperty("id").GetGuid()}/export");
+        Assert.StartsWith("STALE/HISTORICAL — DO NOT EXECUTE", staleHandoff.GetProperty("banner").GetString());   // SEC-1
+        Assert.Equal("Revoked", staleHandoff.GetProperty("current").GetProperty("grantStatus").GetString());
+    }
+
+    public sealed class LimitHolder
+    {
+        public int Max { get; set; } = GovernanceJson.MaxBodyBytes;
+    }
+
+    [Fact]
+    [Trait("Scenario", "P02-R01-T12")]
+    [Trait("Scenario", "P02-R01-T13")]
+    public async Task ExportByteCapAppliesToTheFinalBody()
+    {
+        var holder = new LimitHolder();
+        await using var f = await GovFlow.StartAsync(services: s => s.AddScoped(_ => new GovernanceExportLimits(holder.Max)));
+        var (taskId, _, gid) = await f.GrantAsync();
+        var summary = string.Concat(Enumerable.Repeat("€😀漢", 3000));                 // multibyte and surrogate pairs
+        var h = await f.Post($"{f.P}/handoffs", new { taskId, grantId = gid, summary, nextAction = "Next ✓", evidenceReferences = Array.Empty<object>() }, expected: HttpStatusCode.Created);
+        foreach (var path in new[] { $"{f.P}/grants/{gid}/assignment", $"{f.P}/handoffs/{h.GetProperty("id").GetGuid()}/export" })
+        {
+            var (_, rawText, size) = await ExportAsync(f, path);
+            if (path.EndsWith("/export", StringComparison.Ordinal))
+            {
+                Assert.Equal(summary, JsonDocument.Parse(rawText).RootElement.GetProperty("handoff").GetProperty("summary").GetString());
+                // The cap is measured on the final UTF-8 body; non-ASCII input is \u-escaped, so every escape costs 6 bytes per char of input.
+                Assert.Equal(System.Text.Encoding.UTF8.GetByteCount(rawText), size);
+                Assert.Contains("\\u", rawText, StringComparison.Ordinal);
+            }
+            var successAudits = await f.Count("audit_events", "event_type IN ('governance.assignment.export', 'governance.handoff.export') AND outcome = 'Succeeded'");
+            holder.Max = size;                                                         // exactly at the limit: allowed
+            var (_, _, again) = await ExportAsync(f, path);
+            Assert.Equal(size, again);
+            holder.Max = size - 1;                                                     // one byte over: rejected, nothing returned
+            var r = await f.Client.GetAsync(path);
+            var body = await r.Content.ReadAsStringAsync();
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, r.StatusCode);
+            Assert.Equal("export_too_large", (JsonDocument.Parse(body).RootElement.GetProperty("code").GetString()));
+            Assert.DoesNotContain("exportDigest", body, StringComparison.Ordinal);
+            Assert.True(body.Length < 1024, body.Length.ToString(System.Globalization.CultureInfo.InvariantCulture));   // no partial payload
+            Assert.DoesNotContain("summary", body, StringComparison.Ordinal);
+            Assert.Equal(successAudits + 1, await f.Count("audit_events", "event_type IN ('governance.assignment.export', 'governance.handoff.export') AND outcome = 'Succeeded'"));
+            Assert.True(await f.Count("audit_events", "detail LIKE '422 export_too_large%' AND outcome = 'Denied'") >= 1);
+            holder.Max = GovernanceJson.MaxBodyBytes;
+        }
+
+        Assert.Equal(1048576, new GovernanceExportLimits().MaxBodyBytes);
     }
 }

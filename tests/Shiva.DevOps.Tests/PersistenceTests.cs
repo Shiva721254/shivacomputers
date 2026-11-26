@@ -12,9 +12,12 @@ public sealed class PersistenceTests
 {
     [Fact]
     [Trait("Scenario", "P01-T19")]
+    [Trait("Scenario", "P02-R01-T01")]
     public async Task InitialMigrationCreatesTheSixteenApplicationTablesAndIdentityTables()
     {
-        await using var db = await TestDatabase.CreateAsync();
+        // Historical assertion (SDM-P02-R01-F01): applies to exactly the initial migration, explicitly targeted on an
+        // isolated empty database. Later additive migrations are verified separately (GovernancePersistenceTests).
+        await using var db = await TestDatabase.CreateAtMigrationAsync(TestDatabase.InitialMigration);
         var tables = await db.ScalarAsync<long>("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'sdm' AND table_type = 'BASE TABLE'");
         var expected = new[]
         {
@@ -30,6 +33,7 @@ public sealed class PersistenceTests
         Assert.Equal(16 + 7 + 1, tables); // 16 application + 7 Identity + EF migrations history
         Assert.Equal(1L, await db.ScalarAsync<long>("SELECT count(*) FROM sdm.__ef_migrations_history"));
         Assert.Equal(0L, await db.ScalarAsync<long>("SELECT count(*) FROM sdm.identity_users")); // no built-in accounts
+        Assert.Equal(TestDatabase.InitialMigration, await db.ScalarAsync<string>("SELECT \"MigrationId\" FROM sdm.__ef_migrations_history"));
     }
 
     [Fact]

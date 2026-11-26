@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Shiva.DevOps.Application;
+using Shiva.DevOps.Domain;
 using Shiva.DevOps.Infrastructure;
 
 namespace Shiva.DevOps.Tests;
@@ -29,17 +30,12 @@ public sealed class GovernancePersistenceTests
         "grant_operations", "grant_gates", "grant_revocations", "governance_policies", "policy_assignments", "architecture_decisions", "handoff_checkpoints",
     ];
 
-    private static async Task MigrateToAsync(TestDatabase db, string? target)
-    {
-        var options = new DbContextOptionsBuilder<SdmDbContext>()
-            .UseNpgsql(db.MigratorConnection, n => n.MigrationsHistoryTable("__ef_migrations_history", SdmDbContext.Schema)).Options;
-        await using var context = new SdmDbContext(options);
-        await context.GetService<IMigrator>().MigrateAsync(target);
-    }
+    private static Task MigrateToAsync(TestDatabase db, string? target) => db.MigrateToAsync(target);
 
     [Fact]
     [Trait("Scenario", "P02-T50")]
     [Trait("Scenario", "P01-T19")]
+    [Trait("Scenario", "P02-R01-T01")]
     public async Task FreshInstallCreates38ApplicationTables()
     {
         await using var db = await TestDatabase.CreateAsync();
@@ -63,6 +59,7 @@ public sealed class GovernancePersistenceTests
 
     [Fact]
     [Trait("Scenario", "P02-T51")]
+    [Trait("Scenario", "P02-R01-T01")]
     public async Task UpgradeFromInitialMigrationPreservesRowsAclAndTriggers()
     {
         await using var db = await TestDatabase.CreateAsync(migrate: false);
@@ -308,5 +305,240 @@ public sealed class GovernancePersistenceTests
         Assert.Equal(second.GetProperty("id").GetGuid(), third.GetProperty("id").GetGuid());
         Assert.Equal(1L, await f.Count("proposal_decisions"));
         Assert.Equal(1L, await f.Count("execution_grants"));
+    }
+
+    // ================================================================== SDM-P02-R01-F02 legacy snapshots and bounds
+
+    /// <summary>Removes every R01 snapshot member, producing a schema-1 document exactly as the original candidate wrote it.</summary>
+    private static string ToLegacy(string completeCanonical, Guid newProposalId, string newCode)
+    {
+        var node = System.Text.Json.Nodes.JsonNode.Parse(completeCanonical)!.AsObject();
+        foreach (var k in new[] { "snapshot", "effectivePolicies", "verificationRequirements" })
+        {
+            node.Remove(k);
+        }
+
+        node["proposalId"] = newProposalId.ToString("D");
+        node["code"] = newCode;
+        foreach (var t in node["tasks"]!.AsArray())
+        {
+            var o = t!.AsObject();
+            o.Remove("title"); o.Remove("objective"); o.Remove("milestoneCode");
+            foreach (var r in o["requirementRevisions"]!.AsArray())
+            {
+                foreach (var k in new[] { "requirementCode", "title", "body", "criteria" })
+                {
+                    r!.AsObject().Remove(k);
+                }
+            }
+
+            foreach (var p in o["prerequisites"]!.AsArray())
+            {
+                foreach (var k in new[] { "code", "state", "version" })
+                {
+                    p!.AsObject().Remove(k);
+                }
+            }
+        }
+
+        foreach (var b in node["bindings"]!.AsArray())
+        {
+            b!.AsObject().Remove("bindingIds");
+            b.AsObject().Remove("inventory");
+        }
+
+        using var doc = System.Text.Json.JsonDocument.Parse(node.ToJsonString());
+        return Canonical.SerializeText(doc.RootElement.Clone());
+    }
+
+    /// <summary>Exact schema-1 canonical document written by the pre-R01 candidate 6cb46f9 (captured from that commit's writer).</summary>
+    public const string GoldenLegacyDocument = """
+{"bindings":[{"accountId":"01a2198c-2911-757c-8930-4d28ab415d5d","associatedAt":"2026-11-26T20:29:03.4937030Z","bindingKey":"01a2198c-2acb-7cfa-89ff-9104764e3489:main","commitSha":"16fcc33c643f68faae7c17f75749676949683131","defaultBranch":"main","externalRepositoryId":"990100001","installationId":"01a2198c-2933-7858-9c31-01702aef8fe8","inventoryDigest":"9212898e0b0d9b28e7145b5d97af16b087cca0f7c3fc5151d7652d937795af17","observedAt":"2026-11-26T20:29:03.4937030Z","provider":"GitHub","providerMode":"Synthetic","refName":"main","repositoryId":"01a2198c-2acb-7cfa-89ff-9104764e3489","taskIds":["01a2198c-2f6d-70f3-942e-d5db96c63fcc"],"treeSha":"68f5ebd71ac107449c54e602064f22cba1e95955"}],"code":"PROP-1","controls":{"globalEpoch":1,"projectEpoch":1},"dependencyGraphDigest":"dc1b1a072e4a9783656aba59cc1d390c62625fe3f409f189aee5e4ad368a7d2b","durationHours":24,"executionAllowed":false,"expiresAt":"2026-11-27T20:29:03.4937030Z","gates":[{"code":"BASELINE","description":"Fresh observed baseline ref with matching commit and tree.","kind":"Intrinsic","operation":"LocalImplement"},{"code":"IDENTITY","description":"Exact repository, installation, account, association and provider mode.","kind":"Intrinsic","operation":"LocalImplement"},{"code":"PREREQUISITES","description":"All prerequisite tasks satisfied (planning complete; execution prerequisites need future verified acceptance).","kind":"Intrinsic","operation":"LocalImplement"},{"code":"SCOPE","description":"Declared changes stay inside the exact approved path scope.","kind":"Intrinsic","operation":"LocalImplement"},{"code":"BASELINE","description":"Fresh observed baseline ref with matching commit and tree.","kind":"Intrinsic","operation":"LocalVerify"},{"code":"IDENTITY","description":"Exact repository, installation, account, association and provider mode.","kind":"Intrinsic","operation":"LocalVerify"},{"code":"PREREQUISITES","description":"All prerequisite tasks satisfied (planning complete; execution prerequisites need future verified acceptance).","kind":"Intrinsic","operation":"LocalVerify"},{"code":"SCOPE","description":"Declared changes stay inside the exact approved path scope.","kind":"Intrinsic","operation":"LocalVerify"}],"inventoryAssurance":"Declared","kind":"programme-proposal","operationPlans":[{"bindingKey":"01a2198c-2acb-7cfa-89ff-9104764e3489:main","gateCodes":[],"operation":"LocalImplement","targetRef":"feature/gov-1"},{"bindingKey":"01a2198c-2acb-7cfa-89ff-9104764e3489:main","gateCodes":[],"operation":"LocalVerify","targetRef":"feature/gov-1"}],"policy":{"assignments":[{"policyId":null,"profileDigest":null,"scopeKey":"project","sequence":0},{"policyId":null,"profileDigest":null,"scopeKey":"repo:01a2198c-2acb-7cfa-89ff-9104764e3489","sequence":0}],"builtInDigest":"13cc8412af76d492aed2be37b7f81e97a0aeb4c21a80ef1992df92840dff68b0"},"prohibitedActions":["No execution: this record authorizes nothing outside Shiva DevOps Manager.","No force push, ref deletion, history rewrite or tag change.","No change to main, master, production, release, their descendants or the repository default branch.","No workflow, secret, credential, DNS, deployment or production operation.","No change outside the exact declared path scope; no rename, mode-only change or undeclared deletion.","No paid AI usage, live GitHub provider or external dispatch."],"projectCode":"GOV","projectId":"01a2198c-2bfb-76c8-8d7d-01f9874b6479","projectStatus":"Active","projectVersion":1,"proposalId":"01a2198c-324f-7339-83cd-9b504e27c05d","providerMode":"Synthetic","schemaVersion":1,"scope":[{"allowedMode":"100644","bindingKey":"01a2198c-2acb-7cfa-89ff-9104764e3489:main","changeKind":"Modify","expectedBlob":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","expectedMode":"100644","path":"src/app.cs"},{"allowedMode":"100644","bindingKey":"01a2198c-2acb-7cfa-89ff-9104764e3489:main","changeKind":"Create","expectedBlob":null,"expectedMode":null,"path":"src/new.cs"}],"submittedAt":"2026-11-26T20:29:03.4937030Z","submittedBy":"01a2198c-24da-71a1-bcca-7228ed8e5764","tasks":[{"code":"T-1","id":"01a2198c-2f6d-70f3-942e-d5db96c63fcc","milestoneId":"01a2198c-2e0b-7c53-b65b-0db4a027af60","milestoneState":"Active","prerequisites":[],"requirementRevisions":[{"contentDigest":"6ec0562f034436cd25a76240957f609f259dabc1219c8d1186db8b00a03211a9","id":"01a2198c-2ef4-73eb-b746-74db80f7576e","requirementId":"01a2198c-2ee7-7633-b0db-9f615f22132f","revision":1}],"state":"Ready","taskType":"Execution","version":4}]}
+""";
+
+    private static SortedSet<string> KeyPaths(string json)
+    {
+        var set = new SortedSet<string>(StringComparer.Ordinal);
+        void Walk(System.Text.Json.JsonElement e, string p)
+        {
+            if (e.ValueKind == System.Text.Json.JsonValueKind.Object)
+            {
+                foreach (var x in e.EnumerateObject())
+                {
+                    set.Add(p + "/" + x.Name);
+                    Walk(x.Value, p + "/" + x.Name);
+                }
+            }
+            else if (e.ValueKind == System.Text.Json.JsonValueKind.Array)
+            {
+                foreach (var x in e.EnumerateArray())
+                {
+                    Walk(x, p + "[]");
+                }
+            }
+        }
+
+        using var d = System.Text.Json.JsonDocument.Parse(json);
+        Walk(d.RootElement, string.Empty);
+        return set;
+    }
+
+    [Fact]
+    [Trait("Scenario", "P02-R01-T07")]
+    public void GoldenPreR01DocumentParsesAsLegacyAndKeepsItsDigest()
+    {
+        var doc = ProposalDocuments.Parse(GoldenLegacyDocument);
+        Assert.Equal(1, doc.SchemaVersion);
+        Assert.Null(doc.Snapshot);
+        Assert.Contains("LEGACY_SNAPSHOT", string.Join(",", doc.IncompleteReasons()));
+        // Stored bytes are hashed as stored: re-canonicalizing the golden text reproduces it byte for byte (no drift in the writer).
+        using var parsed = System.Text.Json.JsonDocument.Parse(GoldenLegacyDocument);
+        Assert.Equal(GoldenLegacyDocument, Canonical.SerializeText(parsed.RootElement.Clone()));
+        Assert.Matches("^[0-9a-f]{64}$", Canonical.Digest("proposal", GoldenLegacyDocument));
+    }
+
+    [Fact]
+    [Trait("Scenario", "P02-R01-T07")]
+    public async Task LegacySnapshotsStayByteIdenticalAndCannotProduceAssignmentsOrApprovals()
+    {
+        await using var f = await GovFlow.StartAsync();
+        var (taskId, _, proposalId, _) = await f.ProposalAsync();
+        var complete = await f.Db.ScalarAsync<string>($"SELECT canonical_document FROM sdm.approval_proposals WHERE id = '{proposalId}'");
+        var task = await f.Ok(await f.Client.GetAsync($"{f.P}/tasks/{taskId}"));
+        var now = f.Api.Clock.GetUtcNow();
+
+        // Controlled fixture: the schema owner writes two legacy schema-1 proposals (one pending, one approved with a grant).
+        var options = new DbContextOptionsBuilder<SdmDbContext>().UseNpgsql(f.Db.MigratorConnection).Options;
+        Guid pendingId = Guid.CreateVersion7(), approvedId = Guid.CreateVersion7();
+        var pendingText = ToLegacy(complete, pendingId, "LEGACY-P");
+        var approvedText = ToLegacy(complete, approvedId, "LEGACY-A");
+        Assert.Equal(KeyPaths(GoldenLegacyDocument), KeyPaths(pendingText));   // same member structure as the real pre-R01 writer
+        Guid grantId;
+        await using (var ctx = new SdmDbContext(options))
+        {
+            foreach (var (id, text, code) in new[] { (pendingId, pendingText, "LEGACY-P"), (approvedId, approvedText, "LEGACY-A") })
+            {
+                var proposal = ApprovalProposal.Create(id, f.ProjectId, code, text, f.Owner.Id, GovText.Micro(now), GovText.Micro(now).AddHours(24));
+                ctx.Add(proposal);
+                ctx.Add(ProposalTask.Create(f.ProjectId, id, taskId, long.Parse(task.GetProperty("version").GetString()!, System.Globalization.CultureInfo.InvariantCulture)));
+            }
+
+            var approvedProposal = ctx.ChangeTracker.Entries<ApprovalProposal>().Single(e => e.Entity.Id == approvedId).Entity;
+            var decision = ProposalDecision.Create(f.ProjectId, approvedId, approvedProposal.ProposalDigest, ProposalDecisionKind.Approved, f.Owner.Id, GovText.Micro(now), "legacy fixture", Guid.CreateVersion7());
+            var grant = ExecutionGrant.Create(f.ProjectId, approvedProposal, decision, 1, 1);
+            grantId = grant.Id;
+            ctx.Add(decision);
+            ctx.Add(grant);
+            var doc = ProposalDocuments.Parse(approvedText);
+            foreach (var x in doc.Scope)
+            {
+                ctx.Add(GrantScopeEntry.Create(f.ProjectId, grant.Id, new ScopeRule(x.BindingKey, x.Path, Enum.Parse<ChangeKind>(x.ChangeKind), x.ExpectedBlob, x.ExpectedMode, x.AllowedMode)));
+            }
+
+            foreach (var o in doc.OperationPlans.Select(p => Enum.Parse<GovernanceOperation>(p.Operation)).Distinct())
+            {
+                ctx.Add(GrantOperationEntry.Create(f.ProjectId, grant.Id, o));
+            }
+
+            foreach (var g in doc.Gates)
+            {
+                ctx.Add(GrantGate.Create(f.ProjectId, grant.Id, new GateDefinition(g.Code, Enum.Parse<GovernanceOperation>(g.Operation), Enum.Parse<GateKind>(g.Kind), g.Description)));
+            }
+
+            await ctx.SaveChangesAsync();
+        }
+
+        Assert.Contains("LEGACY_SNAPSHOT", string.Join(",", ProposalDocuments.Parse(pendingText).IncompleteReasons()));
+        var approve = await f.Send(HttpMethod.Post, $"{f.P}/proposals/{pendingId}/approve", new { proposalDigest = Canonical.Digest("proposal", pendingText), acknowledged = true });
+        Assert.Equal("snapshot_incomplete", await GovFlow.Code(approve));
+        var export = await f.Client.GetAsync($"{f.P}/grants/{grantId}/assignment");
+        Assert.Equal(HttpStatusCode.Conflict, export.StatusCode);
+        var problem = System.Text.Json.JsonDocument.Parse(await export.Content.ReadAsStringAsync()).RootElement;
+        Assert.Equal("snapshot_incomplete", problem.GetProperty("code").GetString());
+        Assert.Contains("new proposal", problem.GetProperty("detail").GetString(), StringComparison.Ordinal);
+        Assert.Contains("SNAPSHOT_INCOMPLETE", (await f.Ok(await f.Client.GetAsync($"{f.P}/proposals/{pendingId}"))).GetProperty("driftWarnings").EnumerateArray().Select(x => x.GetString()));
+
+        // Immutable bytes and digests unchanged; nothing was backfilled.
+        Assert.Equal(pendingText, await f.Db.ScalarAsync<string>($"SELECT canonical_document FROM sdm.approval_proposals WHERE id = '{pendingId}'"));
+        Assert.Equal(approvedText, await f.Db.ScalarAsync<string>($"SELECT canonical_document FROM sdm.approval_proposals WHERE id = '{approvedId}'"));
+        Assert.Equal(0L, await f.Count("proposal_decisions", $"proposal_id = '{pendingId}'"));
+        Assert.Equal(0L, await f.Count("audit_events", "event_type = 'governance.assignment.export' AND outcome = 'Succeeded'"));
+        Assert.Equal(1L, await f.Count("execution_grants"));
+        Assert.Equal(1L, await f.Count("proposal_decisions"));
+
+        // The legacy grant is still a previewable record (status unaffected), but it never yields an assignment.
+        var legacyGrant = await f.Ok(await f.Client.GetAsync($"{f.P}/grants/{grantId}"));
+        Assert.False(legacyGrant.GetProperty("executionAllowed").GetBoolean());
+
+        // The complete proposal still works and its export is complete.
+        var original = await f.Ok(await f.Client.GetAsync($"{f.P}/proposals/{proposalId}"));
+        Assert.Equal(complete, original.GetProperty("canonicalDocument").GetString());
+        Assert.DoesNotContain("SNAPSHOT_INCOMPLETE", original.GetProperty("driftWarnings").EnumerateArray().Select(x => x.GetString()));
+    }
+
+    [Fact]
+    [Trait("Scenario", "P02-R01-T08")]
+    public async Task OversizedCompleteSnapshotIsRejectedBeforePersistence()
+    {
+        await using var f = await GovFlow.StartAsync();
+        var repos = (await f.Ok(await f.Client.GetAsync("/api/v1/repositories"))).GetProperty("items").EnumerateArray()
+            .Where(r => r.GetProperty("accessState").GetString() == "Accessible").Select(r => r.GetProperty("id").GetGuid()).OrderBy(r => r == f.RepositoryId ? 0 : 1).Take(2).ToList();
+        Assert.Equal(2, repos.Count);
+        foreach (var repoId in repos.Where(x => x != f.RepositoryId))
+        {
+            Assert.Equal(HttpStatusCode.Created, (await f.Client.PostAsync($"{f.P}/repositories", new { repositoryId = repoId })).StatusCode);
+        }
+
+        var mains = new Dictionary<Guid, System.Text.Json.JsonElement>();
+        foreach (var repoId in repos)
+        {
+            mains[repoId] = (await f.Ok(await f.Client.GetAsync($"/api/v1/repositories/{repoId}/refs"))).EnumerateArray().First(x => x.GetProperty("treeSha").ValueKind == System.Text.Json.JsonValueKind.String);
+        }
+
+        var (m, _) = await f.MilestoneAsync();
+        var rev = await f.RequirementAsync(m);
+        object Big(Guid repo, int salt)
+        {
+            var main = mains[repo];
+            var inv = Enumerable.Range(0, 1000).Select(i => new { path = $"very/long/directory/name/segment-{salt:D2}/{new string('p', 120)}/{new string('q', 120)}/{new string('r', 120)}/{new string('s', 80)}/file-{i:D4}.txt", blob = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(BitConverter.GetBytes(i + (salt * 10000))))[..40], mode = "100644" }).ToArray();
+            return new { repositoryId = repo, installationId = f.InstallationId, baselineRef = main.GetProperty("name").GetString(), commitSha = main.GetProperty("commitSha").GetString(), treeSha = main.GetProperty("treeSha").GetString(), inventory = inv };
+        }
+
+        var taskIds = new List<Guid>();
+        var keys = new List<string>();
+        for (var i = 0; i < 2; i++)
+        {
+            var t = await f.Post($"{f.P}/tasks", new { milestoneId = m, code = $"BIG-{i}", title = "Big", objective = "o", taskType = "Execution" }, expected: HttpStatusCode.Created);
+            var id = t.GetProperty("id").GetGuid();
+            t = await f.Post($"{f.P}/tasks/{id}/requirements", new { requirementRevisionIds = new[] { rev } }, $"\"{t.GetProperty("version").GetString()}\"");
+            t = await f.Post($"{f.P}/tasks/{id}/repository-bindings", new { bindings = new[] { Big(repos[i], i) } }, $"\"{t.GetProperty("version").GetString()}\"");
+            keys.AddRange(t.GetProperty("repositoryBindings").EnumerateArray().Select(b => b.GetProperty("bindingKey").GetString()!));
+            await f.Patch($"{f.P}/tasks/{id}", new { state = "Ready" }, $"\"{t.GetProperty("version").GetString()}\"");
+            taskIds.Add(id);
+        }
+
+        var r = await f.Send(HttpMethod.Post, $"{f.P}/proposals", new
+        {
+            code = "TOOBIG", taskIds, durationHours = 24, scope = Array.Empty<object>(),
+            operationPlans = keys.Select(k => new { operation = "LocalImplement", bindingKey = k, targetRef = "feature/big", gateCodes = Array.Empty<string>() }).ToArray(), extraGates = Array.Empty<object>(),
+        });
+        Assert.Equal(HttpStatusCode.Conflict, r.StatusCode);
+        Assert.Equal("proposal_too_large", await GovFlow.Code(r));
+        Assert.Equal(0L, await f.Count("approval_proposals"));
+        Assert.Equal(0L, await f.Count("proposal_tasks"));
+        Assert.Equal(0L, await f.Count("governance_idempotency", "route_key LIKE '%/proposals'"));
+        Assert.Equal(0L, await f.Count("audit_events", "event_type = 'governance.proposal.submit' AND outcome = 'Succeeded'"));
+        Assert.Equal(1_048_576, ApprovalProposal.MaxDocumentBytes);
+
+        // A single large binding (one task) fits and is captured completely: 1000 entries, nothing truncated.
+        var ok = await f.Post($"{f.P}/proposals", new
+        {
+            code = "FITS", taskIds = new[] { taskIds[0] }, durationHours = 24, scope = Array.Empty<object>(),
+            operationPlans = keys.Take(1).Select(k => new { operation = "LocalImplement", bindingKey = k, targetRef = "feature/big", gateCodes = Array.Empty<string>() }).ToArray(), extraGates = Array.Empty<object>(),
+        }, expected: HttpStatusCode.Created);
+        var doc = ProposalDocuments.Parse(ok.GetProperty("canonicalDocument").GetString()!);
+        Assert.All(doc.Bindings, b => Assert.Equal(1000, b.Inventory!.Count));
+        Assert.Empty(doc.IncompleteReasons());
+        Assert.True(System.Text.Encoding.UTF8.GetByteCount(ok.GetProperty("canonicalDocument").GetString()!) <= ApprovalProposal.MaxDocumentBytes);
     }
 }

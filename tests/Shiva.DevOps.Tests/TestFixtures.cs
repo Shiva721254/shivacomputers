@@ -68,6 +68,30 @@ public sealed class TestDatabase : IAsyncDisposable
         return db;
     }
 
+    /// <summary>Historical migration exact target (SDM-P02-R01-F01): the first, original migration only.</summary>
+    public const string InitialMigration = "20261126094439_InitialFoundation";
+
+    /// <summary>
+    /// An isolated empty database migrated by the migrator role to exactly <paramref name="targetMigration"/> through EF's
+    /// IMigrator (same history table and connection configuration as the production migrate command).
+    /// </summary>
+    public static async Task<TestDatabase> CreateAtMigrationAsync(string targetMigration)
+    {
+        var db = new TestDatabase("sdm_t_" + Guid.NewGuid().ToString("N")[..20]);
+        await db.PrepareAsync(migrate: false);
+        await db.MigrateToAsync(targetMigration);
+        return db;
+    }
+
+    /// <summary>Applies migrations up to <paramref name="targetMigration"/> (null = latest) with the migrator role.</summary>
+    public async Task MigrateToAsync(string? targetMigration)
+    {
+        var options = new Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<SdmDbContext>()
+            .UseNpgsql(MigratorConnection, n => n.MigrationsHistoryTable("__ef_migrations_history", SdmDbContext.Schema)).Options;
+        await using var context = new SdmDbContext(options);
+        await Microsoft.EntityFrameworkCore.Infrastructure.AccessorExtensions.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>(context).MigrateAsync(targetMigration);
+    }
+
     public static async Task<TestDatabase> CreateEmptyForRestoreAsync()
     {
         var db = new TestDatabase("sdm_r_" + Guid.NewGuid().ToString("N")[..20]);

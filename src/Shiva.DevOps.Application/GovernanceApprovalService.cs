@@ -15,6 +15,12 @@ public sealed partial class GovernanceApprovalService(IGovernanceStore store, St
     public const int MaxExtraGates = 20;
     public const int MaxProposalsPerProject = 1000;
     public const int PreviewsPerMinute = 30;
+    /// <summary>Detail prefix of an admitted (quota-counted) evaluation audit.</summary>
+    public const string AdmittedMarker = "admitted ";
+
+    public const string QuotaRejectedEvent = "governance.grant.evaluate.quota_rejected";
+
+    public const string EvaluateNotFoundEvent = "governance.grant.evaluate.not_found";
 
     // ================================================================== proposals
 
@@ -49,6 +55,11 @@ public sealed partial class GovernanceApprovalService(IGovernanceStore store, St
                 }
 
                 var doc = build.Document!;
+                if (doc.IncompleteReasons() is { Count: > 0 } missing)
+                {
+                    return GovKernel.Fail<ProposalDetail>(s, c, 409, "snapshot_incomplete", "The content snapshot could not be captured completely: " + string.Join("; ", missing), evt, projectId);
+                }
+
                 var text = ProposalDocuments.ToCanonicalText(doc);
                 var proposal = ApprovalProposal.Create(doc.ProposalId, projectId, code, text, c.UserId, doc.SubmittedAt, doc.ExpiresAt);
                 s.Add(proposal);
@@ -145,7 +156,7 @@ public sealed partial class GovernanceApprovalService(IGovernanceStore store, St
             return Problem(422, "validation_failed", $"At most {MaxBindings} repository bindings per proposal.");
         }
 
-        var docBindings = new List<DocBinding>();
+        List<DocBinding> docBindings = [];
         var baselines = new Dictionary<string, Dictionary<string, InventoryEntry>>(StringComparer.Ordinal);
         foreach (var group in bindingGroups)
         {
@@ -389,12 +400,38 @@ public sealed partial class GovernanceApprovalService(IGovernanceStore store, St
         gates.AddRange(extra);
 
         var proposalId = Guid.CreateVersion7();
+        var requirementIds = revisions.Values.Select(x => x.RequirementId).Distinct().ToList();
+        var requirementCodes = (await s.ListAsync(s.Query<Requirement>().Where(x => requirementIds.Contains(x.Id)))).ToDictionary(x => x.Id, x => x.Code);
         var docTasks = tasks.OrderBy(t => t.Id.ToString("D"), StringComparer.Ordinal).Select(t => new DocTask(t.Id, t.Code, t.Version, t.TaskType.ToString(), t.State.ToString(),
             t.MilestoneId, milestones[t.MilestoneId].State.ToString(),
             links.Where(l => l.TaskId == t.Id).Select(l => revisions[l.RequirementRevisionId])
-                .OrderBy(x => x.Id.ToString("D"), StringComparer.Ordinal).Select(x => new DocRevision(x.Id, x.RequirementId, x.Revision, x.ContentDigest)).ToList(),
+                .OrderBy(x => x.Id.ToString("D"), StringComparer.Ordinal).Select(x =>
+                {
+                    var dto = GovernancePlanningService.ToDto(x, requirementCodes[x.RequirementId], true);
+                    return new DocRevision(x.Id, x.RequirementId, x.Revision, x.ContentDigest, dto.RequirementCode, x.Title, x.Body,
+                        dto.AcceptanceCriteria.Select(c => new DocCriterion(c.Index, c.Code, c.Text)).ToList());
+                }).ToList(),
             edges.Where(e => e.TaskId == t.Id).Select(e => prereqs[e.PrerequisiteId])
-                .OrderBy(x => x.Id.ToString("D"), StringComparer.Ordinal).Select(x => new DocPrerequisite(x.Id, x.TaskType.ToString())).ToList())).ToList();
+                .OrderBy(x => x.Id.ToString("D"), StringComparer.Ordinal).Select(x => new DocPrerequisite(x.Id, x.TaskType.ToString(), x.Code, x.State.ToString(), x.Version)).ToList(),
+            t.Title, t.Objective, milestones[t.MilestoneId].Code)).ToList();
+
+        // Complete declared inventory and binding identities from the exact rows that passed the checks above.
+        docBindings = docBindings.Select(b =>
+        {
+            var group = bindingGroups.First(g => g.Key == b.BindingKey);
+            return b with
+            {
+                BindingIds = group.Select(x => x.Id).OrderBy(x => x.ToString("D"), StringComparer.Ordinal).ToList(),
+                Inventory = baselines[b.BindingKey].Values.OrderBy(e => e.Path, StringComparer.Ordinal).Select(e => new DocInventoryEntry(e.Path, e.Blob, e.Mode)).ToList(),
+            };
+        }).ToList();
+
+        static DocEffectivePolicy Effective(string? key, EffectivePolicy e) => new(key,
+            e.Operations.Select(o => o.ToString()).Order(StringComparer.Ordinal).ToList(), e.RefPrefixSets.Select(x => (IReadOnlyList<string>)x.ToList()).ToList(),
+            e.ProtectedPaths.Order(StringComparer.Ordinal).ToList(), e.MaxGrantHours, e.MaxScopeEntries, e.RequireIndependentReview);
+        var effective = new List<DocEffectivePolicy> { Effective(null, projectPolicy) };
+        effective.AddRange(docBindings.OrderBy(b => b.BindingKey, StringComparer.Ordinal).Select(b => Effective(b.BindingKey, PolicySnapshot.ForBinding(profiles, b.RepositoryId))));
+
         return new BuildResult(new ProposalDocument(
             ApprovalProposal.SchemaVersion, "programme-proposal", proposalId, project.Id, project.Code, project.Status.ToString(), project.Version, code,
             c.UserId, now, now.AddHours(r.DurationHours), r.DurationHours, docTasks,
@@ -405,7 +442,8 @@ public sealed partial class GovernanceApprovalService(IGovernanceStore store, St
             gates.OrderBy(g => g.Operation, StringComparer.Ordinal).ThenBy(g => g.Code, StringComparer.Ordinal).ToList(),
             new DocPolicy(assignments, PolicySnapshot.BuiltInDigest),
             new DocControls(global.Epoch, projectControl?.Epoch ?? 1),
-            ProposalDocuments.Prohibitions, false, nameof(ProviderMode.Synthetic), "Declared"), null);
+            ProposalDocuments.Prohibitions, false, nameof(ProviderMode.Synthetic), "Declared",
+            ProposalDocument.CompleteSnapshot, effective, ProposalDocuments.Verification), null);
     }
 
     [GeneratedRegex("^[A-Z][A-Z0-9_]{1,63}$")]
@@ -468,6 +506,10 @@ public sealed partial class GovernanceApprovalService(IGovernanceStore store, St
             var doc = ProposalDocuments.Parse(p.CanonicalDocument);
             var standing = await GovernancePolicyEvaluator.CheckStandingAsync(s, doc, doc.Controls.GlobalEpoch, doc.Controls.ProjectEpoch, staleThreshold.Value);
             warnings.AddRange(standing.Ordered);
+            if (doc.IncompleteReasons().Count > 0)
+            {
+                warnings.Add("SNAPSHOT_INCOMPLETE");
+            }
         }
 
         return new ProposalDetail(p.Id, p.ProjectId, p.ProposalCode, p.DocumentSchema, p.ProposalDigest, p.CanonicalDocument, state,
@@ -544,6 +586,12 @@ public sealed partial class GovernanceApprovalService(IGovernanceStore store, St
                     || Canonical.Digest("proposal", proposal.CanonicalDocument) != proposal.ProposalDigest)
                 {
                     return GovKernel.Fail<GrantDetail>(s, c, 409, "digest_mismatch", "The approved digest does not match the immutable proposal.", evt, projectId);
+                }
+
+                if (doc.IncompleteReasons() is { Count: > 0 } missing)
+                {
+                    return GovKernel.Fail<GrantDetail>(s, c, 409, "snapshot_incomplete",
+                        "This proposal predates complete content snapshots (" + string.Join("; ", missing) + "); it cannot be approved. Submit a new proposal.", evt, projectId);
                 }
 
                 var standing = await GovernancePolicyEvaluator.CheckStandingAsync(s, doc, doc.Controls.GlobalEpoch, doc.Controls.ProjectEpoch, staleThreshold.Value);
@@ -786,13 +834,8 @@ public sealed partial class GovernanceApprovalService(IGovernanceStore store, St
                 return denied;
             }
 
-            var actorName = c.Actor.Name;
-            var since = s.Now.AddMinutes(-1);
-            if (await s.CountAsync(s.Query<AuditEvent>().Where(a => a.Actor == actorName && a.EventType == evt && a.CreatedAt >= since)) >= PreviewsPerMinute)
-            {
-                return GovKernel.Fail<EvaluationDto>(s, c, 429, "rate_limited", $"At most {PreviewsPerMinute} previews per minute.", evt, projectId);
-            }
-
+            // Request shape and grant existence are checked before the quota: such requests are never admitted or counted
+            // (documented); an unknown grant is audited as a denial so probing leaves a record.
             if (!Enum.IsDefined(r.Operation))
             {
                 return GovResult<EvaluationDto>.Fail(422, "validation_failed", "operation: Unknown operation.");
@@ -801,7 +844,22 @@ public sealed partial class GovernanceApprovalService(IGovernanceStore store, St
             var grant = await s.FirstAsync(s.Query<ExecutionGrant>().Where(g => g.Id == grantId && g.ProjectId == projectId));
             if (grant is null)
             {
-                return GovResult<EvaluationDto>.Fail(404, "not_found", "Not found.");
+                return GovKernel.Fail<EvaluationDto>(s, c, 404, "not_found", "Not found.", EvaluateNotFoundEvent, projectId);
+            }
+
+            // Preview quota (R01-F04): serialize on a per-user advisory lock keyed by the immutable authenticated user id (own
+            // namespace, never shared with project/control/grant locks), sample the clock after waiting, then count admitted
+            // evaluations of this user across all projects and sessions in the rolling minute. Quota rejections are audited
+            // under a separate event type and never extend the window. The lock is released when this transaction ends.
+            await s.LockPreviewQuotaAsync(c.UserId);
+            await s.CheckpointAsync("evaluate.after-quota-lock");
+            s.ResampleNow();
+            var actor = c.Actor.Name;
+            var since = s.Now.AddMinutes(-1);
+            if (await s.CountAsync(s.Query<AuditEvent>().Where(a => a.Actor == actor && a.EventType == evt && a.CreatedAt > since
+                    && a.Detail != null && a.Detail.StartsWith(AdmittedMarker))) >= PreviewsPerMinute)
+            {
+                return GovKernel.Fail<EvaluationDto>(s, c, 429, "rate_limited", $"At most {PreviewsPerMinute} previews per minute.", QuotaRejectedEvent, projectId);
             }
 
             var proposal = (await s.FirstAsync(s.Query<ApprovalProposal>().Where(p => p.Id == grant.ProposalId)))!;
@@ -852,7 +910,7 @@ public sealed partial class GovernanceApprovalService(IGovernanceStore store, St
             var evaluationId = Guid.CreateVersion7();
             var reasons = st.Ordered;
             s.Add(GovKernel.Audit(c, evt, decision == "PreviewAllowed" ? AuditOutcome.Succeeded : AuditOutcome.Denied, projectId,
-                $"grant {grant.GrantDigest[..12]} {r.Operation} {decision} {string.Join(',', reasons.Take(3))}", s.Now, evaluationId));
+                $"{AdmittedMarker}grant {grant.GrantDigest[..12]} {r.Operation} {decision} {string.Join(',', reasons.Take(3))}", s.Now, evaluationId));
             await s.CheckpointAsync("evaluate.before-commit");
             return GovResult<EvaluationDto>.Ok(new EvaluationDto(evaluationId, grantId, grant.ProposalDigest, decision, reasons, st.Diagnostics.Take(50).ToList(),
                 s.Now, nameof(ProviderMode.Synthetic), assurance, ExecutionAllowed: false));

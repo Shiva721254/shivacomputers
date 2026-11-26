@@ -1,5 +1,8 @@
 using System.Net;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
+using Shiva.DevOps.Application;
 
 namespace Shiva.DevOps.Tests;
 
@@ -318,7 +321,7 @@ public sealed class GovernancePolicyTests
         Assert.Equal("Denied", e.GetProperty("decision").GetString());
         var export = await f.Ok(await f.Client.GetAsync($"{f.P}/grants/{g.GetProperty("id").GetGuid()}/assignment"));
         Assert.False(export.GetProperty("executionAllowed").GetBoolean());
-        Assert.Equal(hostile, export.GetProperty("tasks")[0].GetProperty("requirements")[0].GetProperty("body").GetString());   // carried as data
+        Assert.Equal(hostile, export.GetProperty("approved").GetProperty("tasks")[0].GetProperty("requirements")[0].GetProperty("body").GetString());   // carried as data
     }
 
     [Fact]
@@ -363,5 +366,262 @@ public sealed class GovernancePolicyTests
         var other = await f.Post("/api/v1/projects", new { code = "OTHER", name = "Other" }, expected: HttpStatusCode.Created);
         var cross = await f.Send(HttpMethod.Post, $"/api/v1/projects/{other.GetProperty("id").GetGuid()}/proposals", f.ProposalBody("CROSS", t1, key));
         Assert.Equal(HttpStatusCode.UnprocessableEntity, cross.StatusCode);
+    }
+
+    // ================================================================== SDM-P02-R01-F04 preview quota
+
+    private static int QuotaKey(Guid userId) =>
+        BitConverter.ToInt32(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(userId.ToString("D"))), 0);
+
+    /// <summary>Holds the user's preview-quota advisory lock from an independent database session.</summary>
+    private static async Task<NpgsqlConnection> HoldQuotaLockAsync(GovFlow f, Guid userId)
+    {
+        var conn = new NpgsqlConnection(TestEnvironment.Connection(f.Db.Name, TestEnvironment.Superuser, TestEnvironment.SuperuserPassword) + ";Pooling=false");   // closing really ends the session and its lock
+        await conn.OpenAsync();
+        await using var cmd = new NpgsqlCommand($"SELECT pg_advisory_lock({Infrastructure.GovernanceStore.PreviewQuotaLockNamespace}, {QuotaKey(userId)})", conn);
+        await cmd.ExecuteNonQueryAsync();
+        return conn;
+    }
+
+    private static Task<long> QuotaLocks(GovFlow f, string where) =>
+        f.Db.ScalarAsync<long>($"SELECT count(*) FROM pg_locks WHERE {where} AND classid = {Infrastructure.GovernanceStore.PreviewQuotaLockNamespace} AND objsubid = 2", TestEnvironment.Connection(f.Db.Name, TestEnvironment.Superuser, TestEnvironment.SuperuserPassword));
+
+    private static Task<long> Admitted(GovFlow f, Guid userId) =>
+        f.Count("audit_events", $"actor = 'user:{userId}' AND event_type = 'governance.grant.evaluate' AND detail LIKE 'admitted %'");
+
+    /// <summary>A second project with its own approved grant, sharing the flow's database, API and owner.</summary>
+    private static async Task<(GovFlow Other, Guid TaskId, string Key, Guid GrantId)> SecondProjectGrantAsync(GovFlow f)
+    {
+        var p = await f.Post("/api/v1/projects", new { code = "SECOND", name = "Second" }, expected: HttpStatusCode.Created);
+        var pid = p.GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.Created, (await f.Client.PostAsync($"/api/v1/projects/{pid}/repositories", new { repositoryId = f.RepositoryId })).StatusCode);
+        var other = new GovFlow { Db = f.Db, Api = f.Api, Owner = f.Owner, Worker = f.Worker, InstallationId = f.InstallationId, ProjectId = pid, RepositoryId = f.RepositoryId, MainCommit = f.MainCommit, MainTree = f.MainTree };
+        var (taskId, key, gid) = await other.GrantAsync("PROP-2");
+        return (other, taskId, key, gid);
+    }
+
+    [Fact]
+    [Trait("Scenario", "P02-R01-T15")]
+    [Trait("Scenario", "P02-R01-T16")]
+    public async Task PreviewQuotaHoldsUnderConcurrencyAcrossSessionsAndProjects()
+    {
+        await using var f = await GovFlow.StartAsync();
+        var (taskId, key, gid) = await f.GrantAsync();
+        var (other, t2, k2, g2) = await SecondProjectGrantAsync(f);
+        var second = await f.SecondOwnerSessionAsync();
+        var body1 = new { taskId, operation = "LocalImplement", bindingKey = key, targetRef = "feature/gov-1" };
+        var body2 = new { taskId = t2, operation = "LocalImplement", bindingKey = k2, targetRef = "feature/gov-1" };
+        var calls = Enumerable.Range(0, 40).Select(i => i % 2 == 0
+            ? f.Client.SendAsync(HttpMethod.Post, $"{f.P}/grants/{gid}/evaluate", body1, null)
+            : second.SendAsync(HttpMethod.Post, $"{other.P}/grants/{g2}/evaluate", body2, null)).ToList();
+        var results = await Task.WhenAll(calls);
+        Assert.Equal(30, results.Count(r => r.StatusCode == HttpStatusCode.OK));
+        Assert.Equal(10, results.Count(r => r.StatusCode == HttpStatusCode.TooManyRequests));
+        Assert.Equal(30, await Admitted(f, f.Owner.Id));
+        Assert.Equal(10, await f.Count("audit_events", $"actor = 'user:{f.Owner.Id}' AND event_type = '{GovernanceApprovalService.QuotaRejectedEvent}'"));
+        Assert.All(results.Where(r => r.StatusCode == HttpStatusCode.OK), r => Assert.False(JsonDocument.Parse(r.Content.ReadAsStringAsync().Result).RootElement.GetProperty("executionAllowed").GetBoolean()));
+
+        // A separate user is independent.
+        var otherOwner = await f.Api.ProvisionAsync(Roles.Owner, enrolMfa: true);
+        Assert.Equal(HttpStatusCode.OK, (await otherOwner.Client.SendAsync(HttpMethod.Post, $"{f.P}/grants/{gid}/evaluate", body1, null)).StatusCode);
+
+        // Window recovery: rejected requests did not extend the window.
+        f.Api.Clock.Advance(TimeSpan.FromSeconds(61));
+        await f.Db.ExecAsync("UPDATE sdm.repository_refs SET observed_at = now()");
+        Assert.Equal(HttpStatusCode.OK, (await f.Client.SendAsync(HttpMethod.Post, $"{f.P}/grants/{gid}/evaluate", body1, null)).StatusCode);
+    }
+
+    [Fact]
+    [Trait("Scenario", "P02-R01-T16")]
+    [Trait("Scenario", "P02-R01-T17")]
+    public async Task QuotaClockIsSampledAfterTheLockAndCancellationReleasesIt()
+    {
+        await using var f = await GovFlow.StartAsync();
+        var (taskId, key, gid) = await f.GrantAsync();
+        var body = new { taskId, operation = "LocalImplement", bindingKey = key, targetRef = "feature/gov-1" };
+
+        // Cancellation while waiting for the lock: no admitted evaluation, lock not leaked.
+        await using (var held = await HoldQuotaLockAsync(f, f.Owner.Id))
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(700));
+            using var req = new HttpRequestMessage(HttpMethod.Post, $"{f.P}/grants/{gid}/evaluate") { Content = System.Net.Http.Json.JsonContent.Create(body) };
+            req.Headers.Add("X-XSRF-TOKEN", await f.Client.CsrfAsync());
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => f.Client.Http.SendAsync(req, cts.Token));
+        }
+
+        await Task.Delay(300);
+        Assert.Equal(0, await Admitted(f, f.Owner.Id));
+
+        // Clock sampled after waiting: the admitted audit carries the time observed after the lock was released.
+        var held2 = await HoldQuotaLockAsync(f, f.Owner.Id);
+        var pending = f.Client.SendAsync(HttpMethod.Post, $"{f.P}/grants/{gid}/evaluate", body, null);
+        await Task.Delay(500);
+        Assert.False(pending.IsCompleted);
+        var before = f.Api.Clock.GetUtcNow();
+        f.Api.Clock.Advance(TimeSpan.FromSeconds(10));
+        await held2.DisposeAsync();
+        Assert.Equal(HttpStatusCode.OK, (await pending).StatusCode);
+        var at = await f.Db.ScalarAsync<DateTime>($"SELECT max(created_at) FROM sdm.audit_events WHERE actor = 'user:{f.Owner.Id}' AND detail LIKE 'admitted %'");
+        Assert.True(new DateTimeOffset(at, TimeSpan.Zero) >= before.AddSeconds(10).AddMilliseconds(-1), $"{at:O} vs {before:O}");
+
+        // Rejected requests never extend the window.
+        for (var i = 0; i < 29; i++)
+        {
+            Assert.Equal(HttpStatusCode.OK, (await f.Client.SendAsync(HttpMethod.Post, $"{f.P}/grants/{gid}/evaluate", body, null)).StatusCode);
+        }
+
+        f.Api.Clock.Advance(TimeSpan.FromSeconds(30));
+        for (var i = 0; i < 5; i++)
+        {
+            Assert.Equal(HttpStatusCode.TooManyRequests, (await f.Client.SendAsync(HttpMethod.Post, $"{f.P}/grants/{gid}/evaluate", body, null)).StatusCode);
+        }
+
+        f.Api.Clock.Advance(TimeSpan.FromSeconds(31));
+        await f.Db.ExecAsync("UPDATE sdm.repository_refs SET observed_at = now()");
+        Assert.Equal(HttpStatusCode.OK, (await f.Client.SendAsync(HttpMethod.Post, $"{f.P}/grants/{gid}/evaluate", body, null)).StatusCode);
+    }
+
+    private sealed class FailEvaluate : IGovernanceFaults
+    {
+        public bool Armed { get; set; }
+
+        public Task CheckpointAsync(string name, CancellationToken ct) =>
+            Armed && name == "evaluate.before-commit" ? throw new InvalidOperationException("injected") : Task.CompletedTask;
+    }
+
+    [Fact]
+    [Trait("Scenario", "P02-R01-T17")]
+    public async Task FailedPreviewTransactionAdmitsNothing()
+    {
+        var fault = new FailEvaluate();
+        await using var f = await GovFlow.StartAsync(services: s => s.AddSingleton<IGovernanceFaults>(fault));
+        var (taskId, key, gid) = await f.GrantAsync();
+        var body = new { taskId, operation = "LocalImplement", bindingKey = key, targetRef = "feature/gov-1" };
+        fault.Armed = true;
+        for (var i = 0; i < 3; i++)
+        {
+            Assert.Equal(HttpStatusCode.InternalServerError, (await f.Client.SendAsync(HttpMethod.Post, $"{f.P}/grants/{gid}/evaluate", body, null)).StatusCode);
+        }
+
+        fault.Armed = false;
+        Assert.Equal(0, await Admitted(f, f.Owner.Id));
+
+        // QA-16: failed transactions consume nothing: a full 30 are still admitted inside the same window, then 429.
+        for (var i = 0; i < 30; i++)
+        {
+            Assert.Equal(HttpStatusCode.OK, (await f.Client.SendAsync(HttpMethod.Post, $"{f.P}/grants/{gid}/evaluate", body, null)).StatusCode);
+        }
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await f.Client.SendAsync(HttpMethod.Post, $"{f.P}/grants/{gid}/evaluate", body, null)).StatusCode);
+        Assert.Equal(30, await Admitted(f, f.Owner.Id));
+    }
+
+    [Fact]
+    [Trait("Scenario", "P02-R01-T16")]
+    public async Task QuotaWindowBoundaryIsExclusiveAtSixtySeconds()
+    {
+        // ARCH-7: admitted rows count while created_at > now - 60 s; a row exactly 60 s old no longer counts.
+        await using var f = await GovFlow.StartAsync();
+        var (taskId, key, gid) = await f.GrantAsync();
+        var body = new { taskId, operation = "LocalImplement", bindingKey = key, targetRef = "feature/gov-1" };
+        for (var i = 0; i < 30; i++)
+        {
+            Assert.Equal(HttpStatusCode.OK, (await f.Client.SendAsync(HttpMethod.Post, $"{f.P}/grants/{gid}/evaluate", body, null)).StatusCode);
+        }
+
+        // The fake clock does not move, so every admitted row carries the same instant (audit rows are append-only and cannot be pinned).
+        Assert.Equal(1, await f.Db.ScalarAsync<long>($"SELECT count(DISTINCT created_at) FROM sdm.audit_events WHERE actor = 'user:{f.Owner.Id}' AND detail LIKE 'admitted %'"));
+        f.Api.Clock.Advance(TimeSpan.FromSeconds(60) - TimeSpan.FromMilliseconds(1));
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await f.Client.SendAsync(HttpMethod.Post, $"{f.P}/grants/{gid}/evaluate", body, null)).StatusCode);
+        f.Api.Clock.Advance(TimeSpan.FromMilliseconds(1));
+        await f.Db.ExecAsync("UPDATE sdm.repository_refs SET observed_at = now()");
+        Assert.Equal(HttpStatusCode.OK, (await f.Client.SendAsync(HttpMethod.Post, $"{f.P}/grants/{gid}/evaluate", body, null)).StatusCode);
+    }
+
+    private sealed class PauseAfterLock : IGovernanceFaults
+    {
+        public TaskCompletionSource Reached { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public async Task CheckpointAsync(string name, CancellationToken ct)
+        {
+            if (name == "evaluate.after-quota-lock" && !Reached.Task.IsCompleted)
+            {
+                Reached.TrySetResult();
+                await Release.Task.WaitAsync(ct);
+            }
+        }
+    }
+
+    [Fact]
+    [Trait("Scenario", "P02-R01-T18")]
+    public async Task StopAndRevokeProceedWhileAPreviewHoldsTheQuotaLock()
+    {
+        // QA-17: a preview paused inside its quota-locked transaction does not block stop or revoke.
+        var fault = new PauseAfterLock();
+        await using var f = await GovFlow.StartAsync(services: s => s.AddSingleton<IGovernanceFaults>(fault));
+        var (taskId, key, gid) = await f.GrantAsync();
+        var body = new { taskId, operation = "LocalImplement", bindingKey = key, targetRef = "feature/gov-1" };
+        var paused = f.Client.SendAsync(HttpMethod.Post, $"{f.P}/grants/{gid}/evaluate", body, null);
+        await fault.Reached.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.True(await QuotaLocks(f, " locktype = 'advisory' AND granted") >= 1);
+        var control = await f.Ok(await f.Client.GetAsync($"{f.P}/governance-control"));
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var stop = await f.Send(HttpMethod.Post, $"{f.P}/governance-control/stop", new { reason = "incident" }, $"\"{control.GetProperty("version").GetString()}\"");
+        var revoke = await f.Send(HttpMethod.Post, $"{f.P}/grants/{gid}/revoke", new { reason = "incident" });
+        watch.Stop();
+        Assert.Equal(HttpStatusCode.OK, stop.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, revoke.StatusCode);
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(3), watch.Elapsed.ToString());
+        Assert.False(paused.IsCompleted);
+        fault.Release.TrySetResult();
+        var r = await paused;
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.False(JsonDocument.Parse(await r.Content.ReadAsStringAsync()).RootElement.GetProperty("executionAllowed").GetBoolean());
+        var fresh = JsonDocument.Parse(await (await f.Client.SendAsync(HttpMethod.Post, $"{f.P}/grants/{gid}/evaluate", body, null)).Content.ReadAsStringAsync()).RootElement;
+        Assert.Equal("Denied", fresh.GetProperty("decision").GetString());
+        var codes = fresh.GetProperty("reasonCodes").EnumerateArray().Select(x => x.GetString()).ToList();
+        Assert.Contains("EMERGENCY_STOP", codes);
+        Assert.Contains("GRANT_REVOKED", codes);
+        Assert.Equal(1, await f.Count("audit_events", "event_type = 'governance.control.stop' AND outcome = 'Succeeded'"));
+    }
+
+    [Fact]
+    [Trait("Scenario", "P02-R01-T18")]
+    public async Task StopAndRevokeAreNotDelayedByQuotaWaits()
+    {
+        await using var f = await GovFlow.StartAsync();
+        var (taskId, key, gid) = await f.GrantAsync();
+        var body = new { taskId, operation = "LocalImplement", bindingKey = key, targetRef = "feature/gov-1" };
+        var held = await HoldQuotaLockAsync(f, f.Owner.Id);
+        var waiting = Enumerable.Range(0, 5).Select(_ => f.Client.SendAsync(HttpMethod.Post, $"{f.P}/grants/{gid}/evaluate", body, null)).ToList();
+        for (var i = 0; i < 50 && await QuotaLocks(f, " locktype = 'advisory' AND NOT granted") < 5; i++)
+        {
+            await Task.Delay(100);   // QA-15: wait until all five previews are observably blocked on the quota lock
+        }
+
+        Assert.Equal(5, await QuotaLocks(f, " locktype = 'advisory' AND NOT granted"));
+        var control = await f.Ok(await f.Client.GetAsync($"{f.P}/governance-control"));
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var stop = await f.Send(HttpMethod.Post, $"{f.P}/governance-control/stop", new { reason = "incident" }, $"\"{control.GetProperty("version").GetString()}\"");
+        var revoke = await f.Send(HttpMethod.Post, $"{f.P}/grants/{gid}/revoke", new { reason = "incident" });
+        watch.Stop();
+        Assert.Equal(HttpStatusCode.OK, stop.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, revoke.StatusCode);
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(3), watch.Elapsed.ToString());
+        Assert.All(waiting, w => Assert.False(w.IsCompleted));
+        await held.DisposeAsync();
+        foreach (var r in await Task.WhenAll(waiting))
+        {
+            var json = JsonDocument.Parse(await r.Content.ReadAsStringAsync()).RootElement;
+            Assert.Equal("Denied", json.GetProperty("decision").GetString());
+            var reasons = json.GetProperty("reasonCodes").EnumerateArray().Select(x => x.GetString()).ToList();
+            Assert.Contains("EMERGENCY_STOP", reasons);
+            Assert.Contains("GRANT_REVOKED", reasons);
+        }
+
+        Assert.Equal(5, await Admitted(f, f.Owner.Id));
+        Assert.Equal(1, await f.Count("audit_events", "event_type = 'governance.control.stop' AND outcome = 'Succeeded'"));
     }
 }

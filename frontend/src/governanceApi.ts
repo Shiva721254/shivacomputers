@@ -32,6 +32,11 @@ export interface EvidenceReference { label: string; reference: string; digest: s
 export interface HandoffSummary { id: string; taskId: string | null; grantId: string | null; snapshotDigest: string; authorId: string; createdAt: string }
 export interface Handoff { id: string; projectId: string; taskId: string | null; grantId: string | null; summary: string; nextAction: string; evidenceReferences: EvidenceReference[]; evidenceVerified: false; snapshotDigest: string; authorId: string; createdAt: string; provenance: string }
 
+/** Export envelope (schema 2). `approved` is immutable approved content; `current` is live context, never approved. */
+export interface ExportProvenance { approvedContentSource: string; currentContextSource: string; inventoryAssurance: string; digestScope: string }
+export interface AssignmentExport { banner: string; status: string; schemaVersion: number; digestAlgorithm: string; provenance: ExportProvenance; approved: Record<string, unknown>; current: Record<string, unknown> & { label: string }; exportedAt: string; executionAllowed: false; exportDigest: string }
+export interface HandoffExport { banner: string; schemaVersion: number; digestAlgorithm: string; projectId: string; projectCode: string; provenance: ExportProvenance; handoff: Record<string, unknown>; current: Record<string, unknown> & { label: string }; exportedAt: string; executionAllowed: false; exportDigest: string }
+
 export const PLANNING_BANNER = 'PLANNING EXPORT — NOT AN EXECUTION AUTHORIZATION'
 export const STALE_BANNER = 'STALE/HISTORICAL — DO NOT EXECUTE'
 
@@ -95,7 +100,7 @@ export function gov(projectId: string) {
     revoke: (key: string, id: string, reason: string) => mutate<GrantDetail>('POST', `${P}/grants/${id}/revoke`, { reason }, key),
     evaluate: (id: string, body: { taskId: string; operation: string; bindingKey?: string | null; targetRef?: string | null; candidateCommitSha?: string | null; candidateTreeSha?: string | null; candidateInventory?: InventoryEntry[] | null }) =>
       request<Evaluation>('POST', `${P}/grants/${id}/evaluate`, body),
-    assignment: (id: string) => request<Record<string, unknown> & { banner: string; status: string; executionAllowed: false }>('GET', `${P}/grants/${id}/assignment`),
+    assignment: (id: string) => request<AssignmentExport>('GET', `${P}/grants/${id}/assignment`),
     policies: () => request<Page<PolicyRevision>>('GET', `${P}/policies`),
     createPolicy: (key: string, body: { code: string; expectedLatestRevision: number; profile: PolicyProfile }) => mutate<PolicyRevision>('POST', `${P}/policies`, body, key),
     assignments: () => request<Page<PolicyAssignment>>('GET', `${P}/policy-assignments`),
@@ -115,7 +120,7 @@ export function gov(projectId: string) {
     handoff: (id: string) => request<Handoff>('GET', `${P}/handoffs/${id}`),
     createHandoff: (key: string, body: { taskId: string | null; grantId: string | null; summary: string; nextAction: string; evidenceReferences: EvidenceReference[] }) =>
       mutate<Handoff>('POST', `${P}/handoffs`, body, key),
-    exportHandoff: (id: string) => request<Record<string, unknown> & { banner: string }>('GET', `${P}/handoffs/${id}/export`),
+    exportHandoff: (id: string) => request<HandoffExport>('GET', `${P}/handoffs/${id}/export`),
   }
 }
 
@@ -133,7 +138,11 @@ export function governanceMessage(error: unknown): { text: string; reload: boole
   switch (p.status) {
     case 401: return { text: `Your session ended. Sign in again${ref}.`, reload: false, uncertain: false }
     case 403: return { text: p.code === 'reauthentication_required' ? `Sign out and sign in again with MFA (within 10 minutes) to continue${ref}.` : `${p.detail ?? 'Not allowed.'}${ref}`, reload: false, uncertain: false }
-    case 409: return { text: `${p.detail ?? 'This changed or conflicts with current state.'} Reload and review before deciding again${ref}.`, reload: true, uncertain: false }
+    case 409: if (p.code === 'integrity_mismatch') return { text: `The stored record failed its integrity check; do not use it and report it${ref}.`, reload: false, uncertain: false }
+      if (p.code === 'snapshot_incomplete') return { text: `${p.detail ?? 'The approved snapshot is incomplete.'}${ref}`, reload: false, uncertain: false }
+      return { text: `${p.detail ?? 'This changed or conflicts with current state.'} Reload and review before deciding again${ref}.`, reload: true, uncertain: false }
+    case 422: if (p.code === 'export_too_large') return { text: `${p.detail ?? 'The export exceeds 1 MiB.'} Nothing was exported${ref}.`, reload: false, uncertain: false }
+      return { text: `${p.detail ?? error.message}${ref}`, reload: false, uncertain: false }
     case 412: return { text: `Someone else changed this. Reload to see the current version${ref}.`, reload: true, uncertain: false }
     case 428: return { text: `This change needs the current version. Reload and try again${ref}.`, reload: true, uncertain: false }
     case 503: return { text: `The outcome is uncertain. Reload to see the current state; retrying the same action reuses its key and cannot duplicate it${ref}.`, reload: true, uncertain: true }
@@ -141,10 +150,16 @@ export function governanceMessage(error: unknown): { text: string; reload: boole
   }
 }
 
-export function toMarkdown(value: unknown): string {
-  // Plain JSON in a fenced block; backtick runs inside user text are broken up so the fence cannot be closed early.
-  const json = JSON.stringify(value, null, 2).replace(/`{3,}/g, (m) => m.split('').join('​'))
-  return `> ${PLANNING_BANNER}\n\n\`\`\`json\n${json}\n\`\`\`\n`
+/**
+ * Markdown wrapper around the exact JSON document (canonically equivalent JSON; values are not altered, so exportDigest recomputes over the parsed document).
+ * Pretty-printed JSON never puts a raw newline inside a string, so no line of it can close the fence; the fence is
+ * still made longer than any backtick run in the text for defence in depth.
+ */
+export function toMarkdown(value: unknown, banner: string = PLANNING_BANNER): string {
+  const json = JSON.stringify(value, null, 2)
+  const longest = Math.max(2, ...(json.match(/`+/g) ?? []).map((m) => m.length))
+  const fence = '`'.repeat(longest + 1)
+  return `> ${banner}\n\n${fence}json\n${json}\n${fence}\n`
 }
 
 // Shared, in-memory project selection for the governance views (never stored in browser storage).

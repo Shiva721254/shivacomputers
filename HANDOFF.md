@@ -1,4 +1,4 @@
-# Handoff — SDM-P02 rev 1.0 governance candidate (on accepted SDM-P01 R02)
+# Handoff — SDM-P02-R01 remediation candidate (on SDM-P02 candidate 6cb46f9)
 
 ## Candidate lineage
 | Stage | Commit | Tree | Branch (local only) |
@@ -6,11 +6,21 @@
 | SDM-P01 foundation | `33b3619d53dcf0dbe7c2b96b02a579f9d28954e8` | `c58662645befc252bf8aa739ffb1cc29fd832b1a` | feature/sdm-p01-foundation |
 | R01 remediation (F01–F06) | `86b252d3e4a536b9dd1d896da542bc7fb696aabd` | `04bf18c3818b7682fe2c8099842ce031529bbd79` | remediation/sdm-p01-r01 |
 | R02 remediation (IR03-F01–F03) | `88e531e36b5a48d925d9a0aa65a216aa7740733c` | `0bd2b1673064358ac9949a25cc507e8dc7596341` | remediation/sdm-p01-r02 |
-| SDM-P02 governance | see `GIT-PROVENANCE.txt` in the P02 evidence | — | feature/sdm-p02-governance |
+| SDM-P02 governance | `6cb46f9643959648765fae0e3fd5bef30628606a` | `159e657fee390362c17f5289571908aba461f3b2` | feature/sdm-p02-governance |
+| SDM-P02-R01 remediation (F01–F04) | see `GIT-PROVENANCE.txt` in the R01 evidence | — | remediation/sdm-p02-r01 |
 
-- This file is part of the P02 commit, so the final P02 identity, a verifiable Git bundle and the full `git ls-tree -r` output are recorded only in the detached evidence.
-- The tracked inventory is 136 files: 85 protected baseline files unchanged, 21 modified, 28 named new files and 2 generated migration files. No dependency, lock-file, workflow, deletion, rename or mode change; the initial migration is unchanged.
-- **Independent ChatGPT acceptance: pending** for the P02 candidate. No publication, push or merge until it is recorded and separately authorized.
+- This file is part of the R01 commit, so its final identity, a verifiable Git bundle and the full `git ls-tree -r` output are recorded only in the detached evidence.
+- The tracked inventory stays at 136 files. R01 modified only paths among its 19 authorized files; the 117 R01-protected and 84 originally protected files keep their content; no migration, snapshot, dependency, lock, Identity, worker or observer change; no create, delete, rename or mode change.
+- **Independent ChatGPT acceptance: pending** for the R01 candidate. No publication, push or merge until it is recorded and separately authorized.
+
+## SDM-P02-R01 corrections
+| Finding | Correction |
+|---|---|
+| F01 Historical regression | The protected-era test now migrates an empty isolated database to exactly `InitialFoundation` via EF `IMigrator` (`TestDatabase.CreateAtMigrationAsync`); its 24-table, one-history-row, zero-account and sixteen-name assertions are unchanged and pass. Fresh and upgrade 46-table checks remain separate. |
+| F02 Complete immutable assignment | Proposals capture a `complete-1` snapshot (task text, milestone, requirement revision text/criteria, prerequisites, binding ids and the full declared inventory, effective policies, verification requirements) inside schema 1. Exports read approved content only from it; live state is a separate labelled `current` section. Legacy snapshots stay byte-identical and fail closed (`snapshot_incomplete`) for approval and export. |
+| F03 Full canonical digest | `exportDigest` covers the complete returned payload except itself (SDM-CANON-1, kinds `assignment-export`/`handoff-export`), independently recomputed in tests; integrity only, not a signature. |
+| F04 Bounds and quotas | Final export body ≤ 1,048,576 bytes or 422 `export_too_large` without success audit. Preview quota serialized per user by a dedicated advisory-lock namespace, clock sampled after the lock, rolling 60 s count of admitted evaluations across sessions and projects; rejections never extend the window; stop/revoke unaffected. |
+| Accepted residuals (R01) | ARCH-6: quota window uses the application clock and assumes a single API node or synchronized clocks. SEC-6: failing previews (validation, 404, rollback) are not counted toward the quota by design; they are audited. QA-13: quota identity is the immutable user UUID; there is no rename path. R2-SEC-1: 503 quota_busy is not audited (never admits). R01-IR-05: NFC normalization is inert under InvariantGlobalization (protected file), so T11 is PARTIAL, not passed. |
 
 ## SDM-P02 delivered
 Local governance (P02-F01–F24): milestones, requirements and immutable revisions, tasks and dependencies, declared repository baselines, canonical programme proposals, human approval, immutable grants with projections, revocation and material-drift invalidation, policy previews (never execution), policy revisions and assignments, project/global emergency stop with epochs, architecture decisions, risks, handoff checkpoints and planning exports. 22 additive tables through `GovernanceFoundation`. Vue views Milestones, Tasks, Approvals, Governance, Knowledge. The deferred `docs/OPERATIONS.md` code correction (R02 limitation 7) is done.
@@ -27,11 +37,11 @@ Local governance (P02-F01–F24): milestones, requirements and immutable revisio
 2. **Toolchain:** .NET SDK 10.0.115 / runtime 10.0.15 (planned 10.0.404).
 3. **Browser:** headless Chromium with emulated mobile viewports; no physical device, no assistive-technology run.
 4. **Declared inventories:** repository baselines and candidates are owner declarations checked against synthetic observations, not verified source. Unobserved remote changes, or a change that reverts between observations, cannot be detected.
-5. **Historical table-count test:** `PersistenceTests.InitialMigrationCreatesTheSixteenApplicationTablesAndIdentityTables` (protected, P01-T19) asserts the historical 24-table layout and fails on the 46-table candidate by design. It passes in the historical lane; the candidate lane verifies both layouts in `GovernancePersistenceTests`.
+5. **Unicode normalization:** `InvariantGlobalization=true` makes `string.Normalize(FormC)` ineffective, so canonical text is hashed as supplied and non-NFC input is not composed (finding R01-IR-05). Fixing it requires protected files (Domain canonicalizer or Directory.Build.props).
 6. **Recent-session proxy:** approval and resume rely on the session issue time (≤ 10 minutes), not a step-up challenge.
 7. **Runtime DB role:** the API can insert authorized rows; append-only guarantees do not protect against a malicious database superuser.
 8. **Real GitHub adapter:** unchanged from R02, fixture and loopback tested only, never registered.
 9. **Recovery codes:** issued once; no regeneration flow.
 
 ## Continuation checkpoint
-Next milestone: **independent ChatGPT acceptance of the SDM-P02 candidate** (evidence package `SDM-P02-Evidence.zip`). After acceptance, a separately authorized decision on private publication; then SDM-P03 planning (execution lifecycle). Do not implement Phase 3 without an approved SDM-P03 package.
+Next milestone: **independent ChatGPT acceptance of the SDM-P02-R01 candidate** (evidence package `SDM-P02-R01-Evidence.zip`). After acceptance, a separately authorized decision on private publication; then SDM-P03 planning (execution lifecycle). Do not implement Phase 3 without an approved SDM-P03 package.

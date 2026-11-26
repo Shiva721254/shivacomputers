@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { formatTime } from '../api'
 import {
-  Action, gov, governanceMessage, parseInventory, PLANNING_BANNER, STALE_BANNER, toMarkdown, useProjectPicker,
+  Action, gov, governanceMessage, type AssignmentExport, parseInventory, PLANNING_BANNER, STALE_BANNER, toMarkdown, useProjectPicker,
   type Evaluation, type GrantDetail, type GrantSummary, type ProposalDetail, type ProposalSummary, type Task, type TaskSummary,
 } from '../governanceApi'
 import { useSession } from '../stores/session'
@@ -18,6 +18,7 @@ const grant = ref<GrantDetail | null>(null)
 const evaluation = ref<Evaluation | null>(null)
 const exported = ref<string | null>(null)
 const exportBanner = ref('')
+const exportDoc = ref<AssignmentExport | null>(null)
 const error = ref<string | null>(null)
 const reloadable = ref(false)
 const notice = ref<string | null>(null)
@@ -145,6 +146,7 @@ async function openGrant(id: string): Promise<void> {
     grant.value = await gov(projectId.value).grant(id)
     evaluation.value = null
     exported.value = null
+    exportDoc.value = null
     previewDefaults(grant.value)
   } catch (e) {
     fail(e)
@@ -177,9 +179,13 @@ async function evaluate(): Promise<void> {
 
 async function exportAssignment(): Promise<void> {
   if (!grant.value) return
+  exported.value = null
+  exportDoc.value = null
+  exportBanner.value = ''
   try {
     const doc = await gov(projectId.value).assignment(grant.value.id)
     exportBanner.value = doc.banner
+    exportDoc.value = doc
     exported.value = JSON.stringify(doc, null, 2)
   } catch (e) {
     fail(e)
@@ -188,8 +194,14 @@ async function exportAssignment(): Promise<void> {
 
 async function copyMarkdown(): Promise<void> {
   if (!exported.value) return
-  await navigator.clipboard.writeText(toMarkdown(JSON.parse(exported.value))).catch(() => undefined)
-  notice.value = 'Copied as plain Markdown. It is a planning document, not an authorization.'
+  error.value = null
+  notice.value = null
+  try {
+    await navigator.clipboard.writeText(toMarkdown(JSON.parse(exported.value), exportBanner.value || PLANNING_BANNER))
+    notice.value = 'Copied the complete document as Markdown. It is a planning document, not an authorization.'
+  } catch {
+    error.value = 'Copying failed; select the complete document below and copy it manually.'
+  }
 }
 
 watch(projectId, () => { proposal.value = null; grant.value = null; void load() })
@@ -332,7 +344,12 @@ onMounted(load)
         </div>
         <div v-if="exported" class="card export">
           <p :class="['export-banner', exportBanner.startsWith(STALE_BANNER) ? 'export-banner--stale' : '']">{{ exportBanner || PLANNING_BANNER }}</p>
-          <pre class="doc">{{ exported }}</pre>
+          <p class="small">Export digest <span class="mono" aria-label="Export digest">{{ exportDoc?.exportDigest }}</span> — integrity hash over every other member of this document; not a signature and not an authorization.</p>
+          <h4>Approved content (immutable snapshot)</h4>
+          <pre class="doc">{{ JSON.stringify(exportDoc?.approved, null, 2) }}</pre>
+          <h4>{{ exportDoc?.current?.label ?? 'Current context (not approved)' }}</h4>
+          <pre class="doc">{{ JSON.stringify(exportDoc?.current, null, 2) }}</pre>
+          <details><summary>Complete document (as copied)</summary><pre class="doc">{{ exported }}</pre></details>
           <button class="button button--secondary" type="button" @click="copyMarkdown">Copy as Markdown</button>
         </div>
       </template>

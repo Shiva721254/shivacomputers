@@ -241,18 +241,65 @@ public sealed record HandoffSummary(Guid Id, Guid? TaskId, Guid? GrantId, string
 public sealed record HandoffDto(Guid Id, Guid ProjectId, Guid? TaskId, Guid? GrantId, string Summary, string NextAction,
     IReadOnlyList<EvidenceReferenceInput> EvidenceReferences, bool EvidenceVerified, string SnapshotDigest, Guid AuthorId, DateTimeOffset CreatedAt, string Provenance);
 
-public sealed record HandoffExportDto(string Banner, int SchemaVersion, Guid ProjectId, string ProjectCode, HandoffDto Handoff, string ExportDigest, DateTimeOffset ExportedAt, bool ExecutionAllowed);
+// ---------------------------------------------------------------- exports (R01: complete snapshot, full-payload digest, byte cap)
+// Every timestamp in an export is an SDM-CANON-1 UTC string (yyyy-MM-ddTHH:mm:ss.fffffffZ). Every member is always present
+// (explicit null). exportDigest = SDM-CANON-1 SHA-256 (kind "assignment-export" / "handoff-export") over the complete returned
+// JSON object with the exportDigest member removed. It is an integrity check, not a signature and not an authorization.
 
-public sealed record ExportRequirement(Guid RequirementId, string Code, Guid RevisionId, int Revision, string Title, string Body, IReadOnlyList<CriterionDto> AcceptanceCriteria, string ContentDigest);
+public sealed record ExportProvenance(string ApprovedContentSource, string CurrentContextSource, string InventoryAssurance, string DigestScope);
 
-public sealed record ExportTask(Guid Id, string Code, string Title, string Objective, string TaskType, string State, string Version, Guid MilestoneId, string MilestoneCode,
-    IReadOnlyList<ExportDependency> Dependencies, IReadOnlyList<ExportRequirement> Requirements, IReadOnlyList<BindingDto> RepositoryBindings);
+public sealed record ExportCriterion(int Index, string Code, string Text);
 
-public sealed record ExportDependency(Guid TaskId, string Code, string State);
+public sealed record ExportRequirement(Guid RevisionId, Guid RequirementId, string RequirementCode, int Revision, string Title, string Body,
+    IReadOnlyList<ExportCriterion> AcceptanceCriteria, string ContentDigest);
+
+public sealed record ExportPrerequisite(Guid TaskId, string Code, string TaskType, string StateAtApproval, string? VersionAtApproval);
+
+public sealed record ExportMilestone(Guid Id, string Code, string StateAtApproval);
+
+public sealed record ExportTask(Guid Id, string Code, string Version, string TaskType, string StateAtApproval, string Title, string Objective,
+    ExportMilestone Milestone, IReadOnlyList<ExportRequirement> Requirements, IReadOnlyList<ExportPrerequisite> Prerequisites);
+
+public sealed record ExportInventoryEntry(string Path, string Blob, string Mode, string Disposition);
+
+public sealed record ExportBinding(string BindingKey, IReadOnlyList<Guid> BindingIds, IReadOnlyList<Guid> TaskIds, Guid RepositoryId, Guid InstallationId,
+    Guid AccountId, string Provider, string ExternalRepositoryId, string ProviderMode, string RefName, string CommitSha, string TreeSha, string ObservedAt,
+    string AssociatedAt, string DefaultBranch, string InventoryDigest, string InventoryAssurance, int InventoryCount, IReadOnlyList<ExportInventoryEntry> Inventory,
+    IReadOnlyList<string> ProtectedPaths);
+
+public sealed record ExportPolicy(string? BindingKey, IReadOnlyList<string> AllowedOperations, IReadOnlyList<IReadOnlyList<string>> RefPrefixSets,
+    IReadOnlyList<string> ProtectedPaths, int MaxGrantHours, int MaxScopeEntries, bool RequireIndependentReview);
+
+/// <summary>Content exactly as approved: read only from the immutable proposal snapshot and grant record.</summary>
+public sealed record ApprovedAssignment(Guid ProjectId, string ProjectCode, Guid ProposalId, string ProposalCode, string ProposalDigest, int DocumentSchema,
+    string Snapshot, Guid GrantId, string GrantDigest, Guid ApprovedBy, string SubmittedAt, string ApprovedAt, string ExpiresAt, IReadOnlyList<ExportTask> Tasks,
+    string DependencyGraphDigest, IReadOnlyList<ExportBinding> Bindings, IReadOnlyList<ScopeEntryDto> Scope, IReadOnlyList<OperationPlanDto> HypotheticalOperations,
+    IReadOnlyList<GateDto> Gates, IReadOnlyList<ExportPolicy> EffectivePolicies, IReadOnlyList<string> Prohibitions, IReadOnlyList<string> VerificationRequirements,
+    bool ExecutionAllowed);
+
+public sealed record CurrentTaskState(Guid TaskId, string Code, string State, string Version, bool ChangedSinceApproval);
+
+public sealed record CurrentDecision(Guid Id, string Code, int Revision, string Title, string CreatedAt);
+
+public sealed record CurrentCheckpoint(Guid Id, string SnapshotDigest, string NextAction, string CreatedAt);
+
+/// <summary>Live state at export time. Not approved content; may change.</summary>
+public sealed record CurrentContext(string Label, string ReadAt, string GrantStatus, IReadOnlyList<string> StatusReasons, IReadOnlyList<string> UnmetBlockers,
+    string DecisionsScope,
+    IReadOnlyList<CurrentTaskState> Tasks, IReadOnlyList<CurrentTaskState> Prerequisites, string ActivePolicyDigest, IReadOnlyList<CurrentDecision> RelevantDecisions,
+    IReadOnlyList<CurrentCheckpoint> Checkpoints, string? NextCheckpoint);
 
 /// <summary>Planning export for manual, separately authorized use. Never an execution authorization.</summary>
-public sealed record AssignmentExportDto(string Banner, string Status, int SchemaVersion, Guid ProjectId, string ProjectCode, Guid GrantId, string GrantDigest,
-    Guid ProposalId, string ProposalCode, string ProposalDigest, DateTimeOffset ApprovedAt, DateTimeOffset ExpiresAt, IReadOnlyList<ExportTask> Tasks,
-    IReadOnlyList<OperationPlanDto> HypotheticalOperations, IReadOnlyList<ScopeEntryDto> DeclaredScope, IReadOnlyList<GateDto> Gates,
-    IReadOnlyList<string> UnmetBlockers, string ActivePolicyDigest, IReadOnlyList<string> Prohibitions, IReadOnlyList<string> VerificationRequirements,
-    IReadOnlyList<Guid> RelevantDecisionIds, string? NextCheckpoint, bool ExecutionAllowed, string InventoryAssurance, string ExportDigest, DateTimeOffset ExportedAt);
+public sealed record AssignmentExportDto(string Banner, string Status, int SchemaVersion, string DigestAlgorithm, ExportProvenance Provenance,
+    ApprovedAssignment Approved, CurrentContext Current, string ExportedAt, bool ExecutionAllowed, string? ExportDigest);
+
+public sealed record HandoffSnapshot(Guid Id, Guid ProjectId, Guid? TaskId, Guid? GrantId, string Summary, string NextAction,
+    IReadOnlyList<EvidenceReferenceInput> EvidenceReferences, bool EvidenceVerified, string SnapshotDigest, Guid AuthorId, string CreatedAt, string Provenance);
+
+public sealed record HandoffCurrentContext(string Label, string ReadAt, string ProjectStatus, string? GrantStatus, string? TaskState);
+
+public sealed record HandoffExportDto(string Banner, int SchemaVersion, string DigestAlgorithm, Guid ProjectId, string ProjectCode, ExportProvenance Provenance,
+    HandoffSnapshot Handoff, HandoffCurrentContext Current, string ExportedAt, bool ExecutionAllowed, string? ExportDigest);
+
+/// <summary>Byte bound for export response bodies (final UTF-8 JSON including the digest).</summary>
+public sealed record GovernanceExportLimits(int MaxBodyBytes = GovernanceJson.MaxBodyBytes);

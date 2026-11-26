@@ -63,6 +63,15 @@ public interface IGovernanceSession
 
     Task LockGrantAsync(Guid grantId);
 
+    /// <summary>
+    /// Per-user preview quota lock (transaction-scoped advisory lock in a dedicated namespace, keyed by the immutable user id).
+    /// Waits are bounded by the request cancellation and the database command timeout.
+    /// </summary>
+    Task LockPreviewQuotaAsync(Guid userId);
+
+    /// <summary>Re-samples the authoritative server UTC clock (after waiting for a lock); updates <see cref="Now"/>.</summary>
+    DateTimeOffset ResampleNow();
+
     /// <summary>The user's global role (Owner, Member, SyncService) or null when no such user exists.</summary>
     Task<string?> UserRoleAsync(Guid userId);
 
