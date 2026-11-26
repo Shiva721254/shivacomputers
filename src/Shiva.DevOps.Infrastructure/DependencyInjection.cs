@@ -1,0 +1,77 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Shiva.DevOps.Application;
+
+namespace Shiva.DevOps.Infrastructure;
+
+public static class DependencyInjection
+{
+    /// <summary>
+    /// Registers persistence and the observer. Fails closed: a missing connection string or any attempt to select the
+    /// real GitHub provider stops startup. Phase 1 has no real provider activation.
+    /// </summary>
+    public static IServiceCollection AddSdmInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString("Sdm");
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new InvalidOperationException("ConnectionStrings:Sdm is required (runtime database role). Startup stopped.");
+        }
+
+        var mode = configuration["Observer:Mode"] ?? "Synthetic";
+        if (!string.Equals(mode, "Synthetic", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException("Only the synthetic observer is authorized in Phase 1 (Observer:Mode=Synthetic). Startup stopped.");
+        }
+
+        services.AddDbContext<SdmDbContext>(o => o.UseNpgsql(connectionString, npgsql =>
+        {
+            npgsql.MigrationsHistoryTable("__ef_migrations_history", SdmDbContext.Schema);
+            npgsql.CommandTimeout(30);
+        }));
+
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton(new StaleThreshold(TimeSpan.FromMinutes(configuration.GetValue("Sync:StaleAfterMinutes", 30))));
+        services.AddSingleton<SyntheticProviderState>();
+        services.AddSingleton<IGitHubObserver, SyntheticGitHubObserver>();
+        services.AddScoped<IProjectStore, ProjectStore>();
+        services.AddScoped<ISyncJobStore, SyncJobStore>();
+        services.AddScoped<IAuditStore, AuditStore>();
+        services.AddScoped<AccessEvaluator>();
+        services.AddScoped<ProjectCatalogService>();
+        services.AddScoped<RepositorySyncService>();
+        services.AddScoped<SdmSetup>();
+        return services;
+    }
+
+    /// <summary>Identity core with UUID keys, framework password hashing and strict lockout.</summary>
+    public static IdentityBuilder AddSdmIdentityStores(this IdentityBuilder builder) =>
+        builder.AddRoles<AppRole>().AddEntityFrameworkStores<SdmDbContext>().AddDefaultTokenProviders();
+
+    public static void ConfigureSdmIdentity(IdentityOptions o)
+    {
+        o.Password.RequiredLength = 14;
+        o.Password.RequireNonAlphanumeric = false;
+        o.Password.RequireUppercase = false;
+        o.Password.RequireLowercase = false;
+        o.Password.RequireDigit = false;
+        o.Password.RequiredUniqueChars = 6;
+        o.Lockout.MaxFailedAccessAttempts = 5;
+        o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+        o.Lockout.AllowedForNewUsers = true;
+        o.User.RequireUniqueEmail = true;
+        o.SignIn.RequireConfirmedEmail = false;
+    }
+
+    /// <summary>Applies migrations with the separate migration (schema owner) role.</summary>
+    public static async Task MigrateAsync(string migrationConnectionString, CancellationToken ct)
+    {
+        var options = new DbContextOptionsBuilder<SdmDbContext>()
+            .UseNpgsql(migrationConnectionString, n => n.MigrationsHistoryTable("__ef_migrations_history", SdmDbContext.Schema))
+            .Options;
+        await using var db = new SdmDbContext(options);
+        await db.Database.MigrateAsync(ct);
+    }
+}

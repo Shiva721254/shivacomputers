@@ -1,0 +1,37 @@
+# Architecture — SDM Phase 1
+
+## Layers
+| Project | Depends on | Responsibility |
+|---|---|---|
+| Domain | — | Entities, invariants, value rules (Project, Repository, RepositoryRef, SyncJob, AuditEvent, observations) |
+| Application | Domain | Use cases (ProjectCatalogService, RepositorySyncService), ports (IGitHubObserver, IProjectStore, ISyncJobStore, IAuditStore), authorization policies |
+| Infrastructure | Application, Domain | EF Core + Npgsql, stores, SyntheticGitHubObserver, GitHubObserver (unregistered), Identity stores, outbox dispatcher, migrations |
+| Api | all | Composition root: REST API, Identity endpoints, CLI (`migrate`, `seed-synthetic`, `provision-user`), SPA hosting |
+| Worker | Application, Infrastructure | Composition root: durable synchronization worker |
+
+ArchitectureTests enforce these references (P01-T06).
+
+## Data (schema `sdm`, snake_case)
+Application tables: projects, repositories, repository_refs, project_repositories, project_memberships, github_accounts, github_installations, installation_repositories, sync_jobs, sync_runs, sync_inventory_entries, outbox_messages, pull_request_observations, pipeline_observations, audit_events, system_settings.
+Identity tables: identity_users, identity_roles, identity_user_roles, identity_user_claims, identity_user_logins, identity_user_tokens, identity_role_claims.
+
+Key constraints: repositories unique by provider external ID (stable identity across renames); unique project codes; restrictive FKs; check constraints on states and SHA formats; partial unique index `ux_sync_jobs_one_running` (one running job per installation); audit append-only trigger.
+
+## API (`/api/v1`)
+- Auth: `GET auth/csrf`, `POST auth/login`, `auth/login/mfa`, `auth/login/recovery`, `auth/logout`, `auth/sessions/revoke`, `GET auth/mfa/setup`, `POST auth/mfa/enable`
+- `GET me`, `GET system/health`
+- Projects: `GET/POST projects`, `GET/PATCH projects/{id}` (ETag/If-Match), `POST projects/{id}/repositories`, `DELETE projects/{id}/repositories/{repositoryId}`
+- Repositories: `GET repositories`, `GET repositories/{id}`, `.../refs`, `.../pull-requests`, `.../pipelines`
+- Synchronization: `GET installations`, `POST installations/{id}/sync` (Idempotency-Key, 202), `GET sync-jobs/{id}`
+- `GET audit`
+Errors use RFC 9457 problem details with a correlation ID. Lists are cursor-paged (max 100).
+
+## Synchronization
+1. Request → `sync_jobs` row + outbox message in one transaction (idempotent per key).
+2. Worker claims under an advisory lock with `FOR UPDATE SKIP LOCKED`; lease 60 s, heartbeat 15 s, `fencing_version` incremented per claim.
+3. Observer builds a plan; `ApplyAsync` re-reads the job `FOR UPDATE` and rejects expired or stale-fence leases.
+4. Outcomes: complete inventory → missing repos `AccessLost`; incomplete → nothing removed; permission error → Blocked/Restricted, data Stale; outage → Retrying, data Stale; invalid schema → Failed.
+5. Retry: 5·2^(n-1) s with jitter, honours Retry-After, capped at 15 min, max 3 attempts.
+
+## Frontend
+Vue 3 SPA: Overview, Projects, Repositories, Synchronization, Audit, Account, Sign-in. A persistent "Synthetic data" banner is shown on every screen. CSRF token is held in memory only.

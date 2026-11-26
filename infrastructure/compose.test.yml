@@ -1,0 +1,31 @@
+# Isolated PostgreSQL for automated tests. Synthetic data only. Loopback-only port, owned project name and volume.
+# Usage (from the repository root):
+#   export SDM_TEST_PG_SUPERUSER_PASSWORD=... SDM_MIGRATOR_PASSWORD=... SDM_APP_PASSWORD=... SDM_BACKUP_PASSWORD=...
+#   docker compose -p sdm-test -f infrastructure/compose.test.yml up -d --wait
+#   docker compose -p sdm-test -f infrastructure/compose.test.yml down -v   # removes only this project's volume
+name: sdm-test
+services:
+  postgres:
+    image: postgres:18.7
+    restart: "no"
+    environment:
+      POSTGRES_USER: sdm_test_admin
+      POSTGRES_PASSWORD: ${SDM_TEST_PG_SUPERUSER_PASSWORD:?set SDM_TEST_PG_SUPERUSER_PASSWORD}
+      POSTGRES_DB: postgres
+      SDM_TEST_DB: sdm_test
+      SDM_MIGRATOR_PASSWORD: ${SDM_MIGRATOR_PASSWORD:?set SDM_MIGRATOR_PASSWORD}
+      SDM_APP_PASSWORD: ${SDM_APP_PASSWORD:?set SDM_APP_PASSWORD}
+      SDM_BACKUP_PASSWORD: ${SDM_BACKUP_PASSWORD:?set SDM_BACKUP_PASSWORD}
+    ports:
+      - "127.0.0.1:55433:5432"
+    volumes:
+      - sdm-test-pgdata:/var/lib/postgresql
+      - ./postgres/init-test.sql:/docker-entrypoint-initdb.d/10-init-test.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sdm_test_admin -d postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  sdm-test-pgdata:
+    name: sdm-test-pgdata

@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Shiva.DevOps.Application</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Shiva.DevOps.Domain\Shiva.DevOps.Domain.csproj" />
+  </ItemGroup>
+</Project>

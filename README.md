@@ -1,0 +1,45 @@
+# Shiva DevOps Manager (SDM) — Phase 1 foundation (SDM-P01 rev 1.1)
+
+A private, single-owner control plane that **observes** GitHub repositories, branches, pull requests and CI runs and groups them into internal projects. Phase 1 is read-only and runs on **synthetic data only**: no live GitHub connection, no repository writes, no AI services.
+
+## Status
+Candidate for SDM-P01. Implementation self-review is complete; **independent ChatGPT acceptance is pending** and must happen before any GitHub publication.
+
+## Stack (actual versions used)
+| Area | Version |
+|---|---|
+| .NET SDK / runtime | 10.0.115 / 10.0.15 (planned 10.0.404; see docs/DECISIONS.md D-08) |
+| EF Core / Npgsql provider | 10.0.15 / 10.0.4 |
+| PostgreSQL (verification) | 16.15 local isolated cluster (planned 18.7 in Docker; Docker unavailable — D-07) |
+| Node / npm | 24.22.3 / 11.19.1 |
+| Vue / vue-router / Pinia / Vite / TypeScript | 3.5.46 / 5.5.1 / 4.1.0 / 8.3.8 / 5.9.3 |
+| Tests | xunit.v3 4.0.3 on Microsoft.Testing.Platform |
+
+## Layout
+```
+src/Shiva.DevOps.Domain          entities and invariants, no dependencies
+src/Shiva.DevOps.Application     use cases, ports (IGitHubObserver, stores), authorization
+src/Shiva.DevOps.Infrastructure  EF Core/PostgreSQL, stores, observers, Identity stores, migrations
+src/Shiva.DevOps.Api             ASP.NET Core API + Identity endpoints + CLI + SPA host
+src/Shiva.DevOps.Worker          durable synchronization worker
+frontend/                        Vue 3 SPA (builds into src/Shiva.DevOps.Api/wwwroot, untracked)
+tests/Shiva.DevOps.Tests         domain, architecture, persistence, observer, sync, recovery, auth, API tests
+infrastructure/                  isolated test PostgreSQL (compose + init script)
+```
+
+## Build and test
+```bash
+dotnet tool restore
+dotnet restore --locked-mode
+dotnet build -c Release
+(cd frontend && npm ci && npm run typecheck && npm run build)
+# tests need an isolated PostgreSQL; see docs/OPERATIONS.md for the environment variables
+dotnet test --project tests/Shiva.DevOps.Tests
+```
+
+## Running locally (synthetic mode)
+See docs/OPERATIONS.md. There is no registration and no built-in account: provision the owner with
+`dotnet Shiva.DevOps.Api.dll provision-user <email> Owner` (password from `SDM_PROVISION_PASSWORD`). The session cookie is `Secure`, so the API must be served over HTTPS.
+
+## Documents
+AGENTS.md · HANDOFF.md · SECURITY.md · docs/ARCHITECTURE.md · docs/REQUIREMENTS.md · docs/DECISIONS.md · docs/THREAT-MODEL.md · docs/ACCEPTANCE.md · docs/PHASE-1-SCOPE.md · docs/OPERATIONS.md

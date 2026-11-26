@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Shiva.DevOps.Domain/Shiva.DevOps.Domain.csproj" />
+    <Project Path="src/Shiva.DevOps.Application/Shiva.DevOps.Application.csproj" />
+    <Project Path="src/Shiva.DevOps.Infrastructure/Shiva.DevOps.Infrastructure.csproj" />
+    <Project Path="src/Shiva.DevOps.Api/Shiva.DevOps.Api.csproj" />
+    <Project Path="src/Shiva.DevOps.Worker/Shiva.DevOps.Worker.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Shiva.DevOps.Tests/Shiva.DevOps.Tests.csproj" />
+  </Folder>
+</Solution>
