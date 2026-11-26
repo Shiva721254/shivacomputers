@@ -37,3 +37,6 @@ ChatGPT's independent review of R01 candidate `86b252d` (tree `04bf18c3…`) rai
 | Scope and provenance | 94 R02-protected and 83 originally protected files unchanged; verifiable Git bundle | R02-T10 |
 
 Tests that treated repository-level history as cache evidence, or post-redirect detection as prevention, were replaced. The post-redirect check is kept only as a defense-in-depth test.
+
+## SDM-P02 acceptance
+60 new scenarios (P02-T01–T60) in addition to the 70 inherited scenarios; automated tests carry `[Trait("Scenario", "P02-Txx")]`. Dispositions, lanes (H1 historical, C1 candidate, M1 migration, R1 recovery, U1 browser) and evidence are recorded in the detached SDM-P02 evidence package, not in this repository. The inherited `PersistenceTests.InitialMigrationCreatesTheSixteenApplicationTablesAndIdentityTables` (P01-T19) asserts the historical 24-table layout and is expected to fail on the expanded candidate; it passes in the H1 historical lane, and `GovernancePersistenceTests.FreshInstallCreates38ApplicationTables` verifies both the initial-only layout and the full 46-table layout on the candidate. Independent ChatGPT acceptance is pending.

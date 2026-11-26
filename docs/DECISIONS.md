@@ -20,3 +20,13 @@
 | D-16 | (R01) Attempt budget enforced at claim time for retries and expired leases; exhausted jobs become audited `Failed` (`attempts_exhausted`) | Crash loops cannot exceed `MaxAttempts`; exhausted jobs cannot block their installation |
 | D-17 | (R01) Compose test database requires a unique run ID and port; project-scoped volume; labels | Several executions can coexist; cleanup removes only the caller's own project |
 | D-18 | (R01) PostgreSQL 18.7 Compose run not executed | Docker daemon not running in the build environment; starting it would be an unauthorized host change. 16.15 verification is kept as separate evidence |
+| D-19 | (P02) Canonical documents stored as `text`, not `jsonb` | The exact canonical bytes must be stored verbatim for digest verification; `jsonb` reorders and normalizes |
+| D-20 | (P02) Program.cs, IdentityEndpoints and Contracts stay protected; governance controllers read the bounded raw body and services enforce access | Strict JSON, 413/415/422 and the mutation envelope without touching protected composition and identity code |
+| D-21 | (P02) Recent session = `sdm:issued` claim ≤ 10 minutes old (30 s future tolerance) | Re-authentication proxy for approve and resume without a new login path; stop is never delayed |
+| D-22 | (P02) Proposals and grants serialize on transaction-scoped advisory locks | The runtime role has no UPDATE on append-only rows, which `SELECT … FOR UPDATE` requires |
+| D-23 | (P02) Previews run READ COMMITTED | Previews must never abort or delay an emergency stop or revocation under SSI; each statement sees committed state |
+| D-24 | (P02) Repository inventories are owner declarations (`inventoryAssurance: Declared`) | Phase 2 has no verified source reader; limitations are shown in UI, API and exports |
+| D-25 | (P02) Execution tasks can reach Ready without a binding; the proposal requires one | Keeps task lifecycle simple; authority is checked where it is created |
+| D-26 | (P02) Strict JSON keeps unknown/duplicate rejection but allows omitted optional members | `RespectRequiredConstructorParameters` would reject optional PATCH members; required values are validated by the domain |
+| D-27 | (P02) Tests re-authenticate after moving the test clock with a recovery code | Identity's authenticator check uses wall-clock time; the recovery-code path is the existing second-factor route |
+| D-28 | (P02) Post-restore procedure re-applies ACLs and stops governance with a new epoch | `pg_restore --no-privileges` drops revokes; restored grants must never become usable |

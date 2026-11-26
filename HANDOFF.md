@@ -1,17 +1,19 @@
-# Handoff — SDM-P01 rev 1.1 with R01 and R02 remediation
+# Handoff — SDM-P02 rev 1.0 governance candidate (on accepted SDM-P01 R02)
 
 ## Candidate lineage
 | Stage | Commit | Tree | Branch (local only) |
 |---|---|---|---|
 | SDM-P01 foundation | `33b3619d53dcf0dbe7c2b96b02a579f9d28954e8` | `c58662645befc252bf8aa739ffb1cc29fd832b1a` | feature/sdm-p01-foundation |
 | R01 remediation (F01–F06) | `86b252d3e4a536b9dd1d896da542bc7fb696aabd` | `04bf18c3818b7682fe2c8099842ce031529bbd79` | remediation/sdm-p01-r01 |
-| R02 remediation (IR03-F01–F03) | see `GIT-PROVENANCE.txt` in the R02 evidence | — | remediation/sdm-p01-r02 |
+| R02 remediation (IR03-F01–F03) | `88e531e36b5a48d925d9a0aa65a216aa7740733c` | `0bd2b1673064358ac9949a25cc507e8dc7596341` | remediation/sdm-p01-r02 |
+| SDM-P02 governance | see `GIT-PROVENANCE.txt` in the P02 evidence | — | feature/sdm-p02-governance |
 
-- This file is part of the R02 commit, so the final R02 identity, a verifiable Git bundle and the full `git ls-tree -r` output are recorded only in the detached evidence.
-- The tracked inventory stays at 106 files.
-- R02 modified only authorized paths among its 12. The 94 R02-protected files and the 83 originally protected files keep their blobs and modes.
-- There are no migration, dependency or lock-file changes.
-- **Independent ChatGPT acceptance: pending** for the R02 candidate. Publication to `ShivaComputers-nl/shiva-devops-manager` (private) stays blocked until it is recorded.
+- This file is part of the P02 commit, so the final P02 identity, a verifiable Git bundle and the full `git ls-tree -r` output are recorded only in the detached evidence.
+- The tracked inventory is 136 files: 85 protected baseline files unchanged, 21 modified, 28 named new files and 2 generated migration files. No dependency, lock-file, workflow, deletion, rename or mode change; the initial migration is unchanged.
+- **Independent ChatGPT acceptance: pending** for the P02 candidate. No publication, push or merge until it is recorded and separately authorized.
+
+## SDM-P02 delivered
+Local governance (P02-F01–F24): milestones, requirements and immutable revisions, tasks and dependencies, declared repository baselines, canonical programme proposals, human approval, immutable grants with projections, revocation and material-drift invalidation, policy previews (never execution), policy revisions and assignments, project/global emergency stop with epochs, architecture decisions, risks, handoff checkpoints and planning exports. 22 additive tables through `GovernanceFoundation`. Vue views Milestones, Tasks, Approvals, Governance, Knowledge. The deferred `docs/OPERATIONS.md` code correction (R02 limitation 7) is done.
 
 ## R02 corrections
 | Finding | Correction |
@@ -21,21 +23,15 @@
 | IR03-F03 Redirect prevention | `GitHubObserver` no longer accepts an external `HttpClient`. `CreateProduction` builds the transport itself: `SocketsHttpHandler`, `AllowAutoRedirect = false`, no cookies, no decompression. `ForControlledTransport` (verification only) refuses redirect-capable handlers, delegating chains and unknown handler types. Final-URI validation is kept as defense in depth. The adapter is still unregistered at startup. |
 
 ## Known limitations and deviations
-1. **PostgreSQL 18.7 runtime compatibility is unverified.** All database evidence comes from a PostgreSQL 16.15 isolated cluster. The 18.7 Compose provisioning, test run and cleanup were **not executed**: there is no Docker daemon, and starting one would be an unauthorized host change. The static Compose ownership assessment from R01 still applies. No Docker execution is claimed.
-2. **Toolchain:** .NET SDK 10.0.115 / runtime 10.0.15 (planned 10.0.404). `global.json` pins `latestPatch`.
-3. **Browser:** headless Chromium with an emulated 390px mobile viewport. No physical device, no CI.
-4. **Real GitHub adapter:** fixture and loopback tested only; no live GitHub. The production handler honours an environment-configured proxy; the redirect tests bypass it only to reach the loopback server.
-5. **Rate limiting:** login and second-factor endpoints are limited per client address, MFA enrolment per user. The shared limiter middleware still runs before authentication (Program.cs is outside scope).
-6. **Recovery codes:** issued once only; there is no regeneration flow in Phase 1.
-7. **Documentation discrepancy outside R02 scope:** `docs/OPERATIONS.md` (protected in R02) still lists the retired code `not_modified_without_cache`. The current codes are `child_not_modified_unverified` and `inventory_not_modified_unverified`. The required correction is a one-line edit to that file; it needs a scope extension. Proposed for the next authorized change.
-8. **Cancellation tests:** cancellation before commit is verified by raising `OperationCanceledException` at the persistence stage inside the request, not by aborting the client connection mid-request.
+1. **PostgreSQL 18.7 runtime compatibility is unverified.** All database evidence comes from a PostgreSQL 16.15 isolated cluster; the 18.7 Compose run was **not executed** (no Docker daemon; starting one would be an unauthorized host change).
+2. **Toolchain:** .NET SDK 10.0.115 / runtime 10.0.15 (planned 10.0.404).
+3. **Browser:** headless Chromium with emulated mobile viewports; no physical device, no assistive-technology run.
+4. **Declared inventories:** repository baselines and candidates are owner declarations checked against synthetic observations, not verified source. Unobserved remote changes, or a change that reverts between observations, cannot be detected.
+5. **Historical table-count test:** `PersistenceTests.InitialMigrationCreatesTheSixteenApplicationTablesAndIdentityTables` (protected, P01-T19) asserts the historical 24-table layout and fails on the 46-table candidate by design. It passes in the historical lane; the candidate lane verifies both layouts in `GovernancePersistenceTests`.
+6. **Recent-session proxy:** approval and resume rely on the session issue time (≤ 10 minutes), not a step-up challenge.
+7. **Runtime DB role:** the API can insert authorized rows; append-only guarantees do not protect against a malicious database superuser.
+8. **Real GitHub adapter:** unchanged from R02, fixture and loopback tested only, never registered.
+9. **Recovery codes:** issued once; no regeneration flow.
 
 ## Continuation checkpoint
-Next milestone: **SDM-P02 — Project Governance, Approval Management and Policy Enforcement. Planning only.**
-
-Inputs for SDM-P02:
-- this handoff
-- the R02 evidence package
-- ChatGPT's acceptance outcome for the R02 candidate
-
-Do not implement Phase 2 until an approved SDM-P02 package exists.
+Next milestone: **independent ChatGPT acceptance of the SDM-P02 candidate** (evidence package `SDM-P02-Evidence.zip`). After acceptance, a separately authorized decision on private publication; then SDM-P03 planning (execution lifecycle). Do not implement Phase 3 without an approved SDM-P03 package.

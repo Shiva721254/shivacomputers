@@ -92,6 +92,45 @@ public static partial class ProblemDetailsConfiguration
         });
     }
 
+    /// <summary>
+    /// Maps governance results (which carry an exact HTTP status) to responses: ETag/Location on success, RFC 9457
+    /// problem details with the stable governance code on failure. Bodies use the governance JSON contract.
+    /// </summary>
+    public static IActionResult ToGovernanceResult<T>(this ControllerBase controller, GovResult<T> result)
+    {
+        if (result.IsSuccess)
+        {
+            if (result.ETag is { } etag)
+            {
+                controller.Response.Headers.ETag = etag;
+            }
+
+            if (result.Location is { } location)
+            {
+                controller.Response.Headers.Location = location;
+            }
+
+            return new JsonResult(result.Value, GovernanceJson.Options) { StatusCode = result.Status };
+        }
+
+        if (result.Status == 429)
+        {
+            controller.Response.Headers.RetryAfter = "60";
+        }
+
+        return GovernanceProblem(controller, result.Status, result.Code ?? CodeFor(result.Status), result.Detail ?? TitleFor(result.Status));
+    }
+
+    public static IActionResult GovernanceProblem(this ControllerBase controller, int status, string code, string detail) =>
+        controller.Problem(new ProblemDetails
+        {
+            Status = status,
+            Title = TitleFor(status),
+            Detail = detail,
+            Type = $"https://shiva-devops-manager.local/problems/{code}",
+            Extensions = { ["code"] = code, ["retryable"] = status is 429 or 503, ["correlationId"] = controller.HttpContext.CorrelationId() },
+        });
+
     private static IActionResult Problem(this ControllerBase controller, ProblemDetails problem) =>
         new ObjectResult(problem) { StatusCode = problem.Status, ContentTypes = { "application/problem+json" } };
 
@@ -104,8 +143,10 @@ public static partial class ProblemDetailsConfiguration
         405 => "method_not_allowed",
         409 => "conflict",
         412 => "stale_version",
+        413 => "payload_too_large",
         415 => "unsupported_media_type",
         422 => "validation_failed",
+        428 => "precondition_required",
         429 => "rate_limited",
         503 => "unavailable",
         _ => "error",
@@ -119,7 +160,10 @@ public static partial class ProblemDetailsConfiguration
         404 => "Not found",
         409 => "Conflict",
         412 => "Precondition failed",
+        413 => "Payload too large",
+        415 => "Unsupported media type",
         422 => "Validation failed",
+        428 => "Precondition required",
         429 => "Too many requests",
         503 => "Service unavailable",
         _ => "Error",

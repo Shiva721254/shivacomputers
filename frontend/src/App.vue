@@ -14,6 +14,11 @@ const links = [
   { to: '/projects', label: 'Projects' },
   { to: '/repositories', label: 'Repositories' },
   { to: '/synchronization', label: 'Synchronization' },
+  { to: '/milestones', label: 'Milestones' },
+  { to: '/tasks', label: 'Tasks' },
+  { to: '/approvals', label: 'Approvals' },
+  { to: '/governance', label: 'Governance' },
+  { to: '/knowledge', label: 'Knowledge' },
   { to: '/audit', label: 'Audit' },
   { to: '/account', label: 'Account' },
 ]
@@ -29,7 +34,7 @@ async function signOut(): Promise<void> {
 <template>
   <a class="skip-link" href="#main">Skip to content</a>
   <div class="synthetic-banner" role="note">
-    <strong>Synthetic data</strong> — Phase 1 foundation. No live GitHub connection, no repository writes, no AI services.
+    <strong>Synthetic data</strong> — Phase 2 governance planning. No live GitHub connection, no repository writes, no AI services, no execution: approvals are records and previews only.
   </div>
   <div :class="['shell', { 'shell--public': !signedIn }]">
     <header v-if="signedIn" class="topbar">

@@ -54,14 +54,49 @@ Set `SDM_TEST_PG_HOST`, `SDM_TEST_PG_PORT`, `SDM_TEST_PG_SUPERUSER`, `SDM_TEST_P
 ## Backup and restore
 `pg_dump -Fc` as `sdm_backup`; restore into a separate owned database with `pg_restore`; verify job and audit rows (covered by RecoveryTests, P01-T38).
 
-## Synchronization outcomes (R01)
+### Post-restore governance procedure (SDM-P02, mandatory before the API is exposed)
+`pg_restore --no-privileges` does not carry the runtime ACL. Append-only triggers are restored, but the privilege revokes must be re-applied, and restored grants must never become usable again. Run as `sdm_migrator`:
+
+```sql
+REVOKE UPDATE, DELETE, TRUNCATE ON sdm.requirements, sdm.requirement_revisions, sdm.approval_proposals, sdm.proposal_tasks,
+    sdm.proposal_decisions, sdm.execution_grants, sdm.grant_scope_entries, sdm.grant_operations, sdm.grant_gates, sdm.grant_revocations,
+    sdm.governance_policies, sdm.policy_assignments, sdm.architecture_decisions, sdm.handoff_checkpoints, sdm.audit_events FROM sdm_app;
+REVOKE UPDATE, TRUNCATE ON sdm.governance_idempotency FROM sdm_app;
+REVOKE DELETE, TRUNCATE ON sdm.governance_controls FROM sdm_app;
+UPDATE sdm.governance_controls SET is_stopped = true, epoch = epoch + 1, version = version + 1,
+    reason = 'post-restore stop: restored authority must be re-proposed', changed_by = NULL, changed_at = now();
+```
+
+Every restored grant then reports `Invalidated` (`CONTROL_EPOCH_DRIFT`) and every preview is denied (`EMERGENCY_STOP`). Resume only after review (recent Owner MFA sign-in); work continues through new proposals. Verified by `GovernanceRecoveryTests.RestoredGrantsRequireANewProposal` (P02-T52).
+
+## Synchronization outcomes (R01, codes corrected in SDM-P02)
+The earlier code `not_modified_without_cache` is retired and no longer emitted (corrected per SDM-P02-T59; synchronization source behaviour is unchanged).
+
 | State | Meaning |
 |---|---|
 | `Partial` + `incomplete_child_observation` | Some branch, PR or CI lists were partial. Earlier observations were kept and the affected repositories were marked `Stale`. |
-| `Partial` + `not_modified_without_cache` | The provider answered 304 for data that was never cached. |
+| `Partial` + `child_not_modified_unverified` | Branch, PR or CI lists were answered with an unsolicited HTTP 304. Phase 1 keeps no validator cache, so the last-known rows were kept unchanged, nothing was removed or invented, the repository was marked `Stale`, and freshness is unverified. |
+| `Partial` + `inventory_not_modified_unverified` | The repository inventory itself was answered with an unsolicited 304. Nothing was removed, known repositories were marked `Stale`, and the job retries within its attempt budget. |
 | `Failed` + `attempts_exhausted` | The job used all 3 attempts (retries or crashed workers). This is terminal; request a new sync. |
 
 Audit events: `sync.job.exhausted`, `sync.lease.lost`, `sync.stale_write_rejected`.
 
 ## Session revocation
 `POST /api/v1/auth/sessions/revoke` (Account → "Sign out all sessions") rotates the security stamp; all sessions end immediately.
+
+## Governance (SDM-P02)
+Governance is a local planning and approval record. It never executes, dispatches, publishes or merges anything and makes no external requests.
+
+### Emergency stop and resume
+- **Stop** (`POST /api/v1/projects/{id}/governance-control/stop` or `POST /api/v1/governance-control/stop` for all projects): Owner with MFA, `If-Match` with the current control version (a project without a control row uses version `"1"`), `Idempotency-Key`, a reason. No recent-session requirement, exempt from the mutation quota, idempotent when already stopped, never blocked by previews (previews run READ COMMITTED). New proposals are refused and every preview is denied (`EMERGENCY_STOP`).
+- **Resume**: Owner with MFA signed in within the last 10 minutes, `acknowledged: true`, reason, `If-Match`. Resume increments the epoch; grants approved under an earlier epoch stay `Invalidated` (`CONTROL_EPOCH_DRIFT`) and need new proposals.
+- Stop/resume/revoke and every denial are audited (`governance.control.stop`, `governance.control.resume`, `governance.grant.revoke`).
+
+### Idempotency and uncertain outcomes
+Every governance mutation needs an `Idempotency-Key`; retry an uncertain request (HTTP 503 `commit_outcome_unknown` or a lost response) with the **same** key and body. The server replays the committed result or performs the change once; it never retries after an unknown commit itself. A different body with the same key returns 409.
+
+### Scope
+Repository baselines and candidate inventories are owner declarations (`inventoryAssurance: Declared`), checked against the latest synthetic observation (commit, tree, freshness `Sync:StaleAfterMinutes`) but not independently verified. Unobserved remote changes, or changes that revert between observations, cannot be detected in this phase.
+
+### Migration
+`dotnet Shiva.DevOps.Api.dll migrate` (migrator role) applies `GovernanceFoundation` after `InitialFoundation`: 22 additive tables (38 application tables), append-only triggers, runtime-role revokes and the global control row. The initial migration is unchanged.

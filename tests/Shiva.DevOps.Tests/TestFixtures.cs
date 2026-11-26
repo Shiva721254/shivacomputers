@@ -336,6 +336,28 @@ public sealed class TestUser(Guid id, string email, string password, SdmClient c
         return response;
     }
 
+    /// <summary>
+    /// Fresh sign-in after the test clock moved: the framework authenticator check uses wall-clock time, so the second
+    /// factor is satisfied with one of this user's ephemeral recovery codes (each code is consumed once).
+    /// </summary>
+    public async Task<HttpResponseMessage> ReauthenticateAsync()
+    {
+        Client.ResetCsrf();
+        var response = await Client.PostAsync("/api/v1/auth/login", new { email = Email, password = Password });
+        await response.Content.LoadIntoBufferAsync();
+        if (response.IsSuccessStatusCode && RecoveryCodes.Count > 0)
+        {
+            Client.ResetCsrf();
+            var code = RecoveryCodes[0];
+            RecoveryCodes = RecoveryCodes.Skip(1).ToList();
+            response = await Client.PostAsync("/api/v1/auth/login/recovery", new { code });
+            await response.Content.LoadIntoBufferAsync();
+        }
+
+        Client.ResetCsrf();
+        return response;
+    }
+
     public async Task EnrolMfaAsync()
     {
         var response = await Client.PostAsync("/api/v1/auth/mfa/setup");

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import { api, errorMessage, formatTime, type Health, type Installation, type Pipeline, type Project, type Repository } from '../api'
 import { useSession } from '../stores/session'
 
@@ -53,6 +54,16 @@ onMounted(async () => {
         </div>
         <div class="card" role="listitem">
           <div class="muted small">Access lost</div><div class="stat">{{ lost.length }}</div>
+        </div>
+      </div>
+
+      <h2>Governance</h2>
+      <div class="card">
+        <p>Plan milestones and tasks, submit exact programme proposals and record human approvals. Grants enable <strong>previews only</strong>; nothing executes, publishes or merges in Phase 2.</p>
+        <div class="actions">
+          <RouterLink class="button button--secondary" to="/tasks">Tasks</RouterLink>
+          <RouterLink class="button button--secondary" to="/approvals">Approvals</RouterLink>
+          <RouterLink class="button button--secondary" to="/governance">Emergency stop</RouterLink>
         </div>
       </div>
 

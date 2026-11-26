@@ -1,9 +1,9 @@
-# Shiva DevOps Manager (SDM) — Phase 1 foundation (SDM-P01 rev 1.1)
+# Shiva DevOps Manager (SDM) — Phase 2 governance candidate (SDM-P02 rev 1.0)
 
-A private, single-owner control plane that **observes** GitHub repositories, branches, pull requests and CI runs and groups them into internal projects. Phase 1 is read-only and runs on **synthetic data only**: no live GitHub connection, no repository writes, no AI services.
+A private, single-owner control plane that **observes** GitHub repositories, branches, pull requests and CI runs and groups them into internal projects. Phase 1 is read-only and runs on **synthetic data only**: no live GitHub connection, no repository writes, no AI services. Phase 2 adds local governance — milestones, requirements, tasks, exact programme proposals, human approval, immutable grants, policy previews, emergency stop, decisions, risks and handoffs — still with **no execution capability**: a grant only enables previews (`executionAllowed` is always `false`).
 
 ## Status
-Candidate for SDM-P01. Implementation self-review is complete; **independent ChatGPT acceptance is pending** and must happen before any GitHub publication.
+SDM-P01 R02 is the accepted baseline (`88e531e`). This tree is the SDM-P02 candidate on the local branch `feature/sdm-p02-governance`. Implementation self-review is complete; **independent ChatGPT acceptance is pending** and must happen before any GitHub publication, push or merge.
 
 ## Stack (actual versions used)
 | Area | Version |
@@ -18,12 +18,12 @@ Candidate for SDM-P01. Implementation self-review is complete; **independent Cha
 ## Layout
 ```
 src/Shiva.DevOps.Domain          entities and invariants, no dependencies
-src/Shiva.DevOps.Application     use cases, ports (IGitHubObserver, stores), authorization
+src/Shiva.DevOps.Application     use cases, ports (IGitHubObserver, stores, IGovernanceStore), authorization, governance services
 src/Shiva.DevOps.Infrastructure  EF Core/PostgreSQL, stores, observers, Identity stores, migrations
 src/Shiva.DevOps.Api             ASP.NET Core API + Identity endpoints + CLI + SPA host
 src/Shiva.DevOps.Worker          durable synchronization worker
 frontend/                        Vue 3 SPA (builds into src/Shiva.DevOps.Api/wwwroot, untracked)
-tests/Shiva.DevOps.Tests         domain, architecture, persistence, observer, sync, recovery, auth, API tests
+tests/Shiva.DevOps.Tests         domain, architecture, persistence, observer, sync, recovery, auth, API and governance tests
 infrastructure/                  isolated test PostgreSQL (compose + init script)
 ```
 
@@ -42,4 +42,4 @@ See docs/OPERATIONS.md. There is no registration and no built-in account: provis
 `dotnet Shiva.DevOps.Api.dll provision-user <email> Owner` (password from `SDM_PROVISION_PASSWORD`). The session cookie is `Secure`, so the API must be served over HTTPS.
 
 ## Documents
-AGENTS.md · HANDOFF.md · SECURITY.md · docs/ARCHITECTURE.md · docs/REQUIREMENTS.md · docs/DECISIONS.md · docs/THREAT-MODEL.md · docs/ACCEPTANCE.md · docs/PHASE-1-SCOPE.md · docs/OPERATIONS.md
+AGENTS.md · HANDOFF.md · SECURITY.md · docs/ARCHITECTURE.md · docs/REQUIREMENTS.md · docs/DECISIONS.md · docs/THREAT-MODEL.md · docs/ACCEPTANCE.md · docs/PHASE-1-SCOPE.md · docs/PHASE-2-SCOPE.md · docs/GOVERNANCE-CONTRACTS.md · docs/OPERATIONS.md

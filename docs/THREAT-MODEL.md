@@ -18,3 +18,19 @@ Assets: owner account and session; repository metadata; audit history; future Gi
 | Dependency compromise | Pinned versions, lock files, audits | T01, T02, T08 |
 
 Out of scope (Phase 2+): live GitHub App credentials and webhooks, secret storage, hosting/TLS termination, AI services, untrusted code execution.
+
+## Phase 2 governance threats
+| Threat | Control | Scenarios |
+|---|---|---|
+| Stolen owner session approves | MFA + recent session for approve/resume; exact digest; acknowledgement; audit | P02-T12, T13 |
+| Grant tampering | Immutable rows (triggers + revokes), digests, projection re-verification on every preview | P02-T31, T40 |
+| Changed task/requirement/baseline after approval | Snapshot standing checks; observed material drift invalidates irreversibly | P02-T14, T21 |
+| Self-approval / service impersonation | Claims only from session; body identity fields rejected; sync service cannot mutate | P02-T15 |
+| Prompt injection via repository or task text | Text is data; deterministic policy; no execution path | P02-T29 |
+| Cross-project references | Composite FKs, resource-scoped lookups, 404 parity | P02-T32, T45 |
+| Protected branch/path change | Hard-protected refs and paths, policy intersection | P02-T19, T20, T39 |
+| Replay / duplicate approval | Per-actor idempotency, unique decision per proposal, serializable approval | P02-T33, T34, T37 |
+| Lost commit outcome | 503 without blind retry; reconciliation by key | P02-T38 |
+| Restore resurrects authority | Post-restore stop and epoch increment | P02-T52 |
+| Resource exhaustion | Body/graph/scope/task limits, mutation and preview quotas | P02-T43 |
+| XSS / export injection | No `v-html`; JSON escaping; fenced Markdown with fence-breaking | P02-T49 |

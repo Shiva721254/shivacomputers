@@ -43,6 +43,13 @@ public static class DependencyInjection
         services.AddScoped<ProjectCatalogService>();
         services.AddScoped<RepositorySyncService>();
         services.AddScoped<SdmSetup>();
+
+        // Phase 2 governance: local planning and approval records only; nothing here executes or dispatches.
+        services.AddSingleton<IGovernanceFaults, NoGovernanceFaults>();
+        services.AddScoped<IGovernanceStore, GovernanceStore>();
+        services.AddScoped<GovernancePlanningService>();
+        services.AddScoped<GovernanceApprovalService>();
+        services.AddScoped<GovernanceExportService>();
         return services;
     }
 
