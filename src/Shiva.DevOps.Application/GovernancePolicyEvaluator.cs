@@ -50,7 +50,8 @@ public sealed record ProposalDocument(int SchemaVersion, string Kind, Guid Propo
     string Code, Guid SubmittedBy, DateTimeOffset SubmittedAt, DateTimeOffset ExpiresAt, int DurationHours, IReadOnlyList<DocTask> Tasks, string DependencyGraphDigest,
     IReadOnlyList<DocBinding> Bindings, IReadOnlyList<DocScope> Scope, IReadOnlyList<DocOperationPlan> OperationPlans, IReadOnlyList<DocGate> Gates,
     DocPolicy Policy, DocControls Controls, IReadOnlyList<string> ProhibitedActions, bool ExecutionAllowed, string ProviderMode, string InventoryAssurance,
-    string? Snapshot = null, IReadOnlyList<DocEffectivePolicy>? EffectivePolicies = null, IReadOnlyList<string>? VerificationRequirements = null)
+    string? Snapshot = null, IReadOnlyList<DocEffectivePolicy>? EffectivePolicies = null, IReadOnlyList<string>? VerificationRequirements = null,
+    string? Canonicalization = null)
 {
     public const string CompleteSnapshot = "complete-1";
 
@@ -108,6 +109,11 @@ public sealed record ProposalDocument(int SchemaVersion, string Kind, Guid Propo
             r.Add("POLICY_OR_VERIFICATION_MISSING");
         }
 
+        if (!string.Equals(Canonicalization, Canonical.Canon2Name, StringComparison.Ordinal))
+        {
+            r.Add("LEGACY_CANONICALIZATION: produced under SDM-CANON-1 (no effective NFC); submit a new proposal.");   // R02
+        }
+
         return r;
     }
 }
@@ -142,11 +148,32 @@ public static class ProposalDocuments
         return o;
     }
 
-    /// <summary>Typed document → SDM-CANON-1 text (sorted keys, fixed time format, integers only).</summary>
+    /// <summary>Typed document → canonical text under the rules it declares (new documents declare SDM-CANON-2).</summary>
     public static string ToCanonicalText(ProposalDocument doc)
     {
+        var rules = Canonical.RulesFor(doc.Canonicalization) ?? throw new DomainValidationException("canonicalization", "Unknown canonicalization rules.");
         using var parsed = JsonDocument.Parse(JsonSerializer.SerializeToUtf8Bytes(doc, Options));
-        return Canonical.SerializeText(parsed.RootElement.Clone());
+        return Canonical.SerializeText(parsed.RootElement.Clone(), rules);
+    }
+
+    /// <summary>
+    /// R02 version-aware integrity: the stored text must be exactly canonical under the rules it declares
+    /// (absent marker = SDM-CANON-1 as executed, i.e. verbatim strings). Unknown rules, unparsable or non-canonical
+    /// text fail closed. Throws <see cref="CanonicalizationUnavailableException"/> if SDM-CANON-2 cannot be verified.
+    /// </summary>
+    public static bool CanonicalIntact(string storedText)
+    {
+        ProposalDocument doc;
+        try
+        {
+            doc = Parse(storedText);
+        }
+        catch (Exception e) when (e is JsonException or NotSupportedException or DomainValidationException or FormatException or ArgumentException)
+        {
+            return false;   // R02-SEC-1: any unparsable document is an integrity failure, never a generic error
+        }
+
+        return Canonical.RulesFor(doc.Canonicalization) is { } rules && Canonical.IsCanonical(storedText, rules);
     }
 
     public static ProposalDocument Parse(string canonicalText) =>
@@ -377,7 +404,8 @@ public static class GovernancePolicyEvaluator
     public static async Task<bool> VerifyIntegrityAsync(IGovernanceSession s, ExecutionGrant grant, ApprovalProposal proposal, ProposalDocument doc)
     {
         var decision = await s.FirstAsync(s.Query<ProposalDecision>().Where(d => d.ProposalId == proposal.Id));
-        if (Canonical.Digest("proposal", proposal.CanonicalDocument) != proposal.ProposalDigest || proposal.ProposalDigest != grant.ProposalDigest
+        if (Canonical.Digest("proposal", proposal.CanonicalDocument) != proposal.ProposalDigest || !ProposalDocuments.CanonicalIntact(proposal.CanonicalDocument)
+            || proposal.ProposalDigest != grant.ProposalDigest
             || grant.ComputeDigest() != grant.GrantDigest || decision is null || decision.Id != grant.DecisionId || decision.Decision != ProposalDecisionKind.Approved
             || decision.ProposalDigest != proposal.ProposalDigest || decision.DecidedBy != grant.ApprovedBy || decision.DecidedAt != grant.ApprovedAt
             || proposal.ExpiresAt != grant.ExpiresAt || doc.ProposalId != proposal.Id || doc.ProjectId != grant.ProjectId)

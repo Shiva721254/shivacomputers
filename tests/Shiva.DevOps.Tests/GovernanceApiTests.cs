@@ -758,7 +758,8 @@ public sealed class GovernanceApiTests
                     sb.Append(']');
                     break;
                 case JsonValueKind.String:
-                    sb.Append(JsonSerializer.Serialize(e.GetString(), Relaxed));
+                    // SDM-CANON-2: string values NFC (property names verbatim), relaxed escaping.
+                    sb.Append(JsonSerializer.Serialize(e.GetString()!.Normalize(NormalizationForm.FormC), Relaxed));
                     break;
                 case JsonValueKind.Number:
                     sb.Append(e.GetInt64().ToString(System.Globalization.CultureInfo.InvariantCulture));

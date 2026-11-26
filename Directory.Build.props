@@ -9,7 +9,10 @@
     <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <RestoreLockedMode Condition="'$(ContinuousIntegrationBuild)' == 'true' or '$(SdmLockedRestore)' == 'true'">true</RestoreLockedMode>
-    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- R02: ICU globalization is required so Unicode NFC normalization actually works (under invariant globalization
+         string.Normalize(FormC) was a silent no-op). Canonicalization fails closed if NFC is unavailable at runtime.
+         All in-memory string ordering/comparison in the code base is ordinal, so culture data does not affect digests. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
     <Deterministic>true</Deterministic>
     <NuGetAudit>true</NuGetAudit>
     <NuGetAuditMode>all</NuGetAuditMode>

@@ -61,6 +61,10 @@ public sealed partial class GovernanceApprovalService(IGovernanceStore store, St
                 }
 
                 var text = ProposalDocuments.ToCanonicalText(doc);
+                if (!ProposalDocuments.CanonicalIntact(text))
+                {
+                    throw new InvalidOperationException("Proposal canonicalization is not idempotent; refusing to persist.");   // R02 self-check
+                }
                 var proposal = ApprovalProposal.Create(doc.ProposalId, projectId, code, text, c.UserId, doc.SubmittedAt, doc.ExpiresAt);
                 s.Add(proposal);
                 foreach (var t in doc.Tasks)
@@ -443,7 +447,7 @@ public sealed partial class GovernanceApprovalService(IGovernanceStore store, St
             new DocPolicy(assignments, PolicySnapshot.BuiltInDigest),
             new DocControls(global.Epoch, projectControl?.Epoch ?? 1),
             ProposalDocuments.Prohibitions, false, nameof(ProviderMode.Synthetic), "Declared",
-            ProposalDocument.CompleteSnapshot, effective, ProposalDocuments.Verification), null);
+            ProposalDocument.CompleteSnapshot, effective, ProposalDocuments.Verification, Canonical.Canon2Name), null);
     }
 
     [GeneratedRegex("^[A-Z][A-Z0-9_]{1,63}$")]
@@ -583,7 +587,8 @@ public sealed partial class GovernanceApprovalService(IGovernanceStore store, St
                 }
 
                 if (!string.Equals(r.ProposalDigest, proposal.ProposalDigest, StringComparison.Ordinal)
-                    || Canonical.Digest("proposal", proposal.CanonicalDocument) != proposal.ProposalDigest)
+                    || Canonical.Digest("proposal", proposal.CanonicalDocument) != proposal.ProposalDigest
+                    || !ProposalDocuments.CanonicalIntact(proposal.CanonicalDocument))
                 {
                     return GovKernel.Fail<GrantDetail>(s, c, 409, "digest_mismatch", "The approved digest does not match the immutable proposal.", evt, projectId);
                 }

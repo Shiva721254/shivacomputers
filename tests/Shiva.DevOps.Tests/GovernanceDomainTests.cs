@@ -265,9 +265,9 @@ public sealed class GovernanceDomainTests
     }
 
     [Fact]
-    [Trait("Scenario", "P02-R01-T11-partial")]
-    [Trait("KnownLimitation", "R01-IR-05")]
+    [Trait("Scenario", "P02-R01-T11")]
     [Trait("Scenario", "P02-R01-T09")]
+    [Trait("Scenario", "P02-R02-T03")]
     public void ExportCanonicalizationVectors()
     {
         // Ordering, explicit nulls, arrays in order, booleans, invariant integers, UTC timestamps, non-ASCII prose.
@@ -283,20 +283,17 @@ public sealed class GovernanceDomainTests
         Assert.Equal(GovernanceExportService.PayloadDigest(System.Text.Encoding.UTF8.GetBytes("{\"s\":\"\\u00e9\"}"), "k"), GovernanceExportService.PayloadDigest(System.Text.Encoding.UTF8.GetBytes("{\"s\":\"é\"}"), "k"));
         Assert.ThrowsAny<Exception>(() => GovernanceExportService.PayloadDigest(System.Text.Encoding.UTF8.GetBytes("{\"a\":1,\"a\":2}"), "k"));
         Assert.ThrowsAny<Exception>(() => GovernanceExportService.PayloadDigest(System.Text.Encoding.UTF8.GetBytes("{\"a\":1.5}"), "k"));
-        // Observed limitation (internal finding R01-IR-05): the build sets InvariantGlobalization=true, under which
-        // string.Normalize(FormC) does not compose. Canonical bytes are therefore deterministic over the supplied code
-        // points, but decomposed and composed forms hash differently. Fixing it needs protected files (Domain,
-        // Directory.Build.props), so it is reported, not changed. This assertion records the actual behaviour.
-        Assert.NotEqual(GovernanceExportService.PayloadDigest(System.Text.Encoding.UTF8.GetBytes("{\"s\":\"e\u0301\"}"), "k"), GovernanceExportService.PayloadDigest(System.Text.Encoding.UTF8.GetBytes("{\"s\":\"\u00e9\"}"), "k"));
+        // R02 resolves R01-IR-05: ICU globalization is enabled, so decomposed and composed forms hash identically.
+        Assert.Equal(GovernanceExportService.PayloadDigest(System.Text.Encoding.UTF8.GetBytes("{\"s\":\"e\u0301\"}"), "k"), GovernanceExportService.PayloadDigest(System.Text.Encoding.UTF8.GetBytes("{\"s\":\"\u00e9\"}"), "k"));
         Assert.ThrowsAny<Exception>(() => GovernanceExportService.PayloadDigest(System.Text.Encoding.UTF8.GetBytes("[1]"), "k"));
         Assert.Equal("2026-11-26T12:00:00.0000000Z", GovText.Stamp(new DateTimeOffset(2026, 11, 26, 13, 0, 0, TimeSpan.FromHours(1))));
         Assert.Equal("2026-11-26T12:00:00.1234560Z", GovText.Stamp(new DateTimeOffset(2026, 11, 26, 12, 0, 0, TimeSpan.Zero).AddTicks(1234567)));
 
         if (Environment.GetEnvironmentVariable("SDM_EVIDENCE_DIR") is { Length: > 0 } dir)
         {
-            File.WriteAllText(Path.Combine(dir, "CANONICALIZATION-VECTORS-R01.json"), JsonSerializer.Serialize(new
+            File.WriteAllText(Path.Combine(dir, "CANONICALIZATION-VECTORS-R02.json"), JsonSerializer.Serialize(new
             {
-                scheme = "SDM-CANON-1 export digest",
+                scheme = "SDM-CANON-2 export digest",
                 rule = "Parse the response body; drop the top-level exportDigest member; write canonical JSON (ordinal key order at every level, arrays in order, explicit null, true/false, integers only, strings NFC with relaxed escaping); SHA-256 of UTF-8 \"SDM:<kind>:v1\\n\" + bytes; lowercase hex.",
                 vectors = new object[]
                 {
@@ -306,8 +303,197 @@ public sealed class GovernanceDomainTests
                     new { kind = "k", input = "{\"s\":\"\\u00e9\"}", digest = GovernanceExportService.PayloadDigest(System.Text.Encoding.UTF8.GetBytes("{\"s\":\"é\"}"), "k"), note = "escaped and literal NFC text are equal" },
                 },
                 rejected = new[] { "duplicate keys", "non-integer numbers", "non-object root" },
-                normalization = "NOT effective in this build (InvariantGlobalization=true): strings are hashed as supplied; decomposed and composed forms differ (finding R01-IR-05)",
+                normalization = "Effective (R02): string values are NFC-normalized via ICU; decomposed and composed forms produce identical digests (R01-IR-05 resolved)",
+                nfcVector = new { input = "{\"s\":\"e\\u0301\"}", digest = GovernanceExportService.PayloadDigest(System.Text.Encoding.UTF8.GetBytes("{\"s\":\"e\u0301\"}"), "k"), note = "equals the composed vector above" },
             }, new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
         }
+    }
+
+    // ------------------------------------------------------------------ R02: globalization and Unicode canonicalization
+
+    /// <summary>Inserts a member before the first (top-level, key-sorted) "code" member.</summary>
+    private static string InsertFirst(string doc, string member)
+    {
+        var at = doc.IndexOf("\"code\":", StringComparison.Ordinal);
+        return doc[..at] + member + doc[at..];
+    }
+
+    private static string MarkFirst(string doc, string marker) => InsertFirst(doc, $"\"canonicalization\":\"{marker}\",");
+
+    private static readonly (string A, string B)[] EquivalentPairs =   // canonically equivalent forms (either side may be the NFC form)
+    [
+        ("e\u0301", "\u00e9"),                                   // combining acute
+        ("A\u030A", "\u00C5"),                                   // ring above
+        ("A\u030A\u0323", "\u1EA0\u030A"),                       // canonical reordering needed (ccc 220 before 230)
+        ("A\u0323\u030A", "\u1EA0\u030A"),                       // same marks, already in canonical order
+        ("\u1100\u1161\u11A8", "\uAC01"),                        // Hangul jamo -> syllable
+        ("\u0928\u093C", "\u0929"),                              // Devanagari nukta: composes normally
+        ("\u0915\u093C", "\u0958"),                              // U+0958 is a composition exclusion: both forms -> 0915 093C
+        ("\uD834\uDD5E", "\uD834\uDD57\uD834\uDD65"),            // astral composition exclusion decomposes
+        ("Z\u0307", "\u017B"),
+    ];
+
+    [Fact]
+    [Trait("Scenario", "P02-R02-T01")]
+    public void RuntimeGlobalizationIsIcuAndNormalizationReallyComposes()
+    {
+        Assert.False(AppContext.TryGetSwitch("System.Globalization.Invariant", out var invariant) && invariant);
+        Assert.True(Canonical.NormalizationAvailable);
+        Assert.Equal("\u00e9", "e\u0301".Normalize(System.Text.NormalizationForm.FormC));
+        Assert.False("e\u0301".IsNormalized(System.Text.NormalizationForm.FormC));   // invariant mode wrongly reported true
+        Assert.Equal("\u0130", "i".ToUpper(new CultureInfo("tr-TR")));                 // real culture data is loaded (ICU)
+
+        // The built application's runtime configuration carries the same setting.
+        var api = Path.Combine(AppContext.BaseDirectory, "Shiva.DevOps.Api.runtimeconfig.json");
+        Assert.True(File.Exists(api), api);
+        {
+            using var rc = JsonDocument.Parse(File.ReadAllText(api));
+            Assert.False(rc.RootElement.GetProperty("runtimeOptions").GetProperty("configProperties").GetProperty("System.Globalization.Invariant").GetBoolean());
+        }
+    }
+
+    [Fact]
+    [Trait("Scenario", "P02-R02-T02")]
+    public void NormalizationProbeDetectsANoOpAndCanonicalizationFailsClosed()
+    {
+        Assert.False(Canonical.ProbeNormalization(x => x));                                   // what InvariantGlobalization did
+        Assert.False(Canonical.ProbeNormalization(_ => throw new PlatformNotSupportedException()));
+        Assert.False(Canonical.ProbeNormalization(x => x.Normalize(System.Text.NormalizationForm.FormD)));
+        Assert.True(Canonical.ProbeNormalization(x => x.Normalize(System.Text.NormalizationForm.FormC)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Canonical.Serialize("x", (CanonicalRules)7));
+        Assert.Null(Canonical.RulesFor("SDM-CANON-3"));
+        Assert.Null(Canonical.RulesFor(""));
+        Assert.Equal(CanonicalRules.Canon1AsExecuted, Canonical.RulesFor(null));
+        Assert.Equal(CanonicalRules.Canon2Nfc, Canonical.RulesFor("SDM-CANON-2"));
+    }
+
+    [Fact]
+    [Trait("Scenario", "P02-R02-T12")]
+    public void WithoutWorkingNormalizationNewCanonicalizationIsRefusedButLegacyVerificationStillWorks()
+    {
+        // Runs in every lane; the G-INV lane executes this test host with InvariantGlobalization forced on.
+        var legacy = "{\"a\":\"e\u0301\"}";
+        Assert.True(Canonical.IsCanonical(legacy, CanonicalRules.Canon1AsExecuted));
+        Assert.Equal("fc8210957f682bf4fd8e6666a32f047be981073cf22df176ab14d944b3509429", Canonical.Digest("proposal", legacy));   // Python hashlib
+        Console.WriteLine($"P02-R02-T12 branch: {(Canonical.NormalizationAvailable ? "icu-available" : "FAIL-CLOSED-INVARIANT")}");
+        if (Canonical.NormalizationAvailable)
+        {
+            Assert.Equal("{\"a\":\"\u00e9\"}", Canonical.SerializeText(Canonical.Obj(("a", "e\u0301"))));
+            return;
+        }
+
+        Assert.Throws<CanonicalizationUnavailableException>(() => Canonical.SerializeText(Canonical.Obj(("a", "x"))));
+        Assert.Throws<CanonicalizationUnavailableException>(() => Canonical.IsCanonical(legacy, CanonicalRules.Canon2Nfc));
+        Assert.Throws<CanonicalizationUnavailableException>(() => GovText.Required("t", "plain", 10));
+        Assert.Throws<CanonicalizationUnavailableException>(() => ProposalDocuments.CanonicalIntact(MarkFirst(GovernancePersistenceTests.GoldenLegacyDocument, "SDM-CANON-2")));
+        Assert.True(ProposalDocuments.CanonicalIntact(GovernancePersistenceTests.GoldenLegacyDocument));     // legacy still verifiable
+    }
+
+    [Fact]
+    [Trait("Scenario", "P02-R02-T03")]
+    public void EquivalentUnicodeRepresentationsProduceIdenticalNewDigests()
+    {
+        foreach (var (a, b) in EquivalentPairs)
+        {
+            Assert.Equal(Canonical.SerializeText(Canonical.Obj(("s", a))), Canonical.SerializeText(Canonical.Obj(("s", b))));
+            Assert.Equal(Canonical.Digest("proposal", Canonical.SerializeText(Canonical.Obj(("s", a)))), Canonical.Digest("proposal", Canonical.SerializeText(Canonical.Obj(("s", b)))));
+            Assert.Equal(GovText.Required("t", a, 100), GovText.Required("t", b, 100));
+            Assert.True(GovText.Required("t", a, 100).IsNormalized(System.Text.NormalizationForm.FormC));
+            using var ja = JsonDocument.Parse(JsonSerializer.Serialize(new { s = a, n = new[] { a } }));
+            using var jb = JsonDocument.Parse(JsonSerializer.Serialize(new { s = b, n = new[] { b } }));
+            Assert.Equal(Canonical.SerializeText(ja.RootElement), Canonical.SerializeText(jb.RootElement));
+            // Historical rules keep the supplied code points (that is what was actually hashed before R02).
+            if (!string.Equals(a, b, StringComparison.Ordinal))
+            {
+                Assert.NotEqual(Canonical.SerializeText(Canonical.Obj(("s", a)), CanonicalRules.Canon1AsExecuted), Canonical.SerializeText(Canonical.Obj(("s", b)), CanonicalRules.Canon1AsExecuted));
+            }
+        }
+
+        // NFC, not NFKC: compatibility characters are preserved.
+        Assert.Equal("{\"s\":\"\uFB01 \u2460\"}", Canonical.SerializeText(Canonical.Obj(("s", "\uFB01 \u2460"))));
+    }
+
+    [Fact]
+    [Trait("Scenario", "P02-R02-T04")]
+    public void CanonicalizationIsDeterministicAndCultureIndependent()
+    {
+        var obj = Canonical.Obj(("i", 1), ("I", 2), ("\u0131", 3), ("\u00e4", 4), ("a", 5), ("z", 6), ("Z", 7), ("\u00df", 8), ("ss", 9), ("s", "e\u0301 \u0130 i"));
+        var reference = Canonical.SerializeText(obj);
+        var original = CultureInfo.CurrentCulture;
+        try
+        {
+            foreach (var name in new[] { "tr-TR", "de-DE", "sv-SE", "lt-LT", "ja-JP", "ar-SA", "th-TH", "" })
+            {
+                CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = new CultureInfo(name);
+                Assert.Equal(reference, Canonical.SerializeText(obj));
+                Assert.Equal(reference, Canonical.SerializeText(obj));
+                Assert.Equal("2026-11-26T12:00:00.0000000Z", GovText.Stamp(new DateTimeOffset(2026, 11, 26, 12, 0, 0, TimeSpan.Zero)));
+                using var parsed = JsonDocument.Parse(reference);
+                Assert.Equal(reference, Canonical.SerializeText(parsed.RootElement));                  // idempotent
+                Assert.True(Canonical.IsCanonical(reference, CanonicalRules.Canon2Nfc));
+                Assert.Equal("{\"n\":-9007199254740991}", Canonical.SerializeText(Canonical.Obj(("n", -9007199254740991L))));
+            }
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = original;
+        }
+
+        // Keys are ordered ordinally (UTF-16 code units), never linguistically.
+        Assert.Equal("{\"I\":2,\"Z\":7,\"a\":5,\"i\":1,\"s\":\"\u00e9 \u0130 i\",\"ss\":9,\"z\":6,\"\u00df\":8,\"\u00e4\":4,\"\u0131\":3}", reference);
+    }
+
+    [Fact]
+    [Trait("Scenario", "P02-R02-T05")]
+    public void HistoricalDigestsAreUnchangedAndVerifiableUnderTheirOriginalRules()
+    {
+        // Golden pre-R01 document from commit 6cb46f9: digest independently computed with Python hashlib over the fixture.
+        Assert.Equal("55355f9c2b6101eed1fc58fef0f88c0a46e3d2be416e1041fa4ef71544478513", Canonical.Digest("proposal", GovernancePersistenceTests.GoldenLegacyDocument));
+        Assert.True(ProposalDocuments.CanonicalIntact(GovernancePersistenceTests.GoldenLegacyDocument));
+        Assert.Null(ProposalDocuments.Parse(GovernancePersistenceTests.GoldenLegacyDocument).Canonicalization);
+
+        // A pre-R02 document containing decomposed text (what the invariant-mode writer actually stored): its stored
+        // bytes and digest are kept, it verifies as SDM-CANON-1, and it is NOT canonical under SDM-CANON-2.
+        var legacy = "{\"a\":\"e\u0301\",\"b\":\"\u00e9\"}";
+        Assert.Equal("13d8247902a749acda63bc243a833f6e85562b3e8727bea1ce0f79ddd179e43c", Canonical.Digest("proposal", legacy));   // Python hashlib
+        Assert.True(Canonical.IsCanonical(legacy, CanonicalRules.Canon1AsExecuted));
+        Assert.False(Canonical.IsCanonical(legacy, CanonicalRules.Canon2Nfc));
+        Assert.Equal("f55f7567397c405437bf17d4a78bad9020778c09ee009e386cf0a50ffc0824bf", Canonical.Digest("proposal", Canonical.SerializeText(Canonical.Obj(("a", "e\u0301"), ("b", "\u00e9")))));   // new CANON-2 digest differs, never substituted
+
+        // Built-in policy, inventory and grant digests are pure ASCII: identical under both rules.
+        Assert.Equal(PolicyProfile.BuiltIn.CanonicalText(), Canonical.SerializeText(JsonDocument.Parse(PolicyProfile.BuiltIn.CanonicalText()).RootElement, CanonicalRules.Canon1AsExecuted));
+    }
+
+    [Fact]
+    [Trait("Scenario", "P02-R02-T06")]
+    public void LegacyOrTamperedCanonicalizationFailsClosed()
+    {
+        var golden = GovernancePersistenceTests.GoldenLegacyDocument;
+        string Mark(string marker) => MarkFirst(golden, marker);
+        Assert.True(ProposalDocuments.CanonicalIntact(Mark("SDM-CANON-2")));             // ASCII content: canonical under CANON-2 too
+        Assert.False(ProposalDocuments.CanonicalIntact(Mark("SDM-CANON-9")));            // unknown rules
+        Assert.False(ProposalDocuments.CanonicalIntact(Mark("sdm-canon-2")));            // exact, case-sensitive marker
+        Assert.False(ProposalDocuments.CanonicalIntact(golden + " "));                    // not canonical bytes
+        Assert.False(ProposalDocuments.CanonicalIntact(golden.Replace("{\"code\":", "{ \"code\":", StringComparison.Ordinal)));
+        Assert.False(ProposalDocuments.CanonicalIntact("{"));
+        Assert.False(ProposalDocuments.CanonicalIntact(InsertFirst(golden, "\"unexpected\":1,")));
+
+        // Claiming SDM-CANON-2 for a document whose text is not NFC is rejected (no silent upgrade of a legacy record).
+        var decomposed = golden.Replace("\"projectCode\":\"", "\"projectCode\":\"E\u0301", StringComparison.Ordinal);
+        Assert.True(ProposalDocuments.CanonicalIntact(decomposed));                       // still a valid SDM-CANON-1 record
+        Assert.False(ProposalDocuments.CanonicalIntact(MarkFirst(decomposed, "SDM-CANON-2")));
+
+        // Incomplete-reason reporting refuses any document not produced under SDM-CANON-2.
+        Assert.Contains(ProposalDocuments.Parse(golden).IncompleteReasons(), r => r.StartsWith("LEGACY_", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    [Trait("Scenario", "P02-R02-T08")]
+    public void IngressRejectsUnassignedCodePointsAndKeepsAstralText()
+    {
+        Assert.Throws<DomainValidationException>(() => GovText.Required("t", "a\u0378b", 10));          // unassigned BMP
+        Assert.Throws<DomainValidationException>(() => GovText.Required("t", "a\uDB40\uDE00", 10));    // unassigned plane 14
+        Assert.Equal("\uD83D\uDE00 \u6F22", GovText.Required("t", "\uD83D\uDE00 \u6F22", 10));
+        Assert.Throws<DomainValidationException>(() => GovText.Required("t", "a\uD800", 10));           // lone surrogate still rejected
     }
 }

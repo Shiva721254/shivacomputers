@@ -7,9 +7,26 @@ using System.Text.Json;
 
 namespace Shiva.DevOps.Domain;
 
+/// <summary>Which string rules a canonical document was produced under (R02). Digest prefixes are unchanged.</summary>
+public enum CanonicalRules
+{
+    /// <summary>
+    /// SDM-CANON-1 exactly as it executed before R02: InvariantGlobalization made Normalize(FormC) a no-op, so strings
+    /// were written verbatim. Every historical digest was produced this way; legacy records are verified only under it.
+    /// </summary>
+    Canon1AsExecuted = 1,
+
+    /// <summary>SDM-CANON-2: identical to SDM-CANON-1 except that strings are really NFC-normalized (ICU globalization).</summary>
+    Canon2Nfc = 2,
+}
+
+/// <summary>Raised when NFC normalization is not actually available at runtime; canonicalization fails closed.</summary>
+public sealed class CanonicalizationUnavailableException(string message) : InvalidOperationException(message);
+
 /// <summary>
-/// SDM-CANON-1: deterministic JSON bytes for governance documents. Objects have ordinally sorted property names;
-/// UTF-8 without BOM; no insignificant whitespace; strings NFC-normalized and escaped with
+/// SDM-CANON-1/-2: deterministic JSON bytes for governance documents. Objects have ordinally sorted property names;
+/// UTF-8 without BOM; no insignificant whitespace; string values verbatim (SDM-CANON-1 as executed) or NFC (SDM-CANON-2)
+/// and escaped with
 /// <see cref="JavaScriptEncoder.UnsafeRelaxedJsonEscaping"/> (the one fixed encoder); GUIDs lowercase "D" form;
 /// timestamps UTC "yyyy-MM-ddTHH:mm:ss.fffffffZ"; integers invariant decimal; booleans lowercase; explicit nulls.
 /// Set-like arrays are sorted by the caller with ordinal keys; ordered arrays keep their order. Digest =
@@ -18,6 +35,57 @@ namespace Shiva.DevOps.Domain;
 public static class Canonical
 {
     public const string TimestampFormat = "yyyy-MM-ddTHH:mm:ss.fffffffZ";
+
+    /// <summary>Document marker for SDM-CANON-2; absent marker = SDM-CANON-1 as executed.</summary>
+    public const string Canon2Name = "SDM-CANON-2";
+
+    /// <summary>True only when Unicode NFC normalization really composes (ICU loaded, invariant globalization off).</summary>
+    public static bool NormalizationAvailable { get; } = ProbeNormalization(s => s.Normalize(NormalizationForm.FormC));
+
+    /// <summary>Known-answer probe: decomposed and composed forms (BMP and astral) must compose exactly.</summary>
+    public static bool ProbeNormalization(Func<string, string> nfc)
+    {
+        try
+        {
+            return nfc("e\u0301") == "\u00e9" && nfc("A\u030A\u0323") == "\u1EA0\u030A" && nfc("\u1100\u1161") == "\uAC00"
+                && nfc("\uD834\uDD5E") == "\uD834\uDD57\uD834\uDD65" && nfc("\uFB01") == "\uFB01";
+        }
+        catch (Exception e) when (e is PlatformNotSupportedException or ArgumentException or InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Fails closed: no SDM-CANON-2 document or NFC ingress text is ever produced without working normalization.</summary>
+    public static void RequireNormalization()
+    {
+        if (!NormalizationAvailable)
+        {
+            throw new CanonicalizationUnavailableException("Unicode NFC normalization is unavailable (invariant globalization or missing ICU); canonicalization refused.");
+        }
+    }
+
+    /// <summary>The rules a document declares: null = SDM-CANON-1 as executed; unknown names are refused (fail closed).</summary>
+    public static CanonicalRules? RulesFor(string? declared) => declared switch
+    {
+        null => CanonicalRules.Canon1AsExecuted,
+        Canon2Name => CanonicalRules.Canon2Nfc,
+        _ => null,
+    };
+
+    /// <summary>True when the text is exactly the canonical serialization of itself under the given rules.</summary>
+    public static bool IsCanonical(string text, CanonicalRules rules)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(text, new JsonDocumentOptions { MaxDepth = 64, AllowTrailingCommas = false, CommentHandling = JsonCommentHandling.Disallow });
+            return string.Equals(SerializeText(doc.RootElement, rules), text, StringComparison.Ordinal);
+        }
+        catch (Exception e) when (e is JsonException or DomainValidationException)
+        {
+            return false;
+        }
+    }
 
     private static readonly JsonWriterOptions WriterOptions = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping, Indented = false, SkipValidation = false };
 
@@ -41,18 +109,32 @@ public static class Canonical
         return result;
     }
 
-    public static byte[] Serialize(object? value)
+    /// <summary>New documents: SDM-CANON-2 (NFC). Throws <see cref="CanonicalizationUnavailableException"/> without NFC.</summary>
+    public static byte[] Serialize(object? value) => Serialize(value, CanonicalRules.Canon2Nfc);
+
+    public static byte[] Serialize(object? value, CanonicalRules rules)
     {
+        if (rules == CanonicalRules.Canon2Nfc)
+        {
+            RequireNormalization();
+        }
+        else if (rules != CanonicalRules.Canon1AsExecuted)
+        {
+            throw new ArgumentOutOfRangeException(nameof(rules));
+        }
+
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream, WriterOptions))
         {
-            Write(writer, value, 0);
+            Write(writer, value, 0, rules);
         }
 
         return stream.ToArray();
     }
 
     public static string SerializeText(object? value) => Encoding.UTF8.GetString(Serialize(value));
+
+    public static string SerializeText(object? value, CanonicalRules rules) => Encoding.UTF8.GetString(Serialize(value, rules));
 
     public static string Digest(string kind, string canonicalText) => Digest(kind, Encoding.UTF8.GetBytes(canonicalText));
 
@@ -67,8 +149,8 @@ public static class Canonical
 
     public static string Stamp(DateTimeOffset value) => GovText.Stamp(value);
 
-    /// <summary>Canonicalizes parsed JSON: sorted properties, integers only (no floats), NFC strings.</summary>
-    private static void WriteElement(Utf8JsonWriter w, JsonElement el, int depth)
+    /// <summary>Canonicalizes parsed JSON: sorted properties, integers only (no floats); strings NFC under SDM-CANON-2, verbatim under SDM-CANON-1 as executed.</summary>
+    private static void WriteElement(Utf8JsonWriter w, JsonElement el, int depth, CanonicalRules rules)
     {
         switch (el.ValueKind)
         {
@@ -82,13 +164,13 @@ public static class Canonical
                     }
                 }
 
-                Write(w, props, depth + 1);
+                Write(w, props, depth + 1, rules);
                 break;
             case JsonValueKind.Array:
-                Write(w, el.EnumerateArray().Select(x => (object?)x).ToList(), depth + 1);
+                Write(w, el.EnumerateArray().Select(x => (object?)x).ToList(), depth + 1, rules);
                 break;
             case JsonValueKind.String:
-                Write(w, el.GetString(), depth);
+                Write(w, el.GetString(), depth, rules);
                 break;
             case JsonValueKind.Number:
                 w.WriteNumberValue(el.TryGetInt64(out var n) ? n : throw new DomainValidationException("document", "Only integer numbers are canonical."));
@@ -102,7 +184,7 @@ public static class Canonical
         }
     }
 
-    private static void Write(Utf8JsonWriter w, object? value, int depth)
+    private static void Write(Utf8JsonWriter w, object? value, int depth, CanonicalRules rules)
     {
         if (depth > 32)
         {
@@ -118,7 +200,7 @@ public static class Canonical
                 w.WriteRawValue(raw.Text, skipInputValidation: false);
                 break;
             case string s:
-                w.WriteStringValue(s.Normalize(NormalizationForm.FormC));
+                w.WriteStringValue(rules == CanonicalRules.Canon2Nfc ? s.Normalize(NormalizationForm.FormC) : s);
                 break;
             case bool b:
                 w.WriteBooleanValue(b);
@@ -139,14 +221,14 @@ public static class Canonical
                 w.WriteStringValue(e.ToString());
                 break;
             case JsonElement el:
-                WriteElement(w, el, depth);
+                WriteElement(w, el, depth, rules);
                 break;
             case SortedDictionary<string, object?> obj:
                 w.WriteStartObject();
                 foreach (var (k, v) in obj)
                 {
                     w.WritePropertyName(k);
-                    Write(w, v, depth + 1);
+                    Write(w, v, depth + 1, rules);
                 }
 
                 w.WriteEndObject();
@@ -155,7 +237,7 @@ public static class Canonical
                 w.WriteStartArray();
                 foreach (var item in list)
                 {
-                    Write(w, item, depth + 1);
+                    Write(w, item, depth + 1, rules);
                 }
 
                 w.WriteEndArray();

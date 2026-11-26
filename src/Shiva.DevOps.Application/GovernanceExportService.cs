@@ -12,7 +12,7 @@ public sealed class GovernanceExportService(IGovernanceStore store, StaleThresho
     public const string PlanningBanner = "PLANNING EXPORT — NOT AN EXECUTION AUTHORIZATION";
     public const string StaleBanner = "STALE/HISTORICAL — DO NOT EXECUTE";
     public const int ExportSchema = 2;
-    public const string DigestAlgorithm = "SDM-CANON-1 SHA-256 over the complete returned JSON object without exportDigest (integrity only; not a signature or authorization)";
+    public const string DigestAlgorithm = "SDM-CANON-2 (NFC) SHA-256 over the complete returned JSON object without exportDigest (integrity only; not a signature or authorization)";
     public const string DecisionsScope = "All current (non-superseded) architecture decisions of this project; project-wide, not grant-specific";
     public const string CurrentLabel = "CURRENT CONTEXT — live state at export time, not part of the approval";
 
@@ -287,6 +287,12 @@ public sealed class GovernanceExportService(IGovernanceStore store, StaleThresho
                 var refs = (r.EvidenceReferences ?? throw new DomainValidationException("evidenceReferences", "Required (may be empty)."))
                     .Select(x => new EvidenceReference(x?.Label!, x?.Reference!, x?.Digest)).ToList();
                 var h = HandoffCheckpoint.Create(projectId, r.TaskId, r.GrantId, r.Summary, r.NextAction, refs, c.UserId, s.Now);
+                if (!string.Equals(RecomputeHandoffDigest(h), h.SnapshotDigest, StringComparison.Ordinal))
+                {
+                    // R02: never persist a checkpoint whose seal could not be re-verified from its stored fields.
+                    throw new InvalidOperationException("Checkpoint canonicalization mismatch; refusing to persist.");
+                }
+
                 s.Add(h);
                 s.Add(GovKernel.Audit(c, evt, AuditOutcome.Succeeded, projectId, $"handoff {h.SnapshotDigest[..12]} refs {refs.Count}", s.Now, op));
                 return GovResult<HandoffDto>.Created(ToDto(h), $"/api/v1/projects/{projectId}/handoffs/{h.Id}");
@@ -358,10 +364,14 @@ public sealed class GovernanceExportService(IGovernanceStore store, StaleThresho
             return GovResult<HandoffExportDto>.Ok(sealedExport);
         }, ct);
 
-    /// <summary>Recomputes the checkpoint snapshot digest exactly as HandoffCheckpoint.Create produced it.</summary>
+    /// <summary>
+    /// Recomputes the checkpoint snapshot digest from stored fields under SDM-CANON-1 as executed (verbatim strings),
+    /// which is how every pre-R02 checkpoint was sealed. Since R02 all checkpoint text is NFC at ingress, so for new
+    /// checkpoints this is byte-identical to the SDM-CANON-2 bytes they were sealed with; a mismatch fails closed.
+    /// </summary>
     public static string RecomputeHandoffDigest(HandoffCheckpoint h) => Canonical.Digest("handoff", Canonical.SerializeText(Canonical.Obj(
         ("authorId", h.AuthorId), ("createdAt", h.CreatedAt), ("evidenceReferences", Canonical.Raw(h.EvidenceReferences)), ("evidenceVerified", false),
-        ("grantId", h.GrantId), ("id", h.Id), ("nextAction", h.NextAction), ("projectId", h.ProjectId), ("summary", h.Summary), ("taskId", h.TaskId))));
+        ("grantId", h.GrantId), ("id", h.Id), ("nextAction", h.NextAction), ("projectId", h.ProjectId), ("summary", h.Summary), ("taskId", h.TaskId)), CanonicalRules.Canon1AsExecuted));
 
     /// <summary>
     /// Serializes with the response contract, computes the full-payload digest (every member except exportDigest),

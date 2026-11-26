@@ -6,7 +6,11 @@ namespace Shiva.DevOps.Domain;
 /// <summary>Bounded plain-text validation shared by all governance records. Text is data, never markup or commands.</summary>
 public static class GovText
 {
-    /// <summary>NFC-normalizes, rejects invalid Unicode and control characters (newline/tab only in multi-line text).</summary>
+    /// <summary>
+    /// NFC-normalizes (really, since R02: fails closed if normalization is unavailable), rejects invalid Unicode,
+    /// unassigned code points (so NFC results stay stable across Unicode/ICU versions) and control characters
+    /// (newline/tab only in multi-line text).
+    /// </summary>
     public static string Required(string field, string? value, int maxChars, bool multiline = false)
     {
         var text = Normalize(field, value, multiline);
@@ -56,6 +60,20 @@ public static class GovText
             }
         }
 
+        for (var i = 0; i < raw.Length; i++)
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(raw, i) == UnicodeCategory.OtherNotAssigned)
+            {
+                throw new DomainValidationException(field, "Unassigned Unicode code points are not allowed.");
+            }
+
+            if (char.IsHighSurrogate(raw[i]))
+            {
+                i++;
+            }
+        }
+
+        Canonical.RequireNormalization();
         var normalized = raw.Normalize(NormalizationForm.FormC);
         return multiline ? normalized.Replace("\r\n", "\n", StringComparison.Ordinal).Trim() : normalized.Trim();
     }

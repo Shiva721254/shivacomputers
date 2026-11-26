@@ -313,7 +313,7 @@ public sealed class GovernancePersistenceTests
     private static string ToLegacy(string completeCanonical, Guid newProposalId, string newCode)
     {
         var node = System.Text.Json.Nodes.JsonNode.Parse(completeCanonical)!.AsObject();
-        foreach (var k in new[] { "snapshot", "effectivePolicies", "verificationRequirements" })
+        foreach (var k in new[] { "snapshot", "effectivePolicies", "verificationRequirements", "canonicalization" })
         {
             node.Remove(k);
         }
@@ -474,6 +474,176 @@ public sealed class GovernancePersistenceTests
         var original = await f.Ok(await f.Client.GetAsync($"{f.P}/proposals/{proposalId}"));
         Assert.Equal(complete, original.GetProperty("canonicalDocument").GetString());
         Assert.DoesNotContain("SNAPSHOT_INCOMPLETE", original.GetProperty("driftWarnings").EnumerateArray().Select(x => x.GetString()));
+    }
+
+    /// <summary>Re-derives a stored document variant: new id/code, optional marker, decomposed requirement body; canonical under the given rules.</summary>
+    private static string Variant(string complete, Guid id, string code, string? marker, bool decompose, CanonicalRules rules)
+    {
+        var node = System.Text.Json.Nodes.JsonNode.Parse(complete)!.AsObject();
+        node["proposalId"] = id.ToString("D");
+        node["code"] = code;
+        node.Remove("canonicalization");
+        if (marker is not null)
+        {
+            node["canonicalization"] = marker;
+        }
+
+        if (decompose)
+        {
+            foreach (var t in node["tasks"]!.AsArray())
+            {
+                foreach (var r in t!["requirementRevisions"]!.AsArray())
+                {
+                    r!["body"] = "Caf" + "e\u0301 body";    // what a pre-R02 (invariant-mode) writer stored for decomposed input
+                }
+            }
+        }
+
+        using var parsed = System.Text.Json.JsonDocument.Parse(node.ToJsonString());
+        return Canonical.SerializeText(parsed.RootElement, rules);
+    }
+
+    /// <summary>Schema-owner fixture: persists an approved proposal with exactly the given bytes, its decision, grant and projections.</summary>
+    private static async Task<Guid> InsertApprovedAsync(GovFlow f, DbContextOptions<SdmDbContext> options, Guid id, string code, string text, Guid taskId, long taskVersion)
+    {
+        var now = GovText.Micro(f.Api.Clock.GetUtcNow());
+        await using var ctx = new SdmDbContext(options);
+        var proposal = ApprovalProposal.Create(id, f.ProjectId, code, text, f.Owner.Id, now, now.AddHours(24));
+        ctx.Add(proposal);
+        ctx.Add(ProposalTask.Create(f.ProjectId, id, taskId, taskVersion));
+        var decision = ProposalDecision.Create(f.ProjectId, id, proposal.ProposalDigest, ProposalDecisionKind.Approved, f.Owner.Id, now, "fixture", Guid.CreateVersion7());
+        var grant = ExecutionGrant.Create(f.ProjectId, proposal, decision, 1, 1);
+        ctx.Add(decision);
+        ctx.Add(grant);
+        var doc = ProposalDocuments.Parse(text);
+        foreach (var x in doc.Scope)
+        {
+            ctx.Add(GrantScopeEntry.Create(f.ProjectId, grant.Id, new ScopeRule(x.BindingKey, x.Path, Enum.Parse<ChangeKind>(x.ChangeKind), x.ExpectedBlob, x.ExpectedMode, x.AllowedMode)));
+        }
+
+        foreach (var o in doc.OperationPlans.Select(p => Enum.Parse<GovernanceOperation>(p.Operation)).Distinct())
+        {
+            ctx.Add(GrantOperationEntry.Create(f.ProjectId, grant.Id, o));
+        }
+
+        foreach (var g in doc.Gates)
+        {
+            ctx.Add(GrantGate.Create(f.ProjectId, grant.Id, new GateDefinition(g.Code, Enum.Parse<GovernanceOperation>(g.Operation), Enum.Parse<GateKind>(g.Kind), g.Description)));
+        }
+
+        await ctx.SaveChangesAsync();
+        return grant.Id;
+    }
+
+    [Fact]
+    [Trait("Scenario", "P02-R02-T07")]
+    [Trait("Scenario", "P02-R02-T05")]
+    public async Task LegacyCanonicalizationStaysVerifiableButCannotAuthorizeAndForgedRulesFailClosed()
+    {
+        await using var f = await GovFlow.StartAsync();
+        var (taskId, key, proposalId, _) = await f.ProposalAsync();
+        var complete = await f.Db.ScalarAsync<string>($"SELECT canonical_document FROM sdm.approval_proposals WHERE id = '{proposalId}'");
+        Assert.Equal(Canonical.Canon2Name, ProposalDocuments.Parse(complete).Canonicalization);          // new proposals declare SDM-CANON-2
+        Assert.True(ProposalDocuments.CanonicalIntact(complete));
+        var task = await f.Ok(await f.Client.GetAsync($"{f.P}/tasks/{taskId}"));
+        var version = long.Parse(task.GetProperty("version").GetString()!, System.Globalization.CultureInfo.InvariantCulture);
+        var options = new DbContextOptionsBuilder<SdmDbContext>().UseNpgsql(f.Db.MigratorConnection).Options;
+
+        // 1. Pre-R02 record (no marker, decomposed text, verbatim SDM-CANON-1 bytes): integrity holds under its original
+        //    rules, its bytes and digest are untouched, but it never authorizes or exports an assignment.
+        Guid legacyId = Guid.CreateVersion7(), forgedId = Guid.CreateVersion7(), unknownId = Guid.CreateVersion7();
+        var legacyText = Variant(complete, legacyId, "LEGACY-C1", null, decompose: true, CanonicalRules.Canon1AsExecuted);
+        Assert.Contains("e\u0301", legacyText, StringComparison.Ordinal);
+        Assert.True(ProposalDocuments.CanonicalIntact(legacyText));
+        var legacyGrant = await InsertApprovedAsync(f, options, legacyId, "LEGACY-C1", legacyText, taskId, version);
+        var body = new { taskId, operation = "LocalImplement", bindingKey = key, targetRef = "feature/gov-1" };
+        var e1 = await f.Evaluate(legacyGrant, body);
+        Assert.DoesNotContain("GRANT_DIGEST_MISMATCH", e1.GetProperty("reasonCodes").EnumerateArray().Select(x => x.GetString()));   // verifiable
+        Assert.False(e1.GetProperty("executionAllowed").GetBoolean());
+        var x1 = await f.Client.GetAsync($"{f.P}/grants/{legacyGrant}/assignment");
+        Assert.Equal(HttpStatusCode.Conflict, x1.StatusCode);
+        var p1 = System.Text.Json.JsonDocument.Parse(await x1.Content.ReadAsStringAsync()).RootElement;
+        Assert.Equal("snapshot_incomplete", p1.GetProperty("code").GetString());
+        Assert.Contains("LEGACY_CANONICALIZATION", p1.GetProperty("detail").GetString(), StringComparison.Ordinal);
+        Assert.Equal(legacyText, await f.Db.ScalarAsync<string>($"SELECT canonical_document FROM sdm.approval_proposals WHERE id = '{legacyId}'"));
+        Assert.Equal(Canonical.Digest("proposal", legacyText), await f.Db.ScalarAsync<string>($"SELECT proposal_digest FROM sdm.approval_proposals WHERE id = '{legacyId}'"));
+
+        // 2. Forged: the same decomposed record relabelled SDM-CANON-2, with every digest made consistent. The
+        //    claimed rules cannot be established (text is not NFC), so the grant is invalidated and export refused.
+        var forgedText = Variant(complete, forgedId, "FORGED-C2", Canonical.Canon2Name, decompose: true, CanonicalRules.Canon1AsExecuted);
+        var forgedGrant = await InsertApprovedAsync(f, options, forgedId, "FORGED-C2", forgedText, taskId, version);
+        var e2 = await f.Evaluate(forgedGrant, body);
+        Assert.Contains("GRANT_DIGEST_MISMATCH", e2.GetProperty("reasonCodes").EnumerateArray().Select(x => x.GetString()));
+        Assert.Equal("Denied", e2.GetProperty("decision").GetString());
+        Assert.Equal("Invalidated", (await f.Ok(await f.Client.GetAsync($"{f.P}/grants/{forgedGrant}"))).GetProperty("status").GetString());
+        Assert.Equal("integrity_mismatch", await GovFlow.Code(await f.Client.GetAsync($"{f.P}/grants/{forgedGrant}/assignment")));
+
+        // 3. Unknown rules name: fail closed the same way.
+        var unknownText = Variant(complete, unknownId, "UNKNOWN-C9", "SDM-CANON-9", decompose: false, CanonicalRules.Canon2Nfc);
+        var unknownGrant = await InsertApprovedAsync(f, options, unknownId, "UNKNOWN-C9", unknownText, taskId, version);
+        Assert.Contains("GRANT_DIGEST_MISMATCH", (await f.Evaluate(unknownGrant, body)).GetProperty("reasonCodes").EnumerateArray().Select(x => x.GetString()));
+        Assert.Equal("integrity_mismatch", await GovFlow.Code(await f.Client.GetAsync($"{f.P}/grants/{unknownGrant}/assignment")));
+
+        // No success audits for refused exports; the genuine CANON-2 proposal remains approvable and exportable.
+        Assert.Equal(0L, await f.Count("audit_events", "event_type = 'governance.assignment.export' AND outcome = 'Succeeded'"));
+        var digest = (await f.Ok(await f.Client.GetAsync($"{f.P}/proposals/{proposalId}"))).GetProperty("proposalDigest").GetString();
+        var g = await f.Post($"{f.P}/proposals/{proposalId}/approve", new { proposalDigest = digest, acknowledged = true });
+        Assert.Equal(HttpStatusCode.OK, (await f.Client.GetAsync($"{f.P}/grants/{g.GetProperty("id").GetGuid()}/assignment")).StatusCode);
+    }
+
+    [Fact]
+    [Trait("Scenario", "P02-R02-T09")]
+    [Trait("Scenario", "P02-R02-T10")]
+    public async Task PreR02CheckpointWithDecomposedTextStillVerifiesAndTamperingIsDetected()
+    {
+        await using var f = await GovFlow.StartAsync();
+        var (taskId, _, grantId) = await f.GrantAsync();
+        var created = GovText.Micro(f.Api.Clock.GetUtcNow());
+        string Seal(Guid id, string summary) => Canonical.Digest("handoff", Canonical.SerializeText(Canonical.Obj(
+            ("authorId", f.Owner.Id), ("createdAt", created), ("evidenceReferences", Canonical.Raw("[]")), ("evidenceVerified", false),
+            ("grantId", grantId), ("id", id), ("nextAction", "n"), ("projectId", f.ProjectId), ("summary", summary), ("taskId", taskId)), CanonicalRules.Canon1AsExecuted));
+        async Task InsertAsync(Guid id, string summary, string digest) => await f.Db.ExecAsync($"""
+            INSERT INTO sdm.handoff_checkpoints (id, project_id, task_id, grant_id, summary, next_action, evidence_references, snapshot_digest, author_id, created_at)
+            VALUES ('{id}', '{f.ProjectId}', '{taskId}', '{grantId}', '{summary}', 'n', '[]', '{digest}', '{f.Owner.Id}', '{created:O}')
+            """, f.Db.MigratorConnection);
+
+        // Pre-R02 row: decomposed text sealed with SDM-CANON-1 as executed (verbatim), as the invariant-mode writer did.
+        Guid legacyId = Guid.CreateVersion7(), upgradedId = Guid.CreateVersion7();
+        var legacyDigest = Seal(legacyId, "Cafe\u0301");
+        await InsertAsync(legacyId, "Cafe\u0301", legacyDigest);
+        var x = await f.Client.GetAsync($"{f.P}/handoffs/{legacyId}/export");
+        var raw = await x.Content.ReadAsStringAsync();
+        Assert.True(x.StatusCode == HttpStatusCode.OK, raw);                                                       // verifiable under original rules
+        var json = System.Text.Json.JsonDocument.Parse(raw).RootElement;
+        Assert.Equal("Cafe\u0301", json.GetProperty("handoff").GetProperty("summary").GetString());                // historical text preserved
+        Assert.Contains(legacyDigest, raw, StringComparison.Ordinal);
+        Assert.NotEqual(legacyDigest, Seal(legacyId, "Caf\u00e9"));                                               // no silent digest replacement
+        // P02-R02-T10: the (fresh, unstored) export digest is SDM-CANON-2 over the payload, so it equals the digest of the
+        // NFC-equivalent payload, while the stored historical seal is reported unchanged.
+        Assert.StartsWith("SDM-CANON-2", json.GetProperty("digestAlgorithm").GetString(), StringComparison.Ordinal);
+        Assert.Equal(json.GetProperty("exportDigest").GetString(), GovernanceApiTests.IndependentDigest(raw, "handoff-export"));
+        // A verifier that skips NFC does not reproduce the digest: the server's digest genuinely depends on NFC.
+        var payload = System.Text.Json.Nodes.JsonNode.Parse(raw)!.AsObject();
+        payload.Remove("exportDigest");
+        using (var pd = System.Text.Json.JsonDocument.Parse(payload.ToJsonString()))
+        {
+            Assert.NotEqual(json.GetProperty("exportDigest").GetString(), Canonical.Digest("handoff-export", Canonical.SerializeText(pd.RootElement, CanonicalRules.Canon1AsExecuted)));
+            Assert.Equal(json.GetProperty("exportDigest").GetString(), Canonical.Digest("handoff-export", Canonical.SerializeText(pd.RootElement, CanonicalRules.Canon2Nfc)));
+        }
+
+        // A silently "upgraded" (composed) copy that keeps the original seal does not verify and is refused.
+        await InsertAsync(upgradedId, "Caf\u00e9", Seal(upgradedId, "Cafe\u0301"));
+        Assert.Equal("integrity_mismatch", await GovFlow.Code(await f.Client.GetAsync($"{f.P}/handoffs/{upgradedId}/export")));
+
+        // New checkpoints: decomposed input is stored NFC, and decomposed/composed input seal identical text.
+        var n1 = await f.Post($"{f.P}/handoffs", new { taskId, grantId, summary = "Cafe\u0301", nextAction = "Ne\u0301xt", evidenceReferences = new[] { new { label = "Re\u0301sume\u0301", reference = "https://example.test/run/2", digest = (string?)null } } }, expected: HttpStatusCode.Created);
+        Assert.Equal("N\u00e9xt", n1.GetProperty("nextAction").GetString());                          // R02-ARCH-3: every text field NFC at ingress
+        Assert.Contains("R\u00e9sum\u00e9", await f.Db.ScalarAsync<string>($"SELECT evidence_references FROM sdm.handoff_checkpoints WHERE id = '{n1.GetProperty("id").GetGuid()}'"), StringComparison.Ordinal);
+        var n2 = await f.Post($"{f.P}/handoffs", new { taskId, grantId, summary = "Caf\u00e9", nextAction = "n", evidenceReferences = Array.Empty<object>() }, expected: HttpStatusCode.Created);
+        Assert.Equal("Caf\u00e9", n1.GetProperty("summary").GetString());
+        Assert.Equal(n1.GetProperty("summary").GetString(), n2.GetProperty("summary").GetString());
+        Assert.Equal(HttpStatusCode.OK, (await f.Client.GetAsync($"{f.P}/handoffs/{n1.GetProperty("id").GetGuid()}/export")).StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await f.Send(HttpMethod.Post, $"{f.P}/handoffs", new { taskId, grantId, summary = "x\u0378", nextAction = "n", evidenceReferences = Array.Empty<object>() })).StatusCode);
     }
 
     [Fact]
