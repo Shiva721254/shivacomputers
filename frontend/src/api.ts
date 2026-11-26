@@ -79,7 +79,7 @@ export const api = {
   loginRecovery: (code: string) => request<{ status: string }>('POST', '/auth/login/recovery', { code }),
   logout: () => request<void>('POST', '/auth/logout'),
   revokeSessions: () => request<void>('POST', '/auth/sessions/revoke'),
-  mfaSetup: () => request<{ sharedKey: string; authenticatorUri: string }>('GET', '/auth/mfa/setup'),
+  mfaSetup: () => request<{ sharedKey: string; authenticatorUri: string }>('POST', '/auth/mfa/setup'),
   mfaEnable: (code: string) => request<{ recoveryCodes: string[] }>('POST', '/auth/mfa/enable', { code }),
   projects: (cursor?: string) => request<Page<Project>>('GET', `/projects${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`),
   createProject: (code: string, name: string) => request<Project>('POST', '/projects', { code, name }),

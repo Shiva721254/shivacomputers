@@ -1,7 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Shiva.DevOps.Application;
 using Shiva.DevOps.Domain;
 using Shiva.DevOps.Infrastructure;
@@ -370,6 +373,201 @@ public sealed class AuthorizationTests
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsync("/api/v1/auth/login", new { email = owner.Email, password = Password(owner) })).StatusCode);
     }
 
+    // ---- SDM-P01-R01 / F01: MFA enrolment hardening -------------------------------------------------------------
+
+    private static async Task<int> CountKeysAsync(ApiFactory api, Guid userId) => await api.ScopeAsync(async sp =>
+    {
+        var users = sp.GetRequiredService<UserManager<AppUser>>();
+        var user = await users.FindByIdAsync(userId.ToString());
+        return string.IsNullOrEmpty(await users.GetAuthenticatorKeyAsync(user!)) ? 0 : 1;
+    });
+
+    [Fact]
+    [Trait("Scenario", "R01-T01")]
+    public async Task MfaSetupCannotMutateStateThroughGet()
+    {
+        var (db, api) = await StartAsync();
+        await using var dbLease = db;
+        using var apiLease = api;
+        var owner = await api.ProvisionAsync(Roles.Owner, enrolMfa: false);
+        await owner.SignInAsync();
+        var get = await owner.Client.GetAsync("/api/v1/auth/mfa/setup");
+        Assert.True(get.StatusCode is HttpStatusCode.MethodNotAllowed or HttpStatusCode.NotFound, $"GET returned {(int)get.StatusCode}");
+        Assert.Equal(0, await CountKeysAsync(api, owner.Id));
+        Assert.Equal(HttpStatusCode.OK, (await owner.Client.GetAsync("/api/v1/me")).StatusCode);   // session untouched
+    }
+
+    [Fact]
+    [Trait("Scenario", "R01-T02")]
+    public async Task MfaSetupPostWithoutValidCsrfIsRejected()
+    {
+        var (db, api) = await StartAsync();
+        await using var dbLease = db;
+        using var apiLease = api;
+        var owner = await api.ProvisionAsync(Roles.Owner, enrolMfa: false);
+        await owner.SignInAsync();
+        var missing = await owner.Client.SendAsync(HttpMethod.Post, "/api/v1/auth/mfa/setup", null, null, includeCsrf: false);
+        var forged = await owner.Client.SendAsync(HttpMethod.Post, "/api/v1/auth/mfa/setup", null, new Dictionary<string, string> { ["X-XSRF-TOKEN"] = "forged" }, includeCsrf: false);
+        Assert.Equal(HttpStatusCode.Forbidden, missing.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, forged.StatusCode);
+        Assert.Equal(0, await CountKeysAsync(api, owner.Id));
+    }
+
+    [Fact]
+    [Trait("Scenario", "R01-T03")]
+    public async Task EnrolledUserCannotRepeatInitialEnrolmentOrRegenerateRecoveryCodes()
+    {
+        var (db, api) = await StartAsync();
+        await using var dbLease = db;
+        using var apiLease = api;
+        var owner = await api.ProvisionAsync(Roles.Owner, enrolMfa: true);
+        var keyBefore = owner.AuthenticatorKey;
+        var setup = await owner.Client.PostAsync("/api/v1/auth/mfa/setup");
+        Assert.Equal(HttpStatusCode.Conflict, setup.StatusCode);
+        var enable = await owner.Client.PostAsync("/api/v1/auth/mfa/enable", new { code = Totp.Code(keyBefore!, api.Clock.GetUtcNow()) });
+        Assert.Equal(HttpStatusCode.Conflict, enable.StatusCode);
+        Assert.DoesNotContain("recoveryCodes", await enable.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        var (key, remaining) = await api.ScopeAsync(async sp =>
+        {
+            var users = sp.GetRequiredService<UserManager<AppUser>>();
+            var user = await users.FindByIdAsync(owner.Id.ToString());
+            return (await users.GetAuthenticatorKeyAsync(user!), await users.CountRecoveryCodesAsync(user!));
+        });
+        Assert.Equal(keyBefore, key);
+        Assert.Equal(10, remaining);
+        // The originally issued recovery codes are still the valid ones.
+        var fresh = api.NewClient();
+        var password = await fresh.PostAsync("/api/v1/auth/login", new { email = owner.Email, password = owner.Password });
+        Assert.Equal(HttpStatusCode.OK, password.StatusCode);
+        fresh.ResetCsrf();
+        Assert.Equal(HttpStatusCode.OK, (await fresh.PostAsync("/api/v1/auth/login/recovery", new { code = owner.RecoveryCodes[0] })).StatusCode);
+    }
+
+    [Theory]
+    [Trait("Scenario", "R01-T04")]
+    [InlineData("1234567")]
+    [InlineData("12345678")]
+    [InlineData("12345")]
+    [InlineData("12a456")]
+    [InlineData("１２３４５６")]
+    [InlineData("")]
+    public async Task MalformedEnrolmentCodesAreRejectedWithoutTruncation(string suffixOrCode)
+    {
+        var (db, api) = await StartAsync();
+        await using var dbLease = db;
+        using var apiLease = api;
+        var owner = await api.ProvisionAsync(Roles.Owner, enrolMfa: false);
+        await owner.SignInAsync();
+        var setup = await owner.Client.PostAsync("/api/v1/auth/mfa/setup");
+        var key = (await setup.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("sharedKey").GetString()!;
+        var valid = Totp.Code(key, api.Clock.GetUtcNow());
+        // A valid code followed by extra digits must not be accepted by truncating to six digits.
+        var candidate = suffixOrCode.Length > 6 && suffixOrCode.All(char.IsAsciiDigit) ? valid + suffixOrCode[6..] : suffixOrCode;
+        var response = await owner.Client.PostAsync("/api/v1/auth/mfa/enable", new { code = candidate });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        Assert.False((await owner.Client.JsonAsync("/api/v1/me")).GetProperty("mfaEnabled").GetBoolean());
+        Assert.Null(Shiva.DevOps.Api.IdentityEndpoints.StrictCode(valid + "9"));
+        Assert.Equal(valid, Shiva.DevOps.Api.IdentityEndpoints.StrictCode(valid[..3] + " " + valid[3..]));
+    }
+
+    [Fact]
+    [Trait("Scenario", "R01-T05")]
+    public async Task MfaEnrolmentIsRateLimited()
+    {
+        var db = await TestDatabase.CreateAsync();
+        await using var dbLease = db;
+        using var api = new ApiFactory(db, new TestClock(), new Dictionary<string, string> { ["Security:MfaAttemptsPerMinute"] = "3" });
+        var owner = await api.ProvisionAsync(Roles.Owner, enrolMfa: false);
+        await owner.SignInAsync();
+        Assert.Equal(HttpStatusCode.OK, (await owner.Client.PostAsync("/api/v1/auth/mfa/setup")).StatusCode);
+        var statuses = new List<HttpStatusCode>();
+        for (var i = 0; i < 4; i++)
+        {
+            statuses.Add((await owner.Client.PostAsync("/api/v1/auth/mfa/enable", new { code = "000000" })).StatusCode);
+        }
+
+        Assert.Equal([HttpStatusCode.UnprocessableEntity, HttpStatusCode.UnprocessableEntity, HttpStatusCode.TooManyRequests, HttpStatusCode.TooManyRequests], statuses);
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await owner.Client.PostAsync("/api/v1/auth/mfa/setup")).StatusCode);
+        // Another user is not affected by this user's limit.
+        var other = await api.ProvisionAsync(Roles.Owner, enrolMfa: false);
+        await other.SignInAsync();
+        Assert.Equal(HttpStatusCode.OK, (await other.Client.PostAsync("/api/v1/auth/mfa/setup")).StatusCode);
+    }
+
+    [Fact]
+    [Trait("Scenario", "R01-T06")]
+    public async Task FailedIdentityPersistenceDoesNotIssueMfaAuthority()
+    {
+        var db = await TestDatabase.CreateAsync();
+        await using var dbLease = db;
+        using var api = new ApiFactory(db, new TestClock(), services: s =>
+        {
+            s.RemoveAll<IUserStore<AppUser>>();
+            s.AddScoped<IUserStore<AppUser>, FailingTwoFactorStore>();
+        });
+        var owner = await api.ProvisionAsync(Roles.Owner, enrolMfa: false);
+        await owner.SignInAsync();
+        var setup = await owner.Client.PostAsync("/api/v1/auth/mfa/setup");
+        Assert.Equal(HttpStatusCode.OK, setup.StatusCode);
+        var key = (await setup.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("sharedKey").GetString()!;
+        var enable = await owner.Client.PostAsync("/api/v1/auth/mfa/enable", new { code = Totp.Code(key, api.Clock.GetUtcNow()) });
+        Assert.Equal(HttpStatusCode.Conflict, enable.StatusCode);
+        Assert.DoesNotContain("recoveryCodes", await enable.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        var me = await owner.Client.JsonAsync("/api/v1/me");
+        Assert.False(me.GetProperty("mfaSatisfied").GetBoolean());
+        Assert.False(me.GetProperty("mfaEnabled").GetBoolean());
+        Assert.Equal(HttpStatusCode.Forbidden, (await owner.Client.PostAsync("/api/v1/projects", new { code = "NOPE", name = "Must fail" })).StatusCode);
+    }
+
+    [Fact]
+    [Trait("Scenario", "R01-T07")]
+    public async Task ConcurrentEnrolmentProducesOneConsistentState()
+    {
+        var (db, api) = await StartAsync();
+        await using var dbLease = db;
+        using var apiLease = api;
+        var owner = await api.ProvisionAsync(Roles.Owner, enrolMfa: false);
+        await owner.SignInAsync();
+        var setups = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => owner.Client.PostAsync("/api/v1/auth/mfa/setup")));
+        var keys = new HashSet<string>();
+        foreach (var r in setups.Where(r => r.IsSuccessStatusCode))
+        {
+            keys.Add((await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("sharedKey").GetString()!);
+        }
+
+        Assert.All(setups, r => Assert.True(r.StatusCode is HttpStatusCode.OK or HttpStatusCode.Conflict));
+        var storedKey = await api.ScopeAsync(async sp =>
+        {
+            var users = sp.GetRequiredService<UserManager<AppUser>>();
+            return (await users.GetAuthenticatorKeyAsync((await users.FindByIdAsync(owner.Id.ToString()))!))!;
+        });
+        Assert.All(keys, k => Assert.Equal(storedKey, k));   // every successful setup returned the single persisted key
+
+        // Parallel responses race to overwrite one browser cookie; a stale-stamp cookie simply signs out (fail closed).
+        // Start a fresh session, then race the enrolment confirmations themselves.
+        owner.Client = api.NewClient();
+        await owner.SignInAsync();
+        var code = Totp.Code(storedKey, api.Clock.GetUtcNow());
+        var enables = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => owner.Client.PostAsync("/api/v1/auth/mfa/enable", new { code })));
+        var succeeded = enables.Where(r => r.StatusCode == HttpStatusCode.OK).ToList();
+        Assert.True(succeeded.Count == 1, "statuses: " + string.Join(",", enables.Select(r => (int)r.StatusCode)));
+        Assert.All(enables.Where(r => r.StatusCode != HttpStatusCode.OK), r => Assert.Equal(HttpStatusCode.Conflict, r.StatusCode));
+        var issued = (await succeeded[0].Content.ReadFromJsonAsync<JsonElement>()).GetProperty("recoveryCodes").EnumerateArray().Select(e => e.GetString()!).ToList();
+        var (enabled, count, keyAfter) = await api.ScopeAsync(async sp =>
+        {
+            var users = sp.GetRequiredService<UserManager<AppUser>>();
+            var user = (await users.FindByIdAsync(owner.Id.ToString()))!;
+            return (user.TwoFactorEnabled, await users.CountRecoveryCodesAsync(user), await users.GetAuthenticatorKeyAsync(user));
+        });
+        Assert.True(enabled);
+        Assert.Equal(10, count);
+        Assert.Equal(storedKey, keyAfter);
+        var fresh = api.NewClient();
+        await fresh.PostAsync("/api/v1/auth/login", new { email = owner.Email, password = owner.Password });
+        fresh.ResetCsrf();
+        Assert.Equal(HttpStatusCode.OK, (await fresh.PostAsync("/api/v1/auth/login/recovery", new { code = issued[^1] })).StatusCode);
+    }
+
     private static async Task<string> SessionCookieAsync(SdmClient client)
     {
         // Ask the server to echo nothing; read the cookie container through a reflective handler walk is brittle,
@@ -402,4 +600,14 @@ public sealed class AuthorizationTests
     }
 
     private static string Password(TestUser user) => user.Password;
+}
+
+/// <summary>Identity store that refuses to persist MFA enablement, simulating a failed database write.</summary>
+internal sealed class FailingTwoFactorStore(SdmDbContext context, IdentityErrorDescriber? describer = null)
+    : UserStore<AppUser, AppRole, SdmDbContext, Guid>(context, describer)
+{
+    public override Task<IdentityResult> UpdateAsync(AppUser user, CancellationToken cancellationToken = default) =>
+        user.TwoFactorEnabled
+            ? Task.FromResult(IdentityResult.Failed(new IdentityError { Code = "simulated", Description = "Simulated persistence failure." }))
+            : base.UpdateAsync(user, cancellationToken);
 }

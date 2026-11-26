@@ -56,9 +56,28 @@ public sealed record ObserverResult<T>(
     public static ObserverResult<T> Ok(IReadOnlyList<T> items, ProviderMode mode, DateTimeOffset at) =>
         new(ObservationStatus.Complete, items, ObserverError.None, mode, at);
 
+    /// <summary>HTTP 304: the provider says nothing changed and sent no body. Items are empty; callers must keep cached data.</summary>
+    public static ObserverResult<T> NotModified(ProviderMode mode, DateTimeOffset at) =>
+        new(ObservationStatus.Stale, [], ObserverError.NotModified, mode, at);
+
     public static ObserverResult<T> Fail(ObserverError error, ProviderMode mode, DateTimeOffset at, TimeSpan? retryAfter = null) =>
         new(error is ObserverError.NotFound or ObserverError.PermissionDenied ? ObservationStatus.Inaccessible : ObservationStatus.Failed,
             [], error, mode, at, retryAfter);
+}
+
+/// <summary>
+/// Completeness of one child collection (branches, pull requests or CI runs) of a repository observation.
+/// Only an authoritative (complete, error-free) collection may remove previously observed entries.
+/// </summary>
+public sealed record CollectionState(ObservationStatus Status, ObserverError Error)
+{
+    public static readonly CollectionState Complete = new(ObservationStatus.Complete, ObserverError.None);
+
+    public bool IsAuthoritative => Status == ObservationStatus.Complete && Error == ObserverError.None;
+
+    public bool IsNotModified => Error == ObserverError.NotModified;
+
+    public static CollectionState Of<T>(ObserverResult<T> result) => new(result.Status, result.Error);
 }
 
 /// <summary>

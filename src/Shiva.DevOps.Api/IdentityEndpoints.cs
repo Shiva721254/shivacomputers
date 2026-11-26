@@ -1,10 +1,12 @@
 using System.Globalization;
 using System.Security.Claims;
 using System.Text;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Shiva.DevOps.Application;
 using Shiva.DevOps.Domain;
 using Shiva.DevOps.Infrastructure;
@@ -96,6 +98,10 @@ public static class IdentityEndpoints
             .SetFallbackPolicy(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
             .AddPolicy(Policies.Authenticated, p => p.RequireAuthenticatedUser())
             .AddPolicy(Policies.OwnerMfa, p => p.RequireRole(Roles.Owner).RequireClaim(Policies.MfaClaimType, "true"));
+
+        // Explicit per-user limit for MFA enrolment (setup + verification). Enforced inside the endpoints because the
+        // shared rate-limiting middleware runs before authentication and cannot partition by user.
+        services.AddSingleton(sp => new MfaEnrolmentLimiter(sp.GetRequiredService<IConfiguration>().GetValue("Security:MfaAttemptsPerMinute", 5)));
 
         services.AddAntiforgery(o =>
         {
@@ -212,7 +218,8 @@ public static class IdentityEndpoints
             return Results.NoContent();
         }).RequireAuthorization(Policies.Authenticated);
 
-        auth.MapGet("/mfa/setup", async (HttpContext context, UserManager<AppUser> users, SignInManager<AppUser> signIn) =>
+        // Generating an authenticator key changes security state, so setup is a CSRF-protected POST (never GET).
+        auth.MapPost("/mfa/setup", async (HttpContext context, UserManager<AppUser> users, SignInManager<AppUser> signIn, MfaEnrolmentLimiter limiter) =>
         {
             var user = await users.GetUserAsync(context.User);
             if (user is null)
@@ -220,8 +227,16 @@ public static class IdentityEndpoints
                 return Results.Unauthorized();
             }
 
+            using var permit = limiter.Acquire(user.Id);
+            if (!permit.IsAcquired)
+            {
+                await Audit(context, "auth.mfa.setup", AuditOutcome.Denied, "rate limited", user.Id);
+                return Problem(429, "rate_limited", "Too many MFA attempts; wait a minute.");
+            }
+
             if (user.TwoFactorEnabled)
             {
+                await Audit(context, "auth.mfa.setup", AuditOutcome.Denied, "already enrolled", user.Id);
                 return Problem(409, "mfa_already_enabled", "MFA is already enabled.");
             }
 
@@ -229,17 +244,39 @@ public static class IdentityEndpoints
             if (string.IsNullOrEmpty(key))
             {
                 // Resetting the key changes the security stamp; re-issue this session (same issue time, same MFA state).
-                await users.ResetAuthenticatorKeyAsync(user);
+                IdentityResult reset;
+                try
+                {
+                    reset = await users.ResetAuthenticatorKeyAsync(user);
+                }
+                catch (DbUpdateException)
+                {
+                    reset = IdentityResult.Failed();   // a concurrent setup stored a key first
+                }
+
+                if (!reset.Succeeded)
+                {
+                    DiscardPendingIdentityChanges(context);
+                    await Audit(context, "auth.mfa.setup", AuditOutcome.Failed, "key not persisted", user.Id);
+                    return Problem(409, "mfa_setup_conflict", "Enrolment changed concurrently. Reload and try again.");
+                }
+
                 key = await users.GetAuthenticatorKeyAsync(user);
                 await RefreshSessionAsync(context, signIn, user);
             }
 
+            if (string.IsNullOrEmpty(key))
+            {
+                return Problem(409, "mfa_setup_conflict", "Enrolment changed concurrently. Reload and try again.");
+            }
+
+            await Audit(context, "auth.mfa.setup", AuditOutcome.Succeeded, "authenticator key issued (not logged)", user.Id);
             context.Response.Headers.CacheControl = "no-store";
             var label = Uri.EscapeDataString("Shiva DevOps Manager:" + user.Email);
-            return Results.Ok(new MfaSetupResponse(key!, $"otpauth://totp/{label}?secret={key}&issuer={Uri.EscapeDataString("Shiva DevOps Manager")}&digits=6"));
+            return Results.Ok(new MfaSetupResponse(key, $"otpauth://totp/{label}?secret={key}&issuer={Uri.EscapeDataString("Shiva DevOps Manager")}&digits=6"));
         }).RequireAuthorization(Policies.Authenticated);
 
-        auth.MapPost("/mfa/enable", async (CodeRequest request, HttpContext context, UserManager<AppUser> users, SignInManager<AppUser> signIn) =>
+        auth.MapPost("/mfa/enable", async (CodeRequest request, HttpContext context, UserManager<AppUser> users, SignInManager<AppUser> signIn, MfaEnrolmentLimiter limiter) =>
         {
             var user = await users.GetUserAsync(context.User);
             if (user is null)
@@ -247,16 +284,61 @@ public static class IdentityEndpoints
                 return Results.Unauthorized();
             }
 
-            var code = NormalizeCode(request.Code);
-            if (!await users.VerifyTwoFactorTokenAsync(user, users.Options.Tokens.AuthenticatorTokenProvider, code))
+            using var permit = limiter.Acquire(user.Id);
+            if (!permit.IsAcquired)
+            {
+                await Audit(context, "auth.mfa.enable", AuditOutcome.Denied, "rate limited", user.Id);
+                return Problem(429, "rate_limited", "Too many MFA attempts; wait a minute.");
+            }
+
+            // Initial enrolment only: never re-enrol or regenerate recovery codes for an enrolled account.
+            if (user.TwoFactorEnabled)
+            {
+                await Audit(context, "auth.mfa.enable", AuditOutcome.Denied, "already enrolled", user.Id);
+                return Problem(409, "mfa_already_enabled", "MFA is already enabled.");
+            }
+
+            var code = StrictCode(request.Code);
+            if (code is null || !await users.VerifyTwoFactorTokenAsync(user, users.Options.Tokens.AuthenticatorTokenProvider, code))
             {
                 await Audit(context, "auth.mfa.enable", AuditOutcome.Denied, "invalid code", user.Id);
                 return Problem(422, "invalid_code", "The verification code is not valid.");
             }
 
-            await users.SetTwoFactorEnabledAsync(user, true);
-            var codes = (await users.GenerateNewTwoFactorRecoveryCodesAsync(user, 10))?.ToList() ?? [];
-            await users.UpdateSecurityStampAsync(user);              // other sessions must sign in again with MFA
+            // SetTwoFactorEnabledAsync is guarded by the Identity concurrency stamp: of two concurrent enrolments only
+            // one can persist; the other fails here and never receives recovery codes or an MFA-satisfied session.
+            IdentityResult enabled;
+            try
+            {
+                enabled = await users.SetTwoFactorEnabledAsync(user, true);
+            }
+            catch (DbUpdateException)
+            {
+                enabled = IdentityResult.Failed();
+            }
+
+            if (!enabled.Succeeded)
+            {
+                DiscardPendingIdentityChanges(context);
+                await Audit(context, "auth.mfa.enable", AuditOutcome.Failed, "enrolment not persisted", user.Id);
+                return Problem(409, "mfa_enrolment_conflict", "Enrolment changed concurrently. Sign in again.");
+            }
+
+            var codes = (await users.GenerateNewTwoFactorRecoveryCodesAsync(user, 10))?.ToList();
+            var stamp = codes is { Count: 10 } ? await users.UpdateSecurityStampAsync(user) : IdentityResult.Failed();   // other sessions must sign in again with MFA
+            if (codes is not { Count: 10 } || !stamp.Succeeded)
+            {
+                DiscardPendingIdentityChanges(context);
+                var current = await users.FindByIdAsync(user.Id.ToString());
+                if (current is not null)
+                {
+                    await users.SetTwoFactorEnabledAsync(current, false);   // best-effort rollback; never leave MFA on without codes
+                }
+
+                await Audit(context, "auth.mfa.enable", AuditOutcome.Failed, "recovery codes or stamp not persisted", user.Id);
+                return Problem(409, "mfa_enrolment_conflict", "Enrolment could not be completed. Sign in again.");
+            }
+
             await SignInSessionAsync(context, signIn, user, mfa: true, context.User.FindFirst(Policies.SessionIssuedClaimType)?.Value);
             await Audit(context, "auth.mfa.enabled", AuditOutcome.Succeeded, "recovery codes issued (not logged)", user.Id);
             context.Response.Headers.CacheControl = "no-store";
@@ -280,7 +362,7 @@ public static class IdentityEndpoints
 
         var valid = recovery
             ? (await users.RedeemTwoFactorRecoveryCodeAsync(user, (code ?? string.Empty).Replace(" ", string.Empty, StringComparison.Ordinal))).Succeeded
-            : await users.VerifyTwoFactorTokenAsync(user, users.Options.Tokens.AuthenticatorTokenProvider, NormalizeCode(code));
+            : StrictCode(code) is { } totp && await users.VerifyTwoFactorTokenAsync(user, users.Options.Tokens.AuthenticatorTokenProvider, totp);
         if (!valid)
         {
             await users.AccessFailedAsync(user);
@@ -288,12 +370,23 @@ public static class IdentityEndpoints
             return Failure();
         }
 
-        await users.ResetAccessFailedCountAsync(user);
         await context.SignOutAsync(IdentityConstants.TwoFactorUserIdScheme);
+        if (!(await users.ResetAccessFailedCountAsync(user)).Succeeded)
+        {
+            return Failure();
+        }
+
         await SignInSessionAsync(context, signIn, user, mfa: true);
         await Audit(context, recovery ? "auth.recovery.used" : "auth.mfa", AuditOutcome.Succeeded, null, user.Id);
         return Results.Ok(new LoginResponse("signed_in"));
     }
+
+    /// <summary>
+    /// A failed Identity write leaves modified entities in the request's change tracker; discard them so a later
+    /// unrelated SaveChanges (for example the audit record) cannot persist half-applied authentication state.
+    /// </summary>
+    private static void DiscardPendingIdentityChanges(HttpContext context) =>
+        context.RequestServices.GetRequiredService<SdmDbContext>().ChangeTracker.Clear();
 
     /// <summary>Re-issues the current session after a security-stamp change without extending its absolute lifetime.</summary>
     private static Task RefreshSessionAsync(HttpContext context, SignInManager<AppUser> signIn, AppUser user) =>
@@ -311,8 +404,12 @@ public static class IdentityEndpoints
         return signIn.SignInWithClaimsAsync(user, new AuthenticationProperties { IsPersistent = false }, claims);
     }
 
-    private static string NormalizeCode(string? code) =>
-        new((code ?? string.Empty).Where(char.IsDigit).Take(6).ToArray());
+    /// <summary>Exactly six ASCII digits; spaces are the only separators tolerated. Excess or foreign characters reject the code.</summary>
+    public static string? StrictCode(string? code)
+    {
+        var compact = (code ?? string.Empty).Replace(" ", string.Empty, StringComparison.Ordinal);
+        return compact.Length == 6 && compact.All(char.IsAsciiDigit) ? compact : null;
+    }
 
     private static IResult Failure() => Problem(401, "invalid_credentials", "Sign-in failed.");
 
@@ -328,4 +425,15 @@ public static class IdentityEndpoints
     }
 
     internal static string Base64(string value) => Convert.ToBase64String(Encoding.UTF8.GetBytes(value));
+}
+
+/// <summary>Per-user fixed-window limiter for MFA enrolment operations.</summary>
+public sealed class MfaEnrolmentLimiter(int permitsPerMinute) : IDisposable
+{
+    private readonly PartitionedRateLimiter<Guid> limiter = PartitionedRateLimiter.Create<Guid, Guid>(id =>
+        RateLimitPartition.GetFixedWindowLimiter(id, _ => new FixedWindowRateLimiterOptions { PermitLimit = Math.Max(1, permitsPerMinute), Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+
+    public RateLimitLease Acquire(Guid userId) => limiter.AttemptAcquire(userId);
+
+    public void Dispose() => limiter.Dispose();
 }

@@ -27,6 +27,12 @@ public sealed class SyncJob
 {
     public const int MaxAttempts = 3;
 
+    /// <summary>Error code of a job that used all attempts, through ordinary retries or expired-lease recovery.</summary>
+    public const string AttemptsExhaustedCode = "attempts_exhausted";
+
+    /// <summary>True when another claim would exceed the attempt budget.</summary>
+    public static bool IsExhausted(int attempts) => attempts >= MaxAttempts;
+
     private SyncJob()
     {
         IdempotencyKey = string.Empty;

@@ -146,7 +146,7 @@ public sealed class ServiceHarness : IAsyncDisposable
 {
     private readonly ServiceProvider provider;
 
-    public ServiceHarness(TestDatabase database, TestClock? clock = null)
+    public ServiceHarness(TestDatabase database, TestClock? clock = null, Action<IServiceCollection>? configure = null)
     {
         Clock = clock ?? new TestClock();
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
@@ -162,6 +162,7 @@ public sealed class ServiceHarness : IAsyncDisposable
         services.AddSingleton<TimeProvider>(Clock);
         services.AddDataProtection().UseEphemeralDataProtectionProvider();
         services.AddIdentityCore<AppUser>(DependencyInjection.ConfigureSdmIdentity).AddSdmIdentityStores();
+        configure?.Invoke(services);
         provider = services.BuildServiceProvider();
     }
 
@@ -194,8 +195,63 @@ public sealed class ServiceHarness : IAsyncDisposable
     public ValueTask DisposeAsync() => provider.DisposeAsync();
 }
 
+/// <summary>
+/// Test-only observer decorator around the synthetic provider: lets a test reshape individual results (partial pages,
+/// 304 responses) or pause inside a provider call, without touching the product's synthetic fault model.
+/// </summary>
+public sealed class ScriptedObserver(IGitHubObserver inner) : IGitHubObserver
+{
+    public Func<ObserverResult<ObservedRef>, ObserverResult<ObservedRef>>? Refs { get; set; }
+    public Func<ObserverResult<ObservedPullRequest>, ObserverResult<ObservedPullRequest>>? PullRequests { get; set; }
+    public Func<ObserverResult<ObservedPipeline>, ObserverResult<ObservedPipeline>>? Pipelines { get; set; }
+    public Func<CancellationToken, Task>? BeforeRefs { get; set; }
+    public int ProviderCalls { get; private set; }
+
+    public ProviderMode Mode => inner.Mode;
+
+    public Task<ObserverResult<ObservedRepository>> GetRepositoriesAsync(InstallationReference installation, CancellationToken cancellationToken)
+    {
+        ProviderCalls++;
+        return inner.GetRepositoriesAsync(installation, cancellationToken);
+    }
+
+    public Task<ObserverResult<ObservedRepository>> GetRepositoryAsync(InstallationReference installation, RepositoryReference repository, CancellationToken cancellationToken) =>
+        inner.GetRepositoryAsync(installation, repository, cancellationToken);
+
+    public async Task<ObserverResult<ObservedRef>> GetRefsAsync(InstallationReference installation, RepositoryReference repository, CancellationToken cancellationToken)
+    {
+        ProviderCalls++;
+        if (BeforeRefs is { } hook)
+        {
+            await hook(cancellationToken);
+        }
+
+        var result = await inner.GetRefsAsync(installation, repository, cancellationToken);
+        return Refs is null ? result : Refs(result);
+    }
+
+    public async Task<ObserverResult<ObservedPullRequest>> GetPullRequestsAsync(InstallationReference installation, RepositoryReference repository, CancellationToken cancellationToken)
+    {
+        ProviderCalls++;
+        var result = await inner.GetPullRequestsAsync(installation, repository, cancellationToken);
+        return PullRequests is null ? result : PullRequests(result);
+    }
+
+    public async Task<ObserverResult<ObservedPipeline>> GetPipelinesAsync(InstallationReference installation, RepositoryReference repository, CancellationToken cancellationToken)
+    {
+        ProviderCalls++;
+        var result = await inner.GetPipelinesAsync(installation, repository, cancellationToken);
+        return Pipelines is null ? result : Pipelines(result);
+    }
+
+    /// <summary>Same items, first one only, reported as a partial page.</summary>
+    public static ObserverResult<T> FirstOnlyPartial<T>(ObserverResult<T> r) =>
+        r with { Status = ObservationStatus.Partial, Items = r.Items.Take(1).ToList() };
+}
+
 /// <summary>The real API in-process (TestServer) with a test database, a test clock and HTTPS cookies.</summary>
-public sealed class ApiFactory(TestDatabase database, TestClock clock) : WebApplicationFactory<Shiva.DevOps.Api.Program>
+public sealed class ApiFactory(TestDatabase database, TestClock clock, IReadOnlyDictionary<string, string>? settings = null, Action<IServiceCollection>? services = null)
+    : WebApplicationFactory<Shiva.DevOps.Api.Program>
 {
     public TestClock Clock { get; } = clock;
 
@@ -205,7 +261,17 @@ public sealed class ApiFactory(TestDatabase database, TestClock clock) : WebAppl
         builder.UseSetting("ConnectionStrings:Sdm", database.AppConnection);
         builder.UseSetting("Observer:Mode", "Synthetic");
         builder.UseSetting("Security:AuthAttemptsPerMinute", "1000");
-        builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(Clock));
+        builder.UseSetting("Security:MfaAttemptsPerMinute", "1000");
+        foreach (var (key, value) in settings ?? new Dictionary<string, string>())
+        {
+            builder.UseSetting(key, value);
+        }
+
+        builder.ConfigureTestServices(s =>
+        {
+            s.AddSingleton<TimeProvider>(Clock);
+            services?.Invoke(s);
+        });
     }
 
     public async Task<TestUser> ProvisionAsync(string role, bool enrolMfa)
@@ -268,8 +334,9 @@ public sealed class TestUser(Guid id, string email, string password, SdmClient c
 
     public async Task EnrolMfaAsync()
     {
-        var setup = await Client.Http.GetFromJsonAsync<JsonElement>("/api/v1/auth/mfa/setup");
-        AuthenticatorKey = setup.GetProperty("sharedKey").GetString();
+        var response = await Client.PostAsync("/api/v1/auth/mfa/setup");
+        response.EnsureSuccessStatusCode();
+        AuthenticatorKey = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("sharedKey").GetString();
         var enable = await Client.PostAsync("/api/v1/auth/mfa/enable", new { code = Totp.Code(AuthenticatorKey!, factory.Clock.GetUtcNow()) });
         enable.EnsureSuccessStatusCode();
         RecoveryCodes = (await enable.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("recoveryCodes").EnumerateArray().Select(e => e.GetString()!).ToList();

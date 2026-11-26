@@ -88,19 +88,24 @@ public sealed class RepositorySyncService(IProjectStore projects, ISyncJobStore 
                 return FromError(failed, refs.RetryAfter ?? pulls.RetryAfter ?? pipelines.RetryAfter, lease.Attempt, jitter, now);
             }
 
-            snapshots.Add(new RepositorySnapshot(repository, refs.Items, pulls.Items, pipelines.Items));
+            snapshots.Add(new RepositorySnapshot(repository, refs.Items, pulls.Items, pipelines.Items,
+                CollectionState.Of(refs), CollectionState.Of(pulls), CollectionState.Of(pipelines)));
         }
 
+        // Inventory completeness governs repository-level access loss; child completeness governs whether the run
+        // may be reported as complete. Either being partial yields a Partial run, never a false success.
         var complete = inventory.Status == ObservationStatus.Complete;
+        var childrenComplete = snapshots.All(s => s.ChildrenComplete);
+        var fullyComplete = complete && childrenComplete;
         return new SyncPlan(
-            complete ? SyncDisposition.Complete : SyncDisposition.Partial,
+            fullyComplete ? SyncDisposition.Complete : SyncDisposition.Partial,
             complete,
-            complete ? null : "incomplete_inventory",
+            !complete ? "incomplete_inventory" : childrenComplete ? null : "incomplete_child_observation",
             snapshots,
             MarkMissingAsLost: complete, // only a complete, authoritative inventory may report lost access
             MarkKnownAsStale: false,
             InstallationStatus.Active,
-            complete ? SyncJobState.Succeeded : SyncJobState.Partial,
+            fullyComplete ? SyncJobState.Succeeded : SyncJobState.Partial,
             null,
             observer.Mode,
             inventory.ObservedAt);
@@ -112,6 +117,8 @@ public sealed class RepositorySyncService(IProjectStore projects, ISyncJobStore 
         return error switch
         {
             ObserverError.RateLimited => Retry(SyncDisposition.RateLimited, "rate_limited", canRetry, attempt, retryAfter, jitter, now, markStale: false),
+            // An inventory 304 without an inventory cache cannot prove anything: keep data, mark it stale, retry later.
+            ObserverError.NotModified => Retry(SyncDisposition.Partial, "not_modified_without_cache", canRetry, attempt, retryAfter, jitter, now, markStale: true),
             ObserverError.ProviderUnavailable => Retry(SyncDisposition.ProviderUnavailable, "provider_unavailable", canRetry, attempt, retryAfter, jitter, now, markStale: true),
             ObserverError.PermissionDenied => Blocked(SyncDisposition.PermissionDenied, "permission_denied", InstallationStatus.Restricted, now),
             ObserverError.Unauthorized => Blocked(SyncDisposition.PermissionDenied, "credential_rejected", InstallationStatus.Restricted, now),

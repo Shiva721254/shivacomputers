@@ -116,4 +116,24 @@ public sealed class DomainTests
         access.MarkAccessLost();
         Assert.Equal(AccessState.AccessLost, access.AccessState);
     }
+
+    [Theory]
+    [Trait("Scenario", "R01-T15")]
+    [InlineData(0, false)]
+    [InlineData(2, false)]
+    [InlineData(3, true)]
+    [InlineData(4, true)]
+    public void AttemptBudgetIsExhaustedAtMaximumAttempts(int attempts, bool exhausted) =>
+        Assert.Equal(exhausted, SyncJob.IsExhausted(attempts));
+
+    [Fact]
+    [Trait("Scenario", "R01-T10")]
+    public void OnlyCompleteErrorFreeCollectionsAreAuthoritative()
+    {
+        Assert.True(Shiva.DevOps.Application.CollectionState.Complete.IsAuthoritative);
+        Assert.False(new Shiva.DevOps.Application.CollectionState(Shiva.DevOps.Application.ObservationStatus.Partial, Shiva.DevOps.Application.ObserverError.None).IsAuthoritative);
+        var notModified = new Shiva.DevOps.Application.CollectionState(Shiva.DevOps.Application.ObservationStatus.Stale, Shiva.DevOps.Application.ObserverError.NotModified);
+        Assert.False(notModified.IsAuthoritative);
+        Assert.True(notModified.IsNotModified);
+    }
 }

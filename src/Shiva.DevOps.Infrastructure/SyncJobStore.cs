@@ -63,12 +63,45 @@ public sealed class SyncJobStore(SdmDbContext db) : ISyncJobStore
         await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock({0})", [ClaimLockKey], ct);
 
         var conn = (NpgsqlConnection)db.Database.GetDbConnection();
+
+        // Attempt budget: a job that already used every attempt is never leased again, neither through a due retry nor
+        // through expired-lease recovery. It moves to a terminal, audited Failed state; its lease is released in this
+        // transaction and its fencing version is kept, so the worker that last held it can no longer write.
+        await using (var exhaust = new NpgsqlCommand(
+            """
+            UPDATE sdm.sync_jobs
+               SET state = 'Failed', lease_owner = NULL, lease_until = NULL, last_error_code = @code, updated_at = @now
+             WHERE attempts >= @max
+               AND ((state = 'Running' AND lease_until < @now) OR state IN ('Queued', 'Retrying'))
+            RETURNING id, attempts, fencing_version
+            """, conn, (NpgsqlTransaction)tx.GetDbTransaction()))
+        {
+            exhaust.Parameters.AddWithValue("now", now.UtcDateTime);
+            exhaust.Parameters.AddWithValue("max", SyncJob.MaxAttempts);
+            exhaust.Parameters.AddWithValue("code", SyncJob.AttemptsExhaustedCode);
+            var exhausted = new List<(Guid Id, int Attempts, long Fencing)>();
+            await using (var reader = await exhaust.ExecuteReaderAsync(ct))
+            {
+                while (await reader.ReadAsync(ct))
+                {
+                    exhausted.Add((reader.GetGuid(0), reader.GetInt32(1), reader.GetInt64(2)));
+                }
+            }
+
+            foreach (var (id, attempts, fencing) in exhausted)
+            {
+                db.AuditEvents.Add(AuditEvent.Record("system:sync-worker", "sync.job.exhausted", AuditOutcome.Failed, id.ToString("N")[..16], now,
+                    detail: $"attempts {attempts} of {SyncJob.MaxAttempts}; lease released; fencing {fencing}", operationId: id));
+            }
+        }
+
         await using var cmd = new NpgsqlCommand(
             """
             WITH candidate AS (
                 SELECT j.id FROM sdm.sync_jobs j
                 WHERE ((j.state IN ('Queued', 'Retrying') AND j.next_attempt_at <= @now)
                        OR (j.state = 'Running' AND j.lease_until < @now))
+                  AND j.attempts < @max
                   AND NOT EXISTS (SELECT 1 FROM sdm.sync_jobs o
                                   WHERE o.installation_id = j.installation_id AND o.id <> j.id AND o.state = 'Running')
                 ORDER BY (j.state = 'Running') DESC, j.next_attempt_at, j.id
@@ -84,6 +117,7 @@ public sealed class SyncJobStore(SdmDbContext db) : ISyncJobStore
         cmd.Parameters.AddWithValue("now", now.UtcDateTime);
         cmd.Parameters.AddWithValue("until", (now + leaseDuration).UtcDateTime);
         cmd.Parameters.AddWithValue("worker", workerId);
+        cmd.Parameters.AddWithValue("max", SyncJob.MaxAttempts);
 
         LeaseToken? lease = null;
         await using (var reader = await cmd.ExecuteReaderAsync(ct))
@@ -98,8 +132,10 @@ public sealed class SyncJobStore(SdmDbContext db) : ISyncJobStore
         {
             db.AuditEvents.Add(AuditEvent.Record("system:sync-worker", "sync.lease.acquired", AuditOutcome.Succeeded, lease.JobId.ToString("N")[..16], now,
                 detail: $"attempt {lease.Attempt}, fencing {lease.FencingVersion}", operationId: lease.JobId));
-            await db.SaveChangesAsync(ct);
         }
+
+        await db.SaveChangesAsync(ct);
+        db.ChangeTracker.Clear();
 
         await tx.CommitAsync(ct);
         return lease;
@@ -135,14 +171,26 @@ public sealed class SyncJobStore(SdmDbContext db) : ISyncJobStore
         db.SyncRuns.Add(run);
 
         var seenRepositoryIds = new HashSet<Guid>();
+        var childDataUnavailable = false;
         foreach (var snapshot in plan.Repositories)
         {
-            var repository = await UpsertRepositoryAsync(snapshot.Repository, plan, ct);
+            var (repository, previouslyObserved) = await UpsertRepositoryAsync(snapshot.Repository, plan, ct);
             seenRepositoryIds.Add(repository.Id);
-            await UpsertAccessAsync(installation.Id, repository.Id, snapshot.Repository.Archived, plan.ObservedAt, ct);
-            await ApplyRefsAsync(repository.Id, snapshot.Refs, plan.ObservedAt, ct);
-            await ApplyPullRequestsAsync(repository.Id, snapshot.PullRequests, plan.ObservedAt, ct);
-            await ApplyPipelinesAsync(repository.Id, snapshot.Pipelines, plan.ObservedAt, ct);
+            var access = await UpsertAccessAsync(installation.Id, repository.Id, snapshot.Repository.Archived, plan.ObservedAt, ct);
+
+            // A 304 only proves "unchanged" when cached observations from an earlier run exist.
+            var states = new[] { snapshot.RefsCompleteness, snapshot.PullRequestsCompleteness, snapshot.PipelinesCompleteness };
+            var notModifiedWithoutCache = !previouslyObserved && states.Any(c => c.IsNotModified);
+            childDataUnavailable |= notModifiedWithoutCache;
+
+            await ApplyRefsAsync(repository.Id, snapshot.Refs, snapshot.RefsCompleteness, plan.ObservedAt, ct);
+            await ApplyPullRequestsAsync(repository.Id, snapshot.PullRequests, snapshot.PullRequestsCompleteness, plan.ObservedAt, ct);
+            await ApplyPipelinesAsync(repository.Id, snapshot.Pipelines, snapshot.PipelinesCompleteness, plan.ObservedAt, ct);
+            if (!snapshot.ChildrenComplete || notModifiedWithoutCache)
+            {
+                access.MarkStale(); // repository is reachable, but part of its last-known data was not refreshed
+            }
+
             db.SyncInventoryEntries.Add(SyncInventoryEntry.Create(run.Id, repository.Id,
                 snapshot.Repository.Archived ? AccessState.Archived : AccessState.Accessible));
         }
@@ -168,21 +216,30 @@ public sealed class SyncJobStore(SdmDbContext db) : ISyncJobStore
             installation.SetStatus(status);
         }
 
-        run.Finish(plan.Disposition, plan.CompleteInventory, plan.ErrorCode, now);
+        // Never report success when a child collection could not be established from fresh or cached data.
+        var nextState = plan.NextState;
+        var disposition = plan.Disposition;
+        var errorCode = plan.ErrorCode;
+        if (childDataUnavailable && nextState == SyncJobState.Succeeded)
+        {
+            (nextState, disposition, errorCode) = (SyncJobState.Partial, SyncDisposition.Partial, "not_modified_without_cache");
+        }
+
+        run.Finish(disposition, plan.CompleteInventory, errorCode, now);
 
         // Release the lease and record the outcome; the fencing version is kept so later writers stay ordered.
         await db.Database.ExecuteSqlInterpolatedAsync(
             $"""
-            UPDATE sdm.sync_jobs SET state = {plan.NextState.ToString()}, lease_owner = NULL, lease_until = NULL,
-                   next_attempt_at = {(plan.NextAttemptAt ?? now).UtcDateTime}, last_error_code = {plan.ErrorCode}, updated_at = {now.UtcDateTime}
+            UPDATE sdm.sync_jobs SET state = {nextState.ToString()}, lease_owner = NULL, lease_until = NULL,
+                   next_attempt_at = {(plan.NextAttemptAt ?? now).UtcDateTime}, last_error_code = {errorCode}, updated_at = {now.UtcDateTime}
              WHERE id = {job.Id} AND fencing_version = {lease.FencingVersion}
             """, ct);
 
         db.AuditEvents.Add(AuditEvent.Record("system:sync-worker", "sync.run.finished",
-            plan.NextState is SyncJobState.Succeeded or SyncJobState.Partial or SyncJobState.Retrying ? AuditOutcome.Succeeded : AuditOutcome.Failed,
+            nextState is SyncJobState.Succeeded or SyncJobState.Partial or SyncJobState.Retrying ? AuditOutcome.Succeeded : AuditOutcome.Failed,
             job.Id.ToString("N")[..16], now,
-            detail: $"{plan.Disposition}; state {plan.NextState}; repositories {plan.Repositories.Count}; lost {lostCount}; mode {plan.ProviderMode}"
-                    + (plan.ErrorCode is null ? string.Empty : $"; error {plan.ErrorCode}"),
+            detail: $"{disposition}; state {nextState}; repositories {plan.Repositories.Count}; lost {lostCount}; mode {plan.ProviderMode}"
+                    + (errorCode is null ? string.Empty : $"; error {errorCode}"),
             operationId: job.Id));
 
         await db.SaveChangesAsync(ct);
@@ -194,7 +251,7 @@ public sealed class SyncJobStore(SdmDbContext db) : ISyncJobStore
     private Task<SyncJob?> FindByKeyAsync(Guid installationId, string key, CancellationToken ct) =>
         db.SyncJobs.AsNoTracking().FirstOrDefaultAsync(j => j.InstallationId == installationId && j.IdempotencyKey == key, ct);
 
-    private async Task<Repository> UpsertRepositoryAsync(ObservedRepository observed, SyncPlan plan, CancellationToken ct)
+    private async Task<(Repository Repository, bool PreviouslyObserved)> UpsertRepositoryAsync(ObservedRepository observed, SyncPlan plan, CancellationToken ct)
     {
         var account = await db.GitHubAccounts.FirstOrDefaultAsync(a => a.Provider == ProviderKind.GitHub && a.ExternalId == observed.Owner.ExternalId, ct);
         if (account is null)
@@ -214,30 +271,36 @@ public sealed class SyncJobStore(SdmDbContext db) : ISyncJobStore
             repository = Repository.Discover(account.Id, observed.ExternalId, observed.FullName, observed.Visibility, observed.DefaultBranch,
                 observed.Archived, plan.ProviderMode, plan.ObservedAt);
             db.Repositories.Add(repository);
-        }
-        else
-        {
-            repository.ApplyObservation(account.Id, observed.FullName, observed.Visibility, observed.DefaultBranch, observed.Archived, plan.ObservedAt);
+            return (repository, false);
         }
 
-        return repository;
+        repository.ApplyObservation(account.Id, observed.FullName, observed.Visibility, observed.DefaultBranch, observed.Archived, plan.ObservedAt);
+        return (repository, true);
     }
 
-    private async Task UpsertAccessAsync(Guid installationId, Guid repositoryId, bool archived, DateTimeOffset at, CancellationToken ct)
+    private async Task<InstallationRepository> UpsertAccessAsync(Guid installationId, Guid repositoryId, bool archived, DateTimeOffset at, CancellationToken ct)
     {
         var access = await db.InstallationRepositories.FirstOrDefaultAsync(x => x.InstallationId == installationId && x.RepositoryId == repositoryId, ct);
         if (access is null)
         {
-            db.InstallationRepositories.Add(InstallationRepository.Seen(installationId, repositoryId, archived, at));
+            access = InstallationRepository.Seen(installationId, repositoryId, archived, at);
+            db.InstallationRepositories.Add(access);
         }
         else
         {
             access.MarkSeen(archived, at);
         }
+
+        return access;
     }
 
-    private async Task ApplyRefsAsync(Guid repositoryId, IReadOnlyList<ObservedRef> refs, DateTimeOffset at, CancellationToken ct)
+    private async Task ApplyRefsAsync(Guid repositoryId, IReadOnlyList<ObservedRef> refs, CollectionState state, DateTimeOffset at, CancellationToken ct)
     {
+        if (state.IsNotModified)
+        {
+            return; // 304: cached observations stay exactly as they are
+        }
+
         var existing = await db.RepositoryRefs.Where(r => r.RepositoryId == repositoryId).ToListAsync(ct);
         foreach (var observed in refs)
         {
@@ -252,12 +315,21 @@ public sealed class SyncJobStore(SdmDbContext db) : ISyncJobStore
             }
         }
 
-        // Branches that no longer exist are removed from the mirror; this is observation data, not history.
-        db.RepositoryRefs.RemoveRange(existing.Where(r => refs.All(o => o.Name != r.RefName)));
+        // Obsolete branches are removed only after a complete, authoritative retrieval of the whole branch list.
+        if (state.IsAuthoritative)
+        {
+            db.RepositoryRefs.RemoveRange(existing.Where(r => refs.All(o => o.Name != r.RefName)));
+        }
     }
 
-    private async Task ApplyPullRequestsAsync(Guid repositoryId, IReadOnlyList<ObservedPullRequest> pulls, DateTimeOffset at, CancellationToken ct)
+    private async Task ApplyPullRequestsAsync(Guid repositoryId, IReadOnlyList<ObservedPullRequest> pulls, CollectionState state, DateTimeOffset at, CancellationToken ct)
     {
+        if (state.IsNotModified)
+        {
+            return;
+        }
+
+        // Pull-request observations are only ever added or updated; a partial page never removes earlier ones.
         var existing = await db.PullRequestObservations.Where(p => p.RepositoryId == repositoryId).ToListAsync(ct);
         foreach (var observed in pulls)
         {
@@ -273,8 +345,14 @@ public sealed class SyncJobStore(SdmDbContext db) : ISyncJobStore
         }
     }
 
-    private async Task ApplyPipelinesAsync(Guid repositoryId, IReadOnlyList<ObservedPipeline> pipelines, DateTimeOffset at, CancellationToken ct)
+    private async Task ApplyPipelinesAsync(Guid repositoryId, IReadOnlyList<ObservedPipeline> pipelines, CollectionState state, DateTimeOffset at, CancellationToken ct)
     {
+        if (state.IsNotModified)
+        {
+            return;
+        }
+
+        // CI observations are only ever added or updated; a partial page never removes earlier ones.
         var existing = await db.PipelineObservations.Where(p => p.RepositoryId == repositoryId).ToListAsync(ct);
         foreach (var observed in pipelines)
         {

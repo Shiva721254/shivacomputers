@@ -3,6 +3,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Shiva.DevOps.Application;
 using Shiva.DevOps.Domain;
+using Shiva.DevOps.Infrastructure;
+using Shiva.DevOps.Worker;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Shiva.DevOps.Tests;
 
@@ -204,5 +207,127 @@ public sealed class RecoveryTests
         var error = await process.StandardError.ReadToEndAsync();
         await process.WaitForExitAsync();
         Assert.True(process.ExitCode == 0, $"{tool} exited {process.ExitCode}: {error}");
+    }
+
+    // ---- SDM-P01-R01 / F04: attempt budget also bounds crash recovery ----------------------------------------
+
+    [Fact]
+    [Trait("Scenario", "R01-T15")]
+    public async Task RepeatedExpiredLeasesCannotExceedMaximumAttempts()
+    {
+        await using var db = await TestDatabase.CreateAsync();
+        await using var h = new ServiceHarness(db);
+        var installation = await h.SeedInstallationAsync();
+        var jobId = (await h.RequestSyncAsync(installation.Id, "exhaust-000001")).Value!.JobId;
+
+        // Three workers in a row claim the job and crash before applying (lease expires each time).
+        for (var attempt = 1; attempt <= SyncJob.MaxAttempts; attempt++)
+        {
+            var lease = await ClaimAsync(h, $"crashing-worker-{attempt}");
+            Assert.NotNull(lease);
+            Assert.Equal(attempt, lease.Attempt);
+            h.Clock.Advance(TimeSpan.FromSeconds(61));
+        }
+
+        // A fourth claim must not lease the job again.
+        Assert.Null(await ClaimAsync(h, "crashing-worker-4"));
+        var job = (await h.GetJobAsync(jobId))!;
+        Assert.Equal(SyncJob.MaxAttempts, job.Attempts);
+        Assert.Equal(SyncJobState.Failed, job.State);
+        Assert.Equal(0L, await db.ScalarAsync<long>("SELECT count(*) FROM sdm.sync_jobs WHERE attempts > 3"));
+        Assert.Equal(3L, await db.ScalarAsync<long>("SELECT count(*) FROM sdm.audit_events WHERE event_type = 'sync.lease.acquired'"));
+
+        // Stays terminal on later polls.
+        h.Clock.Advance(TimeSpan.FromHours(1));
+        Assert.False(await h.Worker.RunOnceAsync(CancellationToken.None));
+        Assert.Equal(SyncJob.MaxAttempts, (await h.GetJobAsync(jobId))!.Attempts);
+    }
+
+    [Fact]
+    [Trait("Scenario", "R01-T16")]
+    public async Task ExhaustedJobEntersAuditableTerminalStateAndDoesNotBlockOthers()
+    {
+        await using var db = await TestDatabase.CreateAsync();
+        await using var h = new ServiceHarness(db);
+        var installation = await h.SeedInstallationAsync();
+        var exhaustedId = (await h.RequestSyncAsync(installation.Id, "exhaust-000002")).Value!.JobId;
+        LeaseToken? last = null;
+        for (var attempt = 1; attempt <= SyncJob.MaxAttempts; attempt++)
+        {
+            last = await ClaimAsync(h, $"crashing-worker-{attempt}");
+            h.Clock.Advance(TimeSpan.FromSeconds(61));
+        }
+
+        // While the exhausted job still holds an expired Running lease, a new job for the same installation is queued.
+        var nextId = (await h.RequestSyncAsync(installation.Id, "after-exhaust1")).Value!.JobId;
+        Assert.True(await h.Worker.RunOnceAsync(CancellationToken.None));   // the eligible job is processed
+
+        var exhausted = (await h.GetJobAsync(exhaustedId))!;
+        Assert.Equal(SyncJobState.Failed, exhausted.State);
+        Assert.Equal(SyncJob.AttemptsExhaustedCode, exhausted.LastErrorCode);
+        Assert.Null(exhausted.LeaseOwner);                 // lease released
+        Assert.Null(exhausted.LeaseUntil);
+        Assert.Equal(last!.FencingVersion, exhausted.FencingVersion); // fencing kept
+        Assert.Equal(1L, await db.ScalarAsync<long>(
+            $"SELECT count(*) FROM sdm.audit_events WHERE event_type = 'sync.job.exhausted' AND outcome = 'Failed' AND operation_id = '{exhaustedId}'"));
+        Assert.Equal(SyncJobState.Succeeded, (await h.GetJobAsync(nextId))!.State);
+
+        // The last crashed worker cannot persist anything for the exhausted job.
+        var stalePlan = await ObserveAsync(h, last);
+        Assert.False(await h.Worker.ApplyAsync(last, stalePlan, CancellationToken.None));
+        Assert.Equal(SyncJobState.Failed, (await h.GetJobAsync(exhaustedId))!.State);
+    }
+
+    [Fact]
+    [Trait("Scenario", "R01-T17")]
+    public async Task LeaseLossCancelsProviderProcessingAndPreventsWrites()
+    {
+        await using var db = await TestDatabase.CreateAsync();
+        var observer = (ScriptedObserver?)null;
+        var cancelledInProvider = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var h = new ServiceHarness(db, configure: s =>
+        {
+            s.RemoveAll<SyncWorkerOptions>();
+            s.AddSingleton(new SyncWorkerOptions { WorkerId = "worker-slow", LeaseDuration = TimeSpan.FromSeconds(60), HeartbeatInterval = TimeSpan.FromMilliseconds(200) });
+            s.AddSingleton<IGitHubObserver>(sp => observer ??= new ScriptedObserver(ActivatorUtilities.CreateInstance<SyntheticGitHubObserver>(sp)));
+        });
+        var installation = await h.SeedInstallationAsync();
+        var jobId = (await h.RequestSyncAsync(installation.Id, "leaselost-0001")).Value!.JobId;
+        var scripted = (ScriptedObserver)h.Services.GetRequiredService<IGitHubObserver>();
+        LeaseToken? thief = null;
+        scripted.BeforeRefs = async ct =>
+        {
+            if (thief is not null)
+            {
+                return;
+            }
+
+            // While worker-slow is inside a provider call, its lease expires and another worker takes the job.
+            h.Clock.Advance(TimeSpan.FromSeconds(61));
+            thief = await ClaimAsync(h, "worker-thief");
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(30), ct);   // a slow provider call
+            }
+            catch (OperationCanceledException)
+            {
+                cancelledInProvider.TrySetResult(true);
+                throw;
+            }
+        };
+
+        var started = System.Diagnostics.Stopwatch.StartNew();
+        Assert.True(await h.Worker.RunOnceAsync(CancellationToken.None));
+        Assert.True(started.Elapsed < TimeSpan.FromSeconds(15), $"provider work was not cancelled promptly ({started.Elapsed})");
+        Assert.True(await cancelledInProvider.Task.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.NotNull(thief);
+
+        Assert.Equal(0L, await db.ScalarAsync<long>("SELECT count(*) FROM sdm.sync_runs"));
+        Assert.Equal(0L, await db.ScalarAsync<long>("SELECT count(*) FROM sdm.repositories"));
+        Assert.Equal(1L, await db.ScalarAsync<long>("SELECT count(*) FROM sdm.audit_events WHERE event_type = 'sync.lease.lost'"));
+        var job = (await h.GetJobAsync(jobId))!;
+        Assert.Equal(SyncJobState.Running, job.State);          // still owned by the new lease holder
+        Assert.Equal("worker-thief", job.LeaseOwner);
+        Assert.Equal(thief!.FencingVersion, job.FencingVersion);
     }
 }

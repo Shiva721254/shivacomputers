@@ -268,4 +268,119 @@ public sealed class RepositorySyncTests
         Assert.Single(claims, c => c is not null); // only one job of the installation runs at a time
         Assert.Equal(1L, await db.ScalarAsync<long>("SELECT count(*) FROM sdm.sync_jobs WHERE state = 'Running'"));
     }
+
+    // ---- SDM-P01-R01 / F02: partial child observations never erase valid history ------------------------------
+
+    private static (ServiceHarness Harness, ScriptedObserver Observer) Scripted(TestDatabase db)
+    {
+        ScriptedObserver? observer = null;
+        var h = new ServiceHarness(db, configure: s =>
+        {
+            s.AddSingleton<IGitHubObserver>(sp => observer ??= new ScriptedObserver(ActivatorUtilities.CreateInstance<SyntheticGitHubObserver>(sp)));
+        });
+        var resolved = (ScriptedObserver)h.Services.GetRequiredService<IGitHubObserver>();
+        return (h, resolved);
+    }
+
+    private static Task<long> CountAsync(TestDatabase db, string table) => db.ScalarAsync<long>($"SELECT count(*) FROM sdm.{table}");
+
+    [Fact]
+    [Trait("Scenario", "R01-T08")]
+    public async Task PartialBranchInventoryPreservesExistingObservations()
+    {
+        await using var db = await TestDatabase.CreateAsync();
+        var (h, observer) = Scripted(db);
+        await using var lease = h;
+        var installation = await h.SeedInstallationAsync();
+
+        Assert.Equal(SyncJobState.Succeeded, (await RunAsync(h, installation.Id, "f02-complete-01")).State);
+        Assert.Equal(8L, await CountAsync(db, "repository_refs"));
+        var before = await db.ScalarAsync<string>("SELECT string_agg(ref_name || '=' || commit_sha, ',' ORDER BY repository_id, ref_name) FROM sdm.repository_refs");
+
+        // Second run: every branch list is only partially retrieved (first page of several).
+        observer.Refs = ScriptedObserver.FirstOnlyPartial;
+        var partial = await RunAsync(h, installation.Id, "f02-partial-01");
+
+        Assert.Equal(SyncJobState.Partial, partial.State);
+        Assert.Equal("incomplete_child_observation", partial.LastErrorCode);
+        Assert.Equal(8L, await CountAsync(db, "repository_refs"));                                    // nothing removed
+        Assert.Equal(before, await db.ScalarAsync<string>("SELECT string_agg(ref_name || '=' || commit_sha, ',' ORDER BY repository_id, ref_name) FROM sdm.repository_refs"));
+        Assert.Equal(1L, await db.ScalarAsync<long>("SELECT count(*) FROM sdm.sync_runs WHERE disposition = 'Partial' AND complete_inventory"));
+        Assert.Equal(4L, await db.ScalarAsync<long>("SELECT count(*) FROM sdm.installation_repositories WHERE access_state = 'Stale'")); // partial data flagged
+        Assert.Equal(0L, await db.ScalarAsync<long>("SELECT count(*) FROM sdm.installation_repositories WHERE access_state = 'AccessLost'")); // access semantics intact
+
+        // Control: a complete, authoritative branch list does remove obsolete branches and clears the stale flag.
+        observer.Refs = r => r with { Items = r.Items.Take(1).ToList() };
+        Assert.Equal(SyncJobState.Succeeded, (await RunAsync(h, installation.Id, "f02-authoritative")).State);
+        Assert.Equal(4L, await CountAsync(db, "repository_refs"));
+        Assert.Equal(0L, await db.ScalarAsync<long>("SELECT count(*) FROM sdm.installation_repositories WHERE access_state = 'Stale'"));
+    }
+
+    [Fact]
+    [Trait("Scenario", "R01-T09")]
+    public async Task NotModifiedBranchResponsePreservesCachedObservations()
+    {
+        await using var db = await TestDatabase.CreateAsync();
+        var (h, observer) = Scripted(db);
+        await using var lease = h;
+        var installation = await h.SeedInstallationAsync();
+        await RunAsync(h, installation.Id, "f02-304-seed-01");
+        var before = await db.ScalarAsync<string>("SELECT string_agg(ref_name || '=' || commit_sha, ',' ORDER BY repository_id, ref_name) FROM sdm.repository_refs");
+
+        observer.Refs = r => ObserverResult<ObservedRef>.NotModified(r.Mode, r.ObservedAt);
+        var job = await RunAsync(h, installation.Id, "f02-304-cached1");
+
+        Assert.Equal(SyncJobState.Succeeded, job.State);   // cached data exists, so "unchanged" is authoritative
+        Assert.Equal(before, await db.ScalarAsync<string>("SELECT string_agg(ref_name || '=' || commit_sha, ',' ORDER BY repository_id, ref_name) FROM sdm.repository_refs"));
+    }
+
+    [Fact]
+    [Trait("Scenario", "R01-T09")]
+    public async Task NotModifiedWithoutCachedDataIsNeverReportedComplete()
+    {
+        await using var db = await TestDatabase.CreateAsync();
+        var (h, observer) = Scripted(db);
+        await using var lease = h;
+        var installation = await h.SeedInstallationAsync();
+
+        observer.Refs = r => ObserverResult<ObservedRef>.NotModified(r.Mode, r.ObservedAt);
+        var job = await RunAsync(h, installation.Id, "f02-304-nocache");
+
+        Assert.Equal(SyncJobState.Partial, job.State);
+        Assert.Equal("not_modified_without_cache", job.LastErrorCode);
+        Assert.Equal(0L, await CountAsync(db, "repository_refs"));
+        Assert.Equal(1L, await db.ScalarAsync<long>("SELECT count(*) FROM sdm.sync_runs WHERE disposition = 'Partial'"));
+    }
+
+    [Theory]
+    [Trait("Scenario", "R01-T10")]
+    [InlineData("pulls")]
+    [InlineData("pipelines")]
+    public async Task PartialPullRequestOrCiObservationIsNotReportedComplete(string collection)
+    {
+        await using var db = await TestDatabase.CreateAsync();
+        var (h, observer) = Scripted(db);
+        await using var lease = h;
+        var installation = await h.SeedInstallationAsync();
+        await RunAsync(h, installation.Id, "f02-child-seed1");
+        Assert.Equal(8L, await CountAsync(db, "pull_request_observations"));
+        Assert.Equal(12L, await CountAsync(db, "pipeline_observations"));
+
+        if (collection == "pulls")
+        {
+            observer.PullRequests = ScriptedObserver.FirstOnlyPartial;
+        }
+        else
+        {
+            observer.Pipelines = ScriptedObserver.FirstOnlyPartial;
+        }
+
+        var job = await RunAsync(h, installation.Id, "f02-child-part1");
+        Assert.Equal(SyncJobState.Partial, job.State);
+        Assert.Equal("incomplete_child_observation", job.LastErrorCode);
+        Assert.Equal(0L, await db.ScalarAsync<long>("SELECT count(*) FROM sdm.sync_runs WHERE disposition = 'Complete' AND started_at > (SELECT min(started_at) FROM sdm.sync_runs)"));
+        Assert.Equal(8L, await CountAsync(db, "pull_request_observations"));   // earlier observations intact
+        Assert.Equal(12L, await CountAsync(db, "pipeline_observations"));
+        Assert.Equal(4L, await db.ScalarAsync<long>("SELECT count(*) FROM sdm.pipeline_observations WHERE status = 'Completed' AND conclusion = 'Failure'"));
+    }
 }

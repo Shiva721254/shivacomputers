@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { api, errorMessage, formatTime, resetCsrf } from '../api'
+import { ApiError, api, errorMessage, formatTime, resetCsrf } from '../api'
 import { useSession } from '../stores/session'
 
 const session = useSession()
@@ -13,11 +13,17 @@ const error = ref<string | null>(null)
 const busy = ref(false)
 
 async function startSetup(): Promise<void> {
+  if (busy.value) return
   error.value = null
+  busy.value = true
   try {
+    // POST: generating an authenticator key changes security state and is CSRF-protected.
     setup.value = await api.mfaSetup()
   } catch (e) {
     error.value = errorMessage(e)
+    if (e instanceof ApiError && e.problem.code === 'mfa_already_enabled') await session.refresh()
+  } finally {
+    busy.value = false
   }
 }
 
@@ -74,7 +80,7 @@ async function revokeAll(): Promise<void> {
         <p v-if="session.me?.mfaEnabled"><span class="badge badge--ok">Enabled</span></p>
         <template v-else>
           <p>Status: <span class="badge badge--warn">Not enabled</span></p>
-          <button v-if="!setup" class="button" type="button" @click="startSetup">Set up authenticator</button>
+          <button v-if="!setup" class="button" type="button" :disabled="busy" @click="startSetup">Set up authenticator</button>
           <form v-else @submit.prevent="enable">
             <p class="small">Add this key to your authenticator app (time-based, 6 digits), then enter the current code.</p>
             <p class="mono">{{ setup.sharedKey }}</p>

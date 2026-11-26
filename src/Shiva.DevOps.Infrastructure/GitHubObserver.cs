@@ -2,26 +2,37 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Shiva.DevOps.Application;
 using Shiva.DevOps.Domain;
 
 namespace Shiva.DevOps.Infrastructure;
 
+/// <summary>The exact Phase 1 GET operations the adapter may perform.</summary>
+public enum GitHubOperation
+{
+    InstallationRepositories = 0,
+    Repository = 1,
+    Branches = 2,
+    PullRequests = 3,
+    WorkflowRuns = 4,
+}
+
+/// <summary>A validated request: one approved operation, one repository (where applicable) and a page number.</summary>
+public sealed record GitHubRequestScope(GitHubOperation Operation, long? RepositoryId, int Page);
+
 /// <summary>
 /// Narrow, read-only GitHub REST adapter. Disabled in Phase 1: it is never registered by dependency injection and is
-/// exercised only against controlled HTTP fixtures. Only GET requests to an allowlisted set of paths on the fixed
-/// origin https://api.github.com are possible; pagination links to any other host or path are refused.
+/// exercised only against controlled HTTP fixtures. Only GET requests matching an exact approved endpoint shape on the
+/// fixed origin https://api.github.com are possible. Pagination links must keep the same operation, repository and
+/// fixed query, and may only advance the page. Redirects are never followed and response bodies are size-capped.
 /// </summary>
-public sealed class GitHubObserver : IGitHubObserver
+public sealed partial class GitHubObserver : IGitHubObserver
 {
     public static readonly Uri Origin = new("https://api.github.com/");
-    private const int MaxPages = 50;
-
-    private static readonly string[] AllowedPathPrefixes =
-    [
-        "/installation/repositories",
-        "/repositories/",
-    ];
+    public const int MaxPages = 50;
+    public const int MaxBodyBytes = 5_000_000;
+    private const string PerPage = "100";
 
     private readonly HttpClient http;
     private readonly Func<CancellationToken, ValueTask<string?>> tokenSource;
@@ -38,6 +49,8 @@ public sealed class GitHubObserver : IGitHubObserver
         this.tokenSource = tokenSource;
         this.time = time;
         this.http.Timeout = TimeSpan.FromSeconds(30);
+        // Note: the HttpClient handler must not follow redirects. Independently of the handler, any response whose final
+        // request URI differs from the validated URI, and every 3xx status, is rejected below.
     }
 
     public ProviderMode Mode => ProviderMode.GitHub;
@@ -45,11 +58,17 @@ public sealed class GitHubObserver : IGitHubObserver
     public async Task<ObserverResult<ObservedRepository>> GetRepositoriesAsync(InstallationReference installation, CancellationToken cancellationToken)
     {
         var items = new List<ObservedRepository>();
-        var url = new Uri(Origin, "/installation/repositories?per_page=100");
+        Uri? url = new(Origin, "/installation/repositories?per_page=100");
+        var scope = new GitHubRequestScope(GitHubOperation.InstallationRepositories, null, 1);
         long? total = null;
         for (var page = 0; page < MaxPages && url is not null; page++)
         {
-            var response = await GetAsync(url, cancellationToken);
+            var response = await GetAsync(url, scope, cancellationToken);
+            if (response.Error == ObserverError.NotModified)
+            {
+                return ObserverResult<ObservedRepository>.NotModified(Mode, time.GetUtcNow());
+            }
+
             if (response.Error != ObserverError.None)
             {
                 // A failure after some pages is not an authoritative inventory: report partial when anything was read.
@@ -75,7 +94,7 @@ public sealed class GitHubObserver : IGitHubObserver
                 response.Json?.Dispose();
             }
 
-            url = response.Next;
+            (url, scope) = (response.Next, response.NextScope ?? scope);
         }
 
         var complete = url is null && total == items.Count;
@@ -83,15 +102,15 @@ public sealed class GitHubObserver : IGitHubObserver
     }
 
     public async Task<ObserverResult<ObservedRepository>> GetRepositoryAsync(InstallationReference installation, RepositoryReference repository, CancellationToken cancellationToken) =>
-        await GetListAsync<ObservedRepository>(new Uri(Origin, $"/repositories/{Id(repository)}"), e => [ParseRepository(e)], cancellationToken, single: true);
+        await GetListAsync<ObservedRepository>(new Uri(Origin, $"/repositories/{Id(repository)}"), Scope(GitHubOperation.Repository, repository), e => [ParseRepository(e)], cancellationToken, single: true);
 
     public Task<ObserverResult<ObservedRef>> GetRefsAsync(InstallationReference installation, RepositoryReference repository, CancellationToken cancellationToken) =>
-        GetListAsync(new Uri(Origin, $"/repositories/{Id(repository)}/branches?per_page=100"),
+        GetListAsync(new Uri(Origin, $"/repositories/{Id(repository)}/branches?per_page=100"), Scope(GitHubOperation.Branches, repository),
             e => e.EnumerateArray().Select(b => new ObservedRef(RefNames.Validate(b.GetProperty("name").GetString()!),
                 GitHashes.Validate(b.GetProperty("commit").GetProperty("sha").GetString()!, "sha"), null)).ToList(), cancellationToken);
 
     public Task<ObserverResult<ObservedPullRequest>> GetPullRequestsAsync(InstallationReference installation, RepositoryReference repository, CancellationToken cancellationToken) =>
-        GetListAsync(new Uri(Origin, $"/repositories/{Id(repository)}/pulls?state=all&per_page=100"),
+        GetListAsync(new Uri(Origin, $"/repositories/{Id(repository)}/pulls?state=all&per_page=100"), Scope(GitHubOperation.PullRequests, repository),
             e => e.EnumerateArray().Select(p => new ObservedPullRequest(
                 p.GetProperty("number").GetInt32(),
                 p.GetProperty("title").GetString() ?? string.Empty,
@@ -101,7 +120,7 @@ public sealed class GitHubObserver : IGitHubObserver
                 RefNames.Validate(p.GetProperty("base").GetProperty("ref").GetString()!))).ToList(), cancellationToken);
 
     public Task<ObserverResult<ObservedPipeline>> GetPipelinesAsync(InstallationReference installation, RepositoryReference repository, CancellationToken cancellationToken) =>
-        GetListAsync(new Uri(Origin, $"/repositories/{Id(repository)}/actions/runs?per_page=100"),
+        GetListAsync(new Uri(Origin, $"/repositories/{Id(repository)}/actions/runs?per_page=100"), Scope(GitHubOperation.WorkflowRuns, repository),
             e => e.GetProperty("workflow_runs").EnumerateArray().Select(r => new ObservedPipeline(
                 r.GetProperty("id").GetInt64(),
                 r.GetProperty("run_attempt").GetInt32(),
@@ -110,20 +129,122 @@ public sealed class GitHubObserver : IGitHubObserver
                 ParseStatus(r.GetProperty("status").GetString()),
                 ParseConclusion(r.TryGetProperty("conclusion", out var c) ? c.GetString() : null))).ToList(), cancellationToken);
 
-    /// <summary>Validates that a URL may be requested: fixed origin, allowlisted path, no credentials or fragments.</summary>
-    public static bool IsAllowed(Uri url) =>
-        url.IsAbsoluteUri
-        && url.Scheme == Uri.UriSchemeHttps
-        && string.Equals(url.Host, Origin.Host, StringComparison.OrdinalIgnoreCase)
-        && url.IsDefaultPort
-        && string.IsNullOrEmpty(url.UserInfo)
-        && string.IsNullOrEmpty(url.Fragment)
-        && !url.AbsolutePath.Contains("..", StringComparison.Ordinal)
-        && AllowedPathPrefixes.Any(p => url.AbsolutePath.StartsWith(p, StringComparison.Ordinal));
+    /// <summary>True when the URL matches one exact approved Phase 1 endpoint shape.</summary>
+    public static bool IsAllowed(Uri url) => TryParseScope(url, out _);
 
-    private async Task<ObserverResult<T>> GetListAsync<T>(Uri url, Func<JsonElement, IReadOnlyList<T>> parse, CancellationToken ct, bool single = false)
+    /// <summary>
+    /// Parses a URL into an approved request scope. Rejects: other schemes, hosts, ports, user info, fragments,
+    /// percent-encoding, backslashes, dot segments, empty segments, unknown paths, malformed repository IDs and any
+    /// query parameter that is not exactly the one the operation permits.
+    /// </summary>
+    public static bool TryParseScope(Uri url, out GitHubRequestScope scope)
     {
-        var response = await GetAsync(url, ct);
+        scope = null!;
+        if (!url.IsAbsoluteUri || url.Scheme != Uri.UriSchemeHttps || !string.Equals(url.Host, Origin.Host, StringComparison.Ordinal)
+            || !url.IsDefaultPort || !string.IsNullOrEmpty(url.UserInfo) || !string.IsNullOrEmpty(url.Fragment))
+        {
+            return false;
+        }
+
+        var raw = url.OriginalString;
+        if (raw.IndexOfAny(['%', '\\', '@', '#', ' ']) >= 0 || !raw.StartsWith("https://api.github.com/", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var path = url.AbsolutePath;
+        var match = PathShape().Match(path);
+        if (!match.Success || !string.Equals(raw.Split('?')[0], "https://api.github.com" + path, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        long? repositoryId = null;
+        if (match.Groups["id"].Success)
+        {
+            if (!long.TryParse(match.Groups["id"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var id) || id <= 0)
+            {
+                return false;
+            }
+
+            repositoryId = id;
+        }
+
+        var operation = match.Groups["inst"].Success ? GitHubOperation.InstallationRepositories
+            : match.Groups["tail"].Value switch
+            {
+                "" => GitHubOperation.Repository,
+                "/branches" => GitHubOperation.Branches,
+                "/pulls" => GitHubOperation.PullRequests,
+                "/actions/runs" => GitHubOperation.WorkflowRuns,
+                _ => (GitHubOperation)(-1),
+            };
+        if (!Enum.IsDefined(operation))
+        {
+            return false;
+        }
+
+        // Query: exact keys per operation; per_page fixed at 100; state fixed at "all"; page 2..MaxPages.
+        var query = url.Query.TrimStart('?');
+        var pairs = query.Length == 0 ? [] : query.Split('&');
+        var seen = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var pair in pairs)
+        {
+            var kv = pair.Split('=');
+            if (kv.Length != 2 || kv[0].Length == 0 || !seen.TryAdd(kv[0], kv[1]))
+            {
+                return false;
+            }
+        }
+
+        string[] allowed = operation switch
+        {
+            GitHubOperation.Repository => [],
+            GitHubOperation.PullRequests => ["per_page", "state", "page"],
+            _ => ["per_page", "page"],
+        };
+        if (seen.Keys.Any(k => !allowed.Contains(k))
+            || (operation != GitHubOperation.Repository && (!seen.TryGetValue("per_page", out var perPage) || perPage != PerPage))
+            || (operation == GitHubOperation.PullRequests && (!seen.TryGetValue("state", out var state) || state != "all")))
+        {
+            return false;
+        }
+
+        var page = 1;
+        if (seen.TryGetValue("page", out var pageText)
+            && (!int.TryParse(pageText, NumberStyles.None, CultureInfo.InvariantCulture, out page) || page < 2 || page > MaxPages || pageText.StartsWith('0')))
+        {
+            return false;
+        }
+
+        scope = new GitHubRequestScope(operation, repositoryId, page);
+        return true;
+    }
+
+    /// <summary>A pagination link may only advance the page of the very same operation and repository.</summary>
+    public static bool IsValidNext(GitHubRequestScope current, Uri next, out GitHubRequestScope nextScope) =>
+        TryParseScope(next, out nextScope)
+        && nextScope.Operation == current.Operation
+        && nextScope.RepositoryId == current.RepositoryId
+        && nextScope.Operation != GitHubOperation.Repository
+        && nextScope.Page == current.Page + 1;
+
+    [GeneratedRegex(@"^(?:(?<inst>/installation/repositories)|/repositories/(?<id>[1-9][0-9]{0,18})(?<tail>|/branches|/pulls|/actions/runs))$", RegexOptions.CultureInvariant, 1000)]
+    private static partial Regex PathShape();
+
+    private static GitHubRequestScope Scope(GitHubOperation operation, RepositoryReference repository) =>
+        new(operation, ExternalIds.Validate(repository.ExternalId, "externalId"), 1);
+
+    private async Task<ObserverResult<T>> GetListAsync<T>(Uri url, GitHubRequestScope scope, Func<JsonElement, IReadOnlyList<T>> parse, CancellationToken ct, bool single = false)
+    {
+        var response = await GetAsync(url, scope, ct);
+        if (response.Error == ObserverError.NotModified)
+        {
+            // No local body cache exists in the adapter: report "not modified" without items so the caller keeps its
+            // persisted observations and never treats an empty list as authoritative.
+            return ObserverResult<T>.NotModified(Mode, time.GetUtcNow());
+        }
+
         if (response.Error != ObserverError.None)
         {
             return ObserverResult<T>.Fail(response.Error, Mode, time.GetUtcNow(), response.RetryAfter);
@@ -147,13 +268,15 @@ public sealed class GitHubObserver : IGitHubObserver
         }
     }
 
-    private sealed record RawResponse(ObserverError Error, JsonDocument? Json, Uri? Next, TimeSpan? RetryAfter);
+    private sealed record RawResponse(ObserverError Error, JsonDocument? Json, Uri? Next, TimeSpan? RetryAfter, GitHubRequestScope? NextScope = null);
 
-    private async Task<RawResponse> GetAsync(Uri url, CancellationToken ct)
+    private static readonly RawResponse Invalid = new(ObserverError.InvalidResponse, null, null, null);
+
+    private async Task<RawResponse> GetAsync(Uri url, GitHubRequestScope expected, CancellationToken ct)
     {
-        if (!IsAllowed(url))
+        if (!TryParseScope(url, out var scope) || scope != expected)
         {
-            return new RawResponse(ObserverError.InvalidResponse, null, null, null);
+            return Invalid;
         }
 
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
@@ -178,6 +301,12 @@ public sealed class GitHubObserver : IGitHubObserver
 
         using (response)
         {
+            // A handler that followed a redirect would report a different final URI: never accept that response.
+            if (response.RequestMessage?.RequestUri is { } final && final != url)
+            {
+                return Invalid;
+            }
+
             var retryAfter = ParseRetryAfter(response);
             switch (response.StatusCode)
             {
@@ -198,30 +327,45 @@ public sealed class GitHubObserver : IGitHubObserver
                 case >= HttpStatusCode.InternalServerError:
                     return new RawResponse(ObserverError.ProviderUnavailable, null, null, retryAfter);
                 default:
-                    return new RawResponse(ObserverError.InvalidResponse, null, null, null);
+                    return Invalid; // includes every 3xx redirect: destinations are never followed
             }
 
-            if (response.Content.Headers.ContentLength > 5_000_000)
+            if (response.Content.Headers.ContentLength > MaxBodyBytes)
             {
-                return new RawResponse(ObserverError.InvalidResponse, null, null, null);
+                return Invalid;
             }
 
             try
             {
+                // Enforce the body limit on the bytes actually received, also when Content-Length is absent or wrong.
                 await using var stream = await response.Content.ReadAsStreamAsync(ct);
-                var json = await JsonDocument.ParseAsync(stream, new JsonDocumentOptions { MaxDepth = 32 }, ct);
-                var next = ParseNext(response);
-                if (next is not null && !IsAllowed(next))
+                using var buffer = new MemoryStream();
+                var chunk = new byte[81920];
+                int read;
+                while ((read = await stream.ReadAsync(chunk, ct)) > 0)
                 {
-                    json.Dispose();
-                    return new RawResponse(ObserverError.InvalidResponse, null, null, null); // unsafe pagination link
+                    if (buffer.Length + read > MaxBodyBytes)
+                    {
+                        return Invalid;
+                    }
+
+                    buffer.Write(chunk, 0, read);
                 }
 
-                return new RawResponse(ObserverError.None, json, next, null);
+                buffer.Position = 0;
+                var next = ParseNext(response);
+                GitHubRequestScope? nextScope = null;
+                if (next is not null && !IsValidNext(scope, next, out nextScope))
+                {
+                    return Invalid; // pagination may not change host, operation, repository or skip pages
+                }
+
+                var json = await JsonDocument.ParseAsync(buffer, new JsonDocumentOptions { MaxDepth = 32 }, ct);
+                return new RawResponse(ObserverError.None, json, next, null, nextScope);
             }
             catch (JsonException)
             {
-                return new RawResponse(ObserverError.InvalidResponse, null, null, null);
+                return Invalid;
             }
         }
     }

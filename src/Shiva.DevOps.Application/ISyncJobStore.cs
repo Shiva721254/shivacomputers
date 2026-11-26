@@ -5,11 +5,28 @@ namespace Shiva.DevOps.Application;
 /// <summary>Proof of a current lease. The fencing version is checked inside every write transaction.</summary>
 public sealed record LeaseToken(Guid JobId, Guid InstallationId, string WorkerId, long FencingVersion, int Attempt);
 
+/// <summary>
+/// One repository as observed in a run, with the independent completeness of each child collection.
+/// Partial or not-modified collections never remove previously observed entries.
+/// </summary>
 public sealed record RepositorySnapshot(
     ObservedRepository Repository,
     IReadOnlyList<ObservedRef> Refs,
     IReadOnlyList<ObservedPullRequest> PullRequests,
-    IReadOnlyList<ObservedPipeline> Pipelines);
+    IReadOnlyList<ObservedPipeline> Pipelines,
+    CollectionState? RefsState = null,
+    CollectionState? PullRequestsState = null,
+    CollectionState? PipelinesState = null)
+{
+    public CollectionState RefsCompleteness => RefsState ?? CollectionState.Complete;
+
+    public CollectionState PullRequestsCompleteness => PullRequestsState ?? CollectionState.Complete;
+
+    public CollectionState PipelinesCompleteness => PipelinesState ?? CollectionState.Complete;
+
+    /// <summary>True when every child collection is either authoritative or an explicit not-modified response.</summary>
+    public bool ChildrenComplete => new[] { RefsCompleteness, PullRequestsCompleteness, PipelinesCompleteness }.All(c => c.IsAuthoritative || c.IsNotModified);
+}
 
 /// <summary>Everything one run decided; applied atomically or not at all.</summary>
 public sealed record SyncPlan(
@@ -47,7 +64,9 @@ public interface ISyncJobStore
 
     /// <summary>
     /// Atomically leases the next eligible job (queued, due for retry, or with an expired lease), skipping installations
-    /// that already have a live lease. Increments the fencing version.
+    /// that already have a live lease. Increments the fencing version. In the same transaction, jobs that already used
+    /// <see cref="SyncJob.MaxAttempts"/> attempts are moved to a terminal, audited Failed state and their leases released,
+    /// so the attempt budget also bounds expired-lease (crash) recovery.
     /// </summary>
     Task<LeaseToken?> ClaimNextAsync(string workerId, TimeSpan leaseDuration, DateTimeOffset now, CancellationToken ct);
 
