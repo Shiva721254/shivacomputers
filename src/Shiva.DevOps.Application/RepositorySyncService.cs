@@ -97,10 +97,14 @@ public sealed class RepositorySyncService(IProjectStore projects, ISyncJobStore 
         var complete = inventory.Status == ObservationStatus.Complete;
         var childrenComplete = snapshots.All(s => s.ChildrenComplete);
         var fullyComplete = complete && childrenComplete;
+        var childStates = snapshots.SelectMany(s => new[] { s.RefsCompleteness, s.PullRequestsCompleteness, s.PipelinesCompleteness }).ToList();
+        var childCode = childStates.Any(c => !c.IsAuthoritative && !c.IsNotModified)
+            ? "incomplete_child_observation"     // at least one collection is genuinely partial
+            : "child_not_modified_unverified";   // only unsolicited 304s: data preserved, freshness unverified
         return new SyncPlan(
             fullyComplete ? SyncDisposition.Complete : SyncDisposition.Partial,
             complete,
-            !complete ? "incomplete_inventory" : childrenComplete ? null : "incomplete_child_observation",
+            !complete ? "incomplete_inventory" : childrenComplete ? null : childCode,
             snapshots,
             MarkMissingAsLost: complete, // only a complete, authoritative inventory may report lost access
             MarkKnownAsStale: false,
@@ -117,8 +121,8 @@ public sealed class RepositorySyncService(IProjectStore projects, ISyncJobStore 
         return error switch
         {
             ObserverError.RateLimited => Retry(SyncDisposition.RateLimited, "rate_limited", canRetry, attempt, retryAfter, jitter, now, markStale: false),
-            // An inventory 304 without an inventory cache cannot prove anything: keep data, mark it stale, retry later.
-            ObserverError.NotModified => Retry(SyncDisposition.Partial, "not_modified_without_cache", canRetry, attempt, retryAfter, jitter, now, markStale: true),
+            // An unsolicited inventory 304 cannot prove anything: keep data, mark it stale, retry later.
+            ObserverError.NotModified => Retry(SyncDisposition.Partial, "inventory_not_modified_unverified", canRetry, attempt, retryAfter, jitter, now, markStale: true),
             ObserverError.ProviderUnavailable => Retry(SyncDisposition.ProviderUnavailable, "provider_unavailable", canRetry, attempt, retryAfter, jitter, now, markStale: true),
             ObserverError.PermissionDenied => Blocked(SyncDisposition.PermissionDenied, "permission_denied", InstallationStatus.Restricted, now),
             ObserverError.Unauthorized => Blocked(SyncDisposition.PermissionDenied, "credential_rejected", InstallationStatus.Restricted, now),

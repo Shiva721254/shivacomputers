@@ -494,33 +494,138 @@ public sealed class AuthorizationTests
         Assert.Equal(HttpStatusCode.OK, (await other.Client.PostAsync("/api/v1/auth/mfa/setup")).StatusCode);
     }
 
-    [Fact]
-    [Trait("Scenario", "R01-T06")]
-    public async Task FailedIdentityPersistenceDoesNotIssueMfaAuthority()
+    // ---- SDM-P01-R02 / IR03-F01: atomic MFA enrolment (real PostgreSQL transaction) ------------------------
+
+    private sealed record IdentityRow(bool TwoFactorEnabled, string SecurityStamp, long RecoveryCodeTokens, string? AuthenticatorKey);
+
+    /// <summary>Reads the committed account state through an independent connection (not the API's context).</summary>
+    private static async Task<IdentityRow> CommittedStateAsync(TestDatabase db, Guid userId) => new(
+        await db.ScalarAsync<bool>($"SELECT two_factor_enabled FROM sdm.identity_users WHERE id = '{userId}'"),
+        await db.ScalarAsync<string>($"SELECT security_stamp FROM sdm.identity_users WHERE id = '{userId}'"),
+        await db.ScalarAsync<long>($"SELECT count(*) FROM sdm.identity_user_tokens WHERE user_id = '{userId}' AND name = 'RecoveryCodes' AND value <> ''"),
+        await db.ScalarAsync<string?>($"SELECT value FROM sdm.identity_user_tokens WHERE user_id = '{userId}' AND name = 'AuthenticatorKey'"));
+
+    private static async Task<(TestDatabase Db, ApiFactory Api, EnrolmentFaultPlan Plan)> StartWithFaultsAsync()
     {
+        var plan = new EnrolmentFaultPlan();
         var db = await TestDatabase.CreateAsync();
-        await using var dbLease = db;
-        using var api = new ApiFactory(db, new TestClock(), services: s =>
+        var api = new ApiFactory(db, new TestClock(), services: s =>
         {
+            s.AddSingleton(plan);
             s.RemoveAll<IUserStore<AppUser>>();
-            s.AddScoped<IUserStore<AppUser>, FailingTwoFactorStore>();
+            s.AddScoped<IUserStore<AppUser>, StagedFaultUserStore>();
         });
+        return (db, api, plan);
+    }
+
+    /// <summary>
+    /// Runs one enrolment with a fault at the given persistence stage and asserts that nothing was committed, nothing
+    /// was disclosed, no MFA authority was issued, and that the account can still enrol afterwards.
+    /// </summary>
+    private static async Task AssertFaultRollsBackEverythingAsync(int stage, EnrolmentFault fault)
+    {
+        var (db, api, plan) = await StartWithFaultsAsync();
+        await using var dbLease = db;
+        using var apiLease = api;
         var owner = await api.ProvisionAsync(Roles.Owner, enrolMfa: false);
         await owner.SignInAsync();
         var setup = await owner.Client.PostAsync("/api/v1/auth/mfa/setup");
         Assert.Equal(HttpStatusCode.OK, setup.StatusCode);
         var key = (await setup.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("sharedKey").GetString()!;
+        var issuedBefore = (await owner.Client.JsonAsync("/api/v1/me")).GetProperty("sessionIssuedAt").GetDateTimeOffset();
+        var before = await CommittedStateAsync(db, owner.Id);
+
+        plan.Arm(stage, fault);
         var enable = await owner.Client.PostAsync("/api/v1/auth/mfa/enable", new { code = Totp.Code(key, api.Clock.GetUtcNow()) });
+
+        Assert.True(plan.Triggered, $"fault at stage {stage} was not reached");
         Assert.Equal(HttpStatusCode.Conflict, enable.StatusCode);
         Assert.DoesNotContain("recoveryCodes", await enable.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        var after = await CommittedStateAsync(db, owner.Id);
+        Assert.False(after.TwoFactorEnabled);                       // stage-1 write rolled back
+        Assert.Equal(0L, after.RecoveryCodeTokens);                 // stage-2 write rolled back
+        Assert.Equal(before.SecurityStamp, after.SecurityStamp);    // stamp unchanged: current session stays valid
+        Assert.Equal(before.AuthenticatorKey, after.AuthenticatorKey); // pending key kept: enrolment can be retried
         var me = await owner.Client.JsonAsync("/api/v1/me");
-        Assert.False(me.GetProperty("mfaSatisfied").GetBoolean());
         Assert.False(me.GetProperty("mfaEnabled").GetBoolean());
+        Assert.False(me.GetProperty("mfaSatisfied").GetBoolean());
         Assert.Equal(HttpStatusCode.Forbidden, (await owner.Client.PostAsync("/api/v1/projects", new { code = "NOPE", name = "Must fail" })).StatusCode);
+        Assert.Equal(1L, await db.ScalarAsync<long>($"SELECT count(*) FROM sdm.audit_events WHERE event_type = 'auth.mfa.enable' AND outcome = 'Failed'"));
+
+        // Recoverability: the same account enrols successfully once the fault is gone, keeping the session issue time.
+        plan.Disarm();
+        var retry = await owner.Client.PostAsync("/api/v1/auth/mfa/enable", new { code = Totp.Code(key, api.Clock.GetUtcNow()) });
+        Assert.Equal(HttpStatusCode.OK, retry.StatusCode);
+        var final = await CommittedStateAsync(db, owner.Id);
+        Assert.True(final.TwoFactorEnabled);
+        Assert.Equal(1L, final.RecoveryCodeTokens);
+        Assert.NotEqual(before.SecurityStamp, final.SecurityStamp);
+        var meAfter = await owner.Client.JsonAsync("/api/v1/me");
+        Assert.True(meAfter.GetProperty("mfaSatisfied").GetBoolean());
+        Assert.Equal(issuedBefore, meAfter.GetProperty("sessionIssuedAt").GetDateTimeOffset());
+    }
+
+    [Fact]
+    [Trait("Scenario", "R01-T06")]
+    public Task FailureDuringEnablementPersistenceRollsBackEverything() => AssertFaultRollsBackEverythingAsync(1, EnrolmentFault.FailedResult);
+
+    [Fact]
+    [Trait("Scenario", "R02-T01")]
+    public Task FailureDuringRecoveryCodePersistenceRollsBackEverything() => AssertFaultRollsBackEverythingAsync(2, EnrolmentFault.FailedResult);
+
+    [Fact]
+    [Trait("Scenario", "R02-T02")]
+    public Task FailureDuringSecurityStampPersistenceRollsBackEverything() => AssertFaultRollsBackEverythingAsync(3, EnrolmentFault.FailedResult);
+
+    [Theory]
+    [Trait("Scenario", "R02-T03")]
+    [InlineData(2, EnrolmentFault.Exception)]
+    [InlineData(3, EnrolmentFault.Exception)]
+    [InlineData(2, EnrolmentFault.Cancellation)]
+    [InlineData(3, EnrolmentFault.Cancellation)]
+    public Task ExceptionOrCancellationAfterEarlierWritesLeavesNoPartialState(int stage, EnrolmentFault fault) => AssertFaultRollsBackEverythingAsync(stage, fault);
+
+    [Fact]
+    [Trait("Scenario", "R02-T05")]
+    public async Task AuthorityAndRecoveryCodesAreIssuedOnlyAfterCommit()
+    {
+        var (db, api, plan) = await StartWithFaultsAsync();
+        await using var dbLease = db;
+        using var apiLease = api;
+        var owner = await api.ProvisionAsync(Roles.Owner, enrolMfa: false);
+        await owner.SignInAsync();
+        var setup = await owner.Client.PostAsync("/api/v1/auth/mfa/setup");
+        var key = (await setup.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("sharedKey").GetString()!;
+
+        // Last stage fails after codes were generated in memory: no codes, no MFA cookie.
+        plan.Arm(3, EnrolmentFault.FailedResult);
+        var failed = await owner.Client.PostAsync("/api/v1/auth/mfa/enable", new { code = Totp.Code(key, api.Clock.GetUtcNow()) });
+        Assert.Equal(HttpStatusCode.Conflict, failed.StatusCode);
+        Assert.DoesNotContain("recoveryCodes", await failed.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        // Any cookie set by the failed response (sliding renewal) is applied by the client; it must not carry MFA authority.
+        Assert.False((await owner.Client.JsonAsync("/api/v1/me")).GetProperty("mfaSatisfied").GetBoolean());
+        Assert.False((await CommittedStateAsync(db, owner.Id)).TwoFactorEnabled);
+
+        // Success: when the response arrives, an independent connection already sees the committed state, and the
+        // disclosed codes are exactly the committed ones (one redeems).
+        plan.Disarm();
+        var ok = await owner.Client.PostAsync("/api/v1/auth/mfa/enable", new { code = Totp.Code(key, api.Clock.GetUtcNow()) });
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        var committed = await CommittedStateAsync(db, owner.Id);
+        Assert.True(committed.TwoFactorEnabled);
+        Assert.Equal(1L, committed.RecoveryCodeTokens);
+        var codes = (await ok.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("recoveryCodes").EnumerateArray().Select(e => e.GetString()!).ToList();
+        Assert.Equal(10, codes.Count);
+        Assert.True((await owner.Client.JsonAsync("/api/v1/me")).GetProperty("mfaSatisfied").GetBoolean());
+        var fresh = api.NewClient();
+        await fresh.PostAsync("/api/v1/auth/login", new { email = owner.Email, password = owner.Password });
+        fresh.ResetCsrf();
+        Assert.Equal(HttpStatusCode.OK, (await fresh.PostAsync("/api/v1/auth/login/recovery", new { code = codes[4] })).StatusCode);
     }
 
     [Fact]
     [Trait("Scenario", "R01-T07")]
+    [Trait("Scenario", "R02-T04")]
     public async Task ConcurrentEnrolmentProducesOneConsistentState()
     {
         var (db, api) = await StartAsync();
@@ -562,6 +667,10 @@ public sealed class AuthorizationTests
         Assert.True(enabled);
         Assert.Equal(10, count);
         Assert.Equal(storedKey, keyAfter);
+        var committed = await CommittedStateAsync(db, owner.Id);   // independent connection: exactly one committed enrolment
+        Assert.True(committed.TwoFactorEnabled);
+        Assert.Equal(1L, committed.RecoveryCodeTokens);
+        Assert.Equal(1L, await db.ScalarAsync<long>($"SELECT count(*) FROM sdm.audit_events WHERE event_type = 'auth.mfa.enabled'"));
         var fresh = api.NewClient();
         await fresh.PostAsync("/api/v1/auth/login", new { email = owner.Email, password = owner.Password });
         fresh.ResetCsrf();
@@ -602,12 +711,53 @@ public sealed class AuthorizationTests
     private static string Password(TestUser user) => user.Password;
 }
 
-/// <summary>Identity store that refuses to persist MFA enablement, simulating a failed database write.</summary>
-internal sealed class FailingTwoFactorStore(SdmDbContext context, IdentityErrorDescriber? describer = null)
+public enum EnrolmentFault
+{
+    FailedResult = 0,
+    Exception = 1,
+    Cancellation = 2,
+}
+
+/// <summary>Which enrolment persistence stage fails, and how. Shared by the API host for one test.</summary>
+public sealed class EnrolmentFaultPlan
+{
+    public int Stage { get; private set; }
+    public EnrolmentFault Fault { get; private set; }
+    public bool Triggered { get; set; }
+
+    public void Arm(int stage, EnrolmentFault fault) => (Stage, Fault, Triggered) = (stage, fault, false);
+
+    public void Disarm() => Stage = 0;
+}
+
+/// <summary>
+/// Real EF Identity store with failure injection at the enrolment persistence stages. Once MFA is being enabled,
+/// UpdateAsync is called for (1) enablement, (2) recovery-code replacement and (3) security-stamp rotation. Earlier
+/// stages really persist (inside the endpoint's transaction); the armed stage fails, throws or is cancelled.
+/// </summary>
+internal sealed class StagedFaultUserStore(SdmDbContext context, EnrolmentFaultPlan plan, IdentityErrorDescriber? describer = null)
     : UserStore<AppUser, AppRole, SdmDbContext, Guid>(context, describer)
 {
-    public override Task<IdentityResult> UpdateAsync(AppUser user, CancellationToken cancellationToken = default) =>
-        user.TwoFactorEnabled
-            ? Task.FromResult(IdentityResult.Failed(new IdentityError { Code = "simulated", Description = "Simulated persistence failure." }))
-            : base.UpdateAsync(user, cancellationToken);
+    private int stage;
+
+    public override Task<IdentityResult> UpdateAsync(AppUser user, CancellationToken cancellationToken = default)
+    {
+        if (!user.TwoFactorEnabled || plan.Stage == 0)
+        {
+            return base.UpdateAsync(user, cancellationToken);
+        }
+
+        if (++stage != plan.Stage)
+        {
+            return base.UpdateAsync(user, cancellationToken);
+        }
+
+        plan.Triggered = true;
+        return plan.Fault switch
+        {
+            EnrolmentFault.Exception => throw new InvalidOperationException("Simulated persistence exception."),
+            EnrolmentFault.Cancellation => throw new OperationCanceledException("Simulated cancellation before commit."),
+            _ => Task.FromResult(IdentityResult.Failed(new IdentityError { Code = "simulated", Description = "Simulated persistence failure." })),
+        };
+    }
 }

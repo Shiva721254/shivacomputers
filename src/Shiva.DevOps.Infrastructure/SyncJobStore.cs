@@ -171,22 +171,18 @@ public sealed class SyncJobStore(SdmDbContext db) : ISyncJobStore
         db.SyncRuns.Add(run);
 
         var seenRepositoryIds = new HashSet<Guid>();
-        var childDataUnavailable = false;
         foreach (var snapshot in plan.Repositories)
         {
-            var (repository, previouslyObserved) = await UpsertRepositoryAsync(snapshot.Repository, plan, ct);
+            var repository = await UpsertRepositoryAsync(snapshot.Repository, plan, ct);
             seenRepositoryIds.Add(repository.Id);
             var access = await UpsertAccessAsync(installation.Id, repository.Id, snapshot.Repository.Archived, plan.ObservedAt, ct);
 
-            // A 304 only proves "unchanged" when cached observations from an earlier run exist.
-            var states = new[] { snapshot.RefsCompleteness, snapshot.PullRequestsCompleteness, snapshot.PipelinesCompleteness };
-            var notModifiedWithoutCache = !previouslyObserved && states.Any(c => c.IsNotModified);
-            childDataUnavailable |= notModifiedWithoutCache;
-
+            // Each collection is judged on its own state in this run. A repository having been observed before says
+            // nothing about whether its branch, PR or CI collections were ever complete, so it is never used as evidence.
             await ApplyRefsAsync(repository.Id, snapshot.Refs, snapshot.RefsCompleteness, plan.ObservedAt, ct);
             await ApplyPullRequestsAsync(repository.Id, snapshot.PullRequests, snapshot.PullRequestsCompleteness, plan.ObservedAt, ct);
             await ApplyPipelinesAsync(repository.Id, snapshot.Pipelines, snapshot.PipelinesCompleteness, plan.ObservedAt, ct);
-            if (!snapshot.ChildrenComplete || notModifiedWithoutCache)
+            if (!snapshot.ChildrenComplete)
             {
                 access.MarkStale(); // repository is reachable, but part of its last-known data was not refreshed
             }
@@ -216,13 +212,13 @@ public sealed class SyncJobStore(SdmDbContext db) : ISyncJobStore
             installation.SetStatus(status);
         }
 
-        // Never report success when a child collection could not be established from fresh or cached data.
+        // Defense in depth: a plan that claims success while a child collection is not authoritative is downgraded.
         var nextState = plan.NextState;
         var disposition = plan.Disposition;
         var errorCode = plan.ErrorCode;
-        if (childDataUnavailable && nextState == SyncJobState.Succeeded)
+        if (nextState == SyncJobState.Succeeded && plan.Repositories.Any(r => !r.ChildrenComplete))
         {
-            (nextState, disposition, errorCode) = (SyncJobState.Partial, SyncDisposition.Partial, "not_modified_without_cache");
+            (nextState, disposition, errorCode) = (SyncJobState.Partial, SyncDisposition.Partial, "incomplete_child_observation");
         }
 
         run.Finish(disposition, plan.CompleteInventory, errorCode, now);
@@ -251,7 +247,7 @@ public sealed class SyncJobStore(SdmDbContext db) : ISyncJobStore
     private Task<SyncJob?> FindByKeyAsync(Guid installationId, string key, CancellationToken ct) =>
         db.SyncJobs.AsNoTracking().FirstOrDefaultAsync(j => j.InstallationId == installationId && j.IdempotencyKey == key, ct);
 
-    private async Task<(Repository Repository, bool PreviouslyObserved)> UpsertRepositoryAsync(ObservedRepository observed, SyncPlan plan, CancellationToken ct)
+    private async Task<Repository> UpsertRepositoryAsync(ObservedRepository observed, SyncPlan plan, CancellationToken ct)
     {
         var account = await db.GitHubAccounts.FirstOrDefaultAsync(a => a.Provider == ProviderKind.GitHub && a.ExternalId == observed.Owner.ExternalId, ct);
         if (account is null)
@@ -271,11 +267,11 @@ public sealed class SyncJobStore(SdmDbContext db) : ISyncJobStore
             repository = Repository.Discover(account.Id, observed.ExternalId, observed.FullName, observed.Visibility, observed.DefaultBranch,
                 observed.Archived, plan.ProviderMode, plan.ObservedAt);
             db.Repositories.Add(repository);
-            return (repository, false);
+            return repository;
         }
 
         repository.ApplyObservation(account.Id, observed.FullName, observed.Visibility, observed.DefaultBranch, observed.Archived, plan.ObservedAt);
-        return (repository, true);
+        return repository;
     }
 
     private async Task<InstallationRepository> UpsertAccessAsync(Guid installationId, Guid repositoryId, bool archived, DateTimeOffset at, CancellationToken ct)
@@ -298,7 +294,7 @@ public sealed class SyncJobStore(SdmDbContext db) : ISyncJobStore
     {
         if (state.IsNotModified)
         {
-            return; // 304: cached observations stay exactly as they are
+            return; // unsolicited 304: last-known observations stay exactly as they are; nothing is inferred
         }
 
         var existing = await db.RepositoryRefs.Where(r => r.RepositoryId == repositoryId).ToListAsync(ct);

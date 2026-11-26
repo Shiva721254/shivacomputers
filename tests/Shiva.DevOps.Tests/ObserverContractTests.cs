@@ -1,4 +1,7 @@
 using System.Net;
+using System.Text;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Shiva.DevOps.Application;
 using Shiva.DevOps.Domain;
 using Shiva.DevOps.Infrastructure;
@@ -14,8 +17,7 @@ public sealed class ObserverContractTests
     private static (GitHubObserver Observer, FixtureHandler Handler) Create(Func<HttpRequestMessage, HttpResponseMessage> respond)
     {
         var handler = new FixtureHandler(respond);
-        var http = new HttpClient(handler) { BaseAddress = GitHubObserver.Origin };
-        return (new GitHubObserver(http, _ => ValueTask.FromResult<string?>(null), TimeProvider.System), handler);
+        return (GitHubObserver.ForControlledTransport(handler, _ => ValueTask.FromResult<string?>(null), TimeProvider.System), handler);
     }
 
     private static string RepoJson(long id, string name, bool archived = false) =>
@@ -89,8 +91,10 @@ public sealed class ObserverContractTests
     [Trait("Scenario", "P01-T17")]
     public void ObserverRefusesAnyOtherOrigin()
     {
-        var http = new HttpClient(new FixtureHandler(_ => new HttpResponseMessage())) { BaseAddress = new Uri("https://evil.example/") };
-        Assert.Throws<ArgumentException>(() => new GitHubObserver(http, _ => ValueTask.FromResult<string?>(null), TimeProvider.System));
+        // The adapter owns its client and origin; callers cannot supply a client with another base address.
+        Assert.Equal(new Uri("https://api.github.com/"), GitHubObserver.Origin);
+        Assert.DoesNotContain(typeof(GitHubObserver).GetConstructors(), c => c.GetParameters().Any(p => p.ParameterType == typeof(HttpClient)));
+        Assert.False(GitHubObserver.IsAllowed(new Uri("https://evil.example/installation/repositories?per_page=100")));
     }
 
     [Fact]
@@ -299,7 +303,7 @@ public sealed class ObserverContractTests
     }
 
     [Fact]
-    [Trait("Scenario", "R01-T13")]
+    [Trait("Category", "DefenseInDepth")]
     public async Task AResponseFromAFollowedRedirectIsRejected()
     {
         // Simulates a misconfigured handler that silently followed a redirect to another destination.
@@ -375,6 +379,134 @@ public sealed class ObserverContractTests
             return FixtureHandler.Json(BranchesJson("main"));
         });
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => observer.GetRefsAsync(Installation, Repo, cts.Token));
+    }
+
+    // ---- SDM-P01-R02 / IR03-F03: enforceable no-redirect production transport ------------------------------
+
+    private static readonly IReadOnlyDictionary<string, string> NoHeaders = new Dictionary<string, string>();
+
+    [Fact]
+    [Trait("Scenario", "R02-T08")]
+    public void ProductionTransportHasAutomaticRedirectsDisabled()
+    {
+        using var handler = GitHubObserver.CreateProductionHandler();
+        Assert.False(handler.AllowAutoRedirect);
+        Assert.False(handler.UseCookies);
+        Assert.Equal(DecompressionMethods.None, handler.AutomaticDecompression);
+        Assert.True(GitHubObserver.CreateProduction(_ => ValueTask.FromResult<string?>(null), TimeProvider.System).AutomaticRedirectsDisabled);
+        // The production factory is not used by application startup: the real adapter stays disabled.
+        Assert.IsType<SyntheticGitHubObserver>(SyntheticResolution());
+    }
+
+    private static IGitHubObserver SyntheticResolution()
+    {
+        var services = new ServiceCollection();
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:Sdm"] = "Host=127.0.0.1;Database=unused",
+            ["Observer:Mode"] = "Synthetic",
+        }).Build();
+        services.AddSingleton(TimeProvider.System);
+        services.AddSdmInfrastructure(config);
+        using var provider = services.BuildServiceProvider();
+        return provider.GetRequiredService<IGitHubObserver>();
+    }
+
+    [Fact]
+    [Trait("Scenario", "R02-T08")]
+    public void RedirectCapableTransportsAreRefusedBeforeAnyRequest()
+    {
+        Func<CancellationToken, ValueTask<string?>> token = _ => ValueTask.FromResult<string?>(null);
+        Assert.Throws<ArgumentException>(() => GitHubObserver.ForControlledTransport(new SocketsHttpHandler { AllowAutoRedirect = true }, token, TimeProvider.System));
+        Assert.Throws<ArgumentException>(() => GitHubObserver.ForControlledTransport(new HttpClientHandler(), token, TimeProvider.System)); // default follows redirects
+        Assert.Throws<ArgumentException>(() => GitHubObserver.ForControlledTransport(new PassThroughHandler(GitHubObserver.CreateProductionHandler()), token, TimeProvider.System));
+        Assert.Throws<ArgumentException>(() => GitHubObserver.ForControlledTransport(new UnknownHandler(), token, TimeProvider.System));
+        GitHubObserver.EnsureNoAutomaticRedirects(new HttpClientHandler { AllowAutoRedirect = false });   // accepted
+    }
+
+    [Fact]
+    [Trait("Scenario", "R01-T13")]
+    [Trait("Scenario", "R02-T09")]
+    public async Task RedirectIsPreventedOverTheRealProductionTransport()
+    {
+        await using var server = new LoopbackTlsServer((sni, target) => sni == "api.github.com"
+            ? (302, new Dictionary<string, string> { ["Location"] = "https://redirect-target.test/steal?per_page=100" }, [], false)
+            : (200, NoHeaders, Encoding.UTF8.GetBytes("[]"), false));
+        var handler = GitHubObserver.CreateProductionHandler();   // the actual production transport configuration
+        server.Attach(handler);                                    // test-only: route to loopback and trust the fixture cert
+        var observer = GitHubObserver.ForControlledTransport(handler, _ => ValueTask.FromResult<string?>("fixture-token-not-a-secret"), TimeProvider.System);
+
+        var result = await observer.GetRefsAsync(Installation, Repo, CancellationToken.None);
+
+        Assert.Empty(server.Errors);
+        Assert.Equal(ObserverError.InvalidResponse, result.Error);
+        Assert.Empty(result.Items);
+        Assert.Equal(1, server.RequestsTo("api.github.com"));
+        Assert.Equal(0, server.ConnectionsTo("redirect-target.test"));   // no connection was even attempted
+        Assert.Equal(0, server.RequestsTo("redirect-target.test"));
+        Assert.Single(server.Requests);
+        Assert.Equal("/repositories/101/branches?per_page=100", server.Requests[0].Target);
+    }
+
+    [Fact]
+    [Trait("Scenario", "R02-T09")]
+    public async Task ControlExperimentShowsTheFixtureDetectsAFollowedRedirect()
+    {
+        // Sensitivity check: with redirects enabled (refused for the observer) the same server sees the second request.
+        await using var server = new LoopbackTlsServer((sni, target) => sni == "api.github.com"
+            ? (302, new Dictionary<string, string> { ["Location"] = "https://redirect-target.test/steal" }, [], false)
+            : (200, NoHeaders, Encoding.UTF8.GetBytes("[]"), false));
+        using var unsafeHandler = new SocketsHttpHandler { AllowAutoRedirect = true };
+        server.Attach(unsafeHandler);
+        using var raw = new HttpClient(unsafeHandler, disposeHandler: false);
+        var response = await raw.GetAsync(new Uri("https://api.github.com/repositories/101/branches?per_page=100"));
+        Assert.Empty(server.Errors);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(1, server.RequestsTo("redirect-target.test"));
+        Assert.Equal(1, server.ConnectionsTo("redirect-target.test"));
+    }
+
+    [Fact]
+    [Trait("Scenario", "R01-T14")]
+    [Trait("Scenario", "R02-T09")]
+    public async Task OversizedBodyWithoutContentLengthIsRejectedOverTheRealTransport()
+    {
+        var big = new byte[GitHubObserver.MaxBodyBytes + 4096];
+        big[0] = (byte)'[';
+        Array.Fill(big, (byte)' ', 1, big.Length - 1);
+        await using var server = new LoopbackTlsServer((_, _) => (200, NoHeaders, big, true));
+        var handler = GitHubObserver.CreateProductionHandler();
+        server.Attach(handler);
+        var observer = GitHubObserver.ForControlledTransport(handler, _ => ValueTask.FromResult<string?>(null), TimeProvider.System);
+        var result = await observer.GetRefsAsync(Installation, Repo, CancellationToken.None);
+        Assert.DoesNotContain(server.Errors, e => !e.StartsWith("IOException", StringComparison.Ordinal));   // client may abort the oversized body
+        Assert.Equal(ObserverError.InvalidResponse, result.Error);
+        Assert.Equal(1, server.RequestsTo("api.github.com"));
+    }
+
+    [Fact]
+    [Trait("Scenario", "R01-T11")]
+    [Trait("Scenario", "R02-T09")]
+    public async Task HostilePaginationIsNeverRequestedOverTheRealTransport()
+    {
+        await using var server = new LoopbackTlsServer((_, _) => (200,
+            new Dictionary<string, string> { ["Link"] = "<https://api.github.com/repositories/999/branches?per_page=100&page=2>; rel=\"next\"" },
+            Encoding.UTF8.GetBytes(BranchesJson("main")), false));
+        var handler = GitHubObserver.CreateProductionHandler();
+        server.Attach(handler);
+        var observer = GitHubObserver.ForControlledTransport(handler, _ => ValueTask.FromResult<string?>(null), TimeProvider.System);
+        var result = await observer.GetRefsAsync(Installation, Repo, CancellationToken.None);
+        Assert.Empty(server.Errors);
+        Assert.Equal(ObserverError.InvalidResponse, result.Error);
+        Assert.Single(server.Requests);
+    }
+
+    private sealed class PassThroughHandler(HttpMessageHandler inner) : DelegatingHandler(inner);
+
+    private sealed class UnknownHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
     }
 }
 

@@ -1,4 +1,8 @@
 using System.Net;
+using System.Net.Security;
+using System.Net.Sockets;
+using System.Security.Cryptography.X509Certificates;
+using System.Text;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -439,7 +443,7 @@ public static class Totp
 }
 
 /// <summary>Controlled HTTP fixture for the real GitHub adapter: records every request; never touches the network.</summary>
-public sealed class FixtureHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
+public sealed class FixtureHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler, IControlledHttpFixture
 {
     public List<(HttpMethod Method, Uri Uri)> Requests { get; } = [];
 
@@ -458,6 +462,155 @@ public sealed class FixtureHandler(Func<HttpRequestMessage, HttpResponseMessage>
         }
 
         return response;
+    }
+}
+
+/// <summary>
+/// Isolated loopback HTTPS server for transport verification. Every TLS connection is accepted on 127.0.0.1 whatever
+/// host name the client asked for; requests are counted per SNI host so a test can prove that a destination was never
+/// contacted. Uses an ephemeral self-signed certificate that only the test's client callback trusts. No external I/O.
+/// </summary>
+public sealed class LoopbackTlsServer : IAsyncDisposable
+{
+    private readonly TcpListener listener = new(IPAddress.Loopback, 0);
+    private readonly CancellationTokenSource stop = new();
+    private readonly Func<string, string, (int Status, IReadOnlyDictionary<string, string> Headers, byte[] Body, bool OmitContentLength)> respond;
+    private readonly Task loop;
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> connections = new(StringComparer.OrdinalIgnoreCase);
+    private readonly System.Collections.Concurrent.ConcurrentQueue<(string Sni, string HostHeader, string Target)> requests = new();
+
+    public LoopbackTlsServer(Func<string, string, (int Status, IReadOnlyDictionary<string, string> Headers, byte[] Body, bool OmitContentLength)> respond)
+    {
+        this.respond = respond;
+        Certificate = CreateCertificate("api.github.com", "redirect-target.test");
+        listener.Start();
+        loop = Task.Run(AcceptLoopAsync);
+    }
+
+    public X509Certificate2 Certificate { get; }
+
+    public System.Collections.Concurrent.ConcurrentQueue<string> Errors { get; } = new();
+
+    public int Port => ((IPEndPoint)listener.LocalEndpoint).Port;
+
+    /// <summary>TCP connections the client opened, keyed by the host name it believed it was connecting to.</summary>
+    public int ConnectionsTo(string host) => connections.TryGetValue(host, out var n) ? n : 0;
+
+    public IReadOnlyList<(string Sni, string HostHeader, string Target)> Requests => requests.ToList();
+
+    public int RequestsTo(string host) => requests.Count(r => string.Equals(r.Sni, host, StringComparison.OrdinalIgnoreCase) || r.HostHeader.StartsWith(host, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Points a client handler at this server for every host, counting connection attempts per host.</summary>
+    public void Attach(SocketsHttpHandler handler)
+    {
+        handler.UseProxy = false;   // test-only: talk to the loopback server directly, never through an environment proxy
+        handler.ConnectCallback = async (context, ct) =>
+        {
+            connections.AddOrUpdate(context.DnsEndPoint.Host, 1, (_, n) => n + 1);
+            var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+            await socket.ConnectAsync(new IPEndPoint(IPAddress.Loopback, Port), ct);
+            return new NetworkStream(socket, ownsSocket: true);
+        };
+        var thumbprint = Certificate.Thumbprint;
+        handler.SslOptions = new SslClientAuthenticationOptions
+        {
+            RemoteCertificateValidationCallback = (_, cert, _, _) => cert is not null && string.Equals(new X509Certificate2(cert).Thumbprint, thumbprint, StringComparison.Ordinal),
+        };
+    }
+
+    private async Task AcceptLoopAsync()
+    {
+        while (!stop.IsCancellationRequested)
+        {
+            TcpClient client;
+            try
+            {
+                client = await listener.AcceptTcpClientAsync(stop.Token);
+            }
+            catch (Exception) when (stop.IsCancellationRequested)
+            {
+                return;
+            }
+
+            _ = Task.Run(() => HandleAsync(client));
+        }
+    }
+
+    private async Task HandleAsync(TcpClient client)
+    {
+        using (client)
+        await using (var tls = new SslStream(client.GetStream(), leaveInnerStreamOpen: false))
+        {
+            try
+            {
+                await tls.AuthenticateAsServerAsync(new SslServerAuthenticationOptions { ServerCertificate = Certificate }, stop.Token);
+                var header = new StringBuilder();
+                var buffer = new byte[1];
+                while (!header.ToString().EndsWith("\r\n\r\n", StringComparison.Ordinal) && header.Length < 16_384
+                       && await tls.ReadAsync(buffer, stop.Token) == 1)
+                {
+                    header.Append((char)buffer[0]);
+                }
+
+                var lines = header.ToString().Split("\r\n");
+                var target = lines[0].Split(' ').ElementAtOrDefault(1) ?? string.Empty;
+                var host = lines.FirstOrDefault(l => l.StartsWith("Host:", StringComparison.OrdinalIgnoreCase))?[5..].Trim() ?? string.Empty;
+                var sni = tls.TargetHostName;
+                requests.Enqueue((sni, host, target));
+                var (status, headers, body, omitLength) = respond(sni, target);
+                var response = new StringBuilder($"HTTP/1.1 {status} Fixture\r\nConnection: close\r\n");
+                if (!omitLength)
+                {
+                    response.Append($"Content-Length: {body.Length}\r\n");
+                }
+
+                foreach (var (k, v) in headers)
+                {
+                    response.Append($"{k}: {v}\r\n");
+                }
+
+                response.Append("\r\n");
+                await tls.WriteAsync(Encoding.ASCII.GetBytes(response.ToString()), stop.Token);
+                await tls.WriteAsync(body, stop.Token);
+                await tls.FlushAsync(stop.Token);
+            }
+            catch (Exception ex)
+            {
+                Errors.Enqueue(ex.GetType().Name + ": " + ex.Message);   // surfaced to tests; never contains secrets
+            }
+        }
+    }
+
+    private static X509Certificate2 CreateCertificate(params string[] hosts)
+    {
+        using var key = System.Security.Cryptography.RSA.Create(2048);
+        var request = new CertificateRequest("CN=sdm-loopback-fixture", key, System.Security.Cryptography.HashAlgorithmName.SHA256, System.Security.Cryptography.RSASignaturePadding.Pkcs1);
+        var san = new SubjectAlternativeNameBuilder();
+        foreach (var host in hosts)
+        {
+            san.AddDnsName(host);
+        }
+
+        request.CertificateExtensions.Add(san.Build());
+        request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new System.Security.Cryptography.Oid("1.3.6.1.5.5.7.3.1")], false));
+        using var cert = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddHours(1));
+        return X509CertificateLoader.LoadPkcs12(cert.Export(X509ContentType.Pkcs12), null);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await stop.CancelAsync();
+        listener.Stop();
+        try
+        {
+            await loop;
+        }
+        catch (OperationCanceledException)
+        {
+        }
+
+        Certificate.Dispose();
+        stop.Dispose();
     }
 }
 

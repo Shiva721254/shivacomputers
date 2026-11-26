@@ -7,7 +7,9 @@ public sealed record LeaseToken(Guid JobId, Guid InstallationId, string WorkerId
 
 /// <summary>
 /// One repository as observed in a run, with the independent completeness of each child collection.
-/// Partial or not-modified collections never remove previously observed entries.
+/// Partial, failed or not-modified collections never remove previously observed entries. Phase 1 has no
+/// collection-specific validator cache, so an (unsolicited) HTTP 304 is never authoritative: it preserves the
+/// last-known observations but leaves that collection incomplete.
 /// </summary>
 public sealed record RepositorySnapshot(
     ObservedRepository Repository,
@@ -24,8 +26,11 @@ public sealed record RepositorySnapshot(
 
     public CollectionState PipelinesCompleteness => PipelinesState ?? CollectionState.Complete;
 
-    /// <summary>True when every child collection is either authoritative or an explicit not-modified response.</summary>
-    public bool ChildrenComplete => new[] { RefsCompleteness, PullRequestsCompleteness, PipelinesCompleteness }.All(c => c.IsAuthoritative || c.IsNotModified);
+    /// <summary>True only when every child collection was completely and authoritatively retrieved in this run.</summary>
+    public bool ChildrenComplete => new[] { RefsCompleteness, PullRequestsCompleteness, PipelinesCompleteness }.All(c => c.IsAuthoritative);
+
+    /// <summary>True when at least one child collection was answered with HTTP 304 (preserved, not refreshed).</summary>
+    public bool AnyNotModified => new[] { RefsCompleteness, PullRequestsCompleteness, PipelinesCompleteness }.Any(c => c.IsNotModified);
 }
 
 /// <summary>Everything one run decided; applied atomically or not at all.</summary>

@@ -25,3 +25,15 @@ ChatGPT's independent review of candidate `33b3619` raised findings F01–F06. R
 | R01-T19–T20 | F06 provenance | git ls-tree comparison of the 83 protected blobs/modes; evidence and browser run bound to the final commit |
 
 The original P01-T17 allowlist test was tightened to the exact endpoint shapes required by F03.
+
+## SDM-P01-R02 residual remediation
+ChatGPT's independent review of R01 candidate `86b252d` (tree `04bf18c3…`) raised three residual findings. R02 is limited to 12 authorized paths and adds 10 scenarios, so **70 scenarios** are dispositioned in the R02 evidence package.
+
+| Finding | Correction | Scenarios |
+|---|---|---|
+| IR03-F01 Atomic MFA enrolment | Enable, recovery codes and security stamp now commit in one PostgreSQL transaction on the request's scoped context, which Identity's EF store shares. The user row is locked `FOR UPDATE` and eligibility rechecked inside it. Any failed result, exception or cancellation rolls back and clears tracked changes. The session and codes are issued only after commit. | R01-T06, R01-T07 (strengthened); R02-T01–T05 |
+| IR03-F02 Collection-specific cache correctness | An unsolicited HTTP 304 is never authoritative. It preserves last-known rows, marks the repository Stale and makes the run Partial (`child_not_modified_unverified`). Repository-level history is no longer used as evidence of collection completeness. | R01-T09 (strengthened); R02-T06, R02-T07 |
+| IR03-F03 Actual redirect prevention | The adapter owns its transport. `CreateProduction` uses a `SocketsHttpHandler` with `AllowAutoRedirect = false`. `ForControlledTransport` refuses redirect-capable handlers and delegating chains. Verified over a real TLS loopback transport: zero requests reach the redirect target. | R01-T13 (strengthened); R02-T08, R02-T09 |
+| Scope and provenance | 94 R02-protected and 83 originally protected files unchanged; verifiable Git bundle | R02-T10 |
+
+Tests that treated repository-level history as cache evidence, or post-redirect detection as prevention, were replaced. The post-redirect check is kept only as a defense-in-depth test.

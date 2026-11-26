@@ -8,6 +8,12 @@ using Shiva.DevOps.Domain;
 
 namespace Shiva.DevOps.Infrastructure;
 
+/// <summary>
+/// Marker for in-process HTTP test doubles that answer requests without network I/O and never issue requests of
+/// their own. Only such fixtures, or a socket/client handler with redirects disabled, may back the GitHub observer.
+/// </summary>
+public interface IControlledHttpFixture;
+
 /// <summary>The exact Phase 1 GET operations the adapter may perform.</summary>
 public enum GitHubOperation
 {
@@ -25,7 +31,8 @@ public sealed record GitHubRequestScope(GitHubOperation Operation, long? Reposit
 /// Narrow, read-only GitHub REST adapter. Disabled in Phase 1: it is never registered by dependency injection and is
 /// exercised only against controlled HTTP fixtures. Only GET requests matching an exact approved endpoint shape on the
 /// fixed origin https://api.github.com are possible. Pagination links must keep the same operation, repository and
-/// fixed query, and may only advance the page. Redirects are never followed and response bodies are size-capped.
+/// fixed query, and may only advance the page. The adapter owns its transport, which cannot follow redirects; 3xx
+/// responses are rejected; response bodies are size-capped.
 /// </summary>
 public sealed partial class GitHubObserver : IGitHubObserver
 {
@@ -38,19 +45,66 @@ public sealed partial class GitHubObserver : IGitHubObserver
     private readonly Func<CancellationToken, ValueTask<string?>> tokenSource;
     private readonly TimeProvider time;
 
-    public GitHubObserver(HttpClient http, Func<CancellationToken, ValueTask<string?>> tokenSource, TimeProvider time)
+    private GitHubObserver(HttpMessageHandler transport, Func<CancellationToken, ValueTask<string?>> tokenSource, TimeProvider time)
     {
-        if (http.BaseAddress is not null && http.BaseAddress != Origin)
-        {
-            throw new ArgumentException("The GitHub observer only talks to https://api.github.com.", nameof(http));
-        }
-
-        this.http = http;
+        EnsureNoAutomaticRedirects(transport);
+        this.http = new HttpClient(transport, disposeHandler: true) { BaseAddress = Origin, Timeout = TimeSpan.FromSeconds(30) };
         this.tokenSource = tokenSource;
         this.time = time;
-        this.http.Timeout = TimeSpan.FromSeconds(30);
-        // Note: the HttpClient handler must not follow redirects. Independently of the handler, any response whose final
-        // request URI differs from the validated URI, and every 3xx status, is rejected below.
+    }
+
+    /// <summary>True for every constructed instance: construction fails unless the transport cannot follow redirects.</summary>
+    public bool AutomaticRedirectsDisabled => true;
+
+    /// <summary>
+    /// The only production construction path. The adapter owns its transport: a <see cref="SocketsHttpHandler"/> with
+    /// automatic redirects disabled, no cookies and no decompression (so the body limit applies to wire bytes).
+    /// Still disabled in Phase 1: nothing in application startup calls this.
+    /// </summary>
+    public static GitHubObserver CreateProduction(Func<CancellationToken, ValueTask<string?>> tokenSource, TimeProvider time) =>
+        new(CreateProductionHandler(), tokenSource, time);
+
+    /// <summary>The production transport configuration (exposed so it can be inspected and tested).</summary>
+    public static SocketsHttpHandler CreateProductionHandler() => new()
+    {
+        AllowAutoRedirect = false,
+        MaxAutomaticRedirections = 1,          // irrelevant while redirects are off; never a chain
+        UseCookies = false,
+        AutomaticDecompression = DecompressionMethods.None,
+        ConnectTimeout = TimeSpan.FromSeconds(10),
+        PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+        MaxResponseHeadersLength = 64,         // KiB
+        MaxConnectionsPerServer = 4,
+    };
+
+    /// <summary>
+    /// Controlled transport for verification only (fixtures and isolated loopback servers). The same transport contract
+    /// is enforced: a redirect-capable transport is refused before any request can be made.
+    /// </summary>
+    public static GitHubObserver ForControlledTransport(HttpMessageHandler transport, Func<CancellationToken, ValueTask<string?>> tokenSource, TimeProvider time) =>
+        new(transport, tokenSource, time);
+
+    /// <summary>
+    /// Enforces the no-redirect transport contract. Accepted: <see cref="SocketsHttpHandler"/> or
+    /// <see cref="HttpClientHandler"/> with <c>AllowAutoRedirect == false</c>, or a handler that declares itself an
+    /// <see cref="IControlledHttpFixture"/> (an in-process test double that answers without network I/O).
+    /// Refused: any delegating handler chain (it could re-issue requests) and every other handler type.
+    /// </summary>
+    public static void EnsureNoAutomaticRedirects(HttpMessageHandler transport)
+    {
+        ArgumentNullException.ThrowIfNull(transport);
+        var allowed = transport switch
+        {
+            DelegatingHandler => false,
+            SocketsHttpHandler sockets => !sockets.AllowAutoRedirect,
+            HttpClientHandler client => !client.AllowAutoRedirect,
+            IControlledHttpFixture => true,
+            _ => false,
+        };
+        if (!allowed)
+        {
+            throw new ArgumentException("The GitHub observer requires a transport that cannot follow redirects (AllowAutoRedirect = false).", nameof(transport));
+        }
     }
 
     public ProviderMode Mode => ProviderMode.GitHub;
@@ -301,7 +355,8 @@ public sealed partial class GitHubObserver : IGitHubObserver
 
         using (response)
         {
-            // A handler that followed a redirect would report a different final URI: never accept that response.
+            // Defense in depth: the transport cannot follow redirects (see EnsureNoAutomaticRedirects); should a final URI
+            // ever differ from the validated one, the response is still rejected.
             if (response.RequestMessage?.RequestUri is { } final && final != url)
             {
                 return Invalid;

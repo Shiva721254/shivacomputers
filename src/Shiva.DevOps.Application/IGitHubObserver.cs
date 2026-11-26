@@ -56,7 +56,10 @@ public sealed record ObserverResult<T>(
     public static ObserverResult<T> Ok(IReadOnlyList<T> items, ProviderMode mode, DateTimeOffset at) =>
         new(ObservationStatus.Complete, items, ObserverError.None, mode, at);
 
-    /// <summary>HTTP 304: the provider says nothing changed and sent no body. Items are empty; callers must keep cached data.</summary>
+    /// <summary>
+    /// HTTP 304 without a request validator from us (Phase 1 sends none): non-authoritative. Items are empty; callers
+    /// keep last-known data and must not infer that the collection is complete.
+    /// </summary>
     public static ObserverResult<T> NotModified(ProviderMode mode, DateTimeOffset at) =>
         new(ObservationStatus.Stale, [], ObserverError.NotModified, mode, at);
 
@@ -67,7 +70,8 @@ public sealed record ObserverResult<T>(
 
 /// <summary>
 /// Completeness of one child collection (branches, pull requests or CI runs) of a repository observation.
-/// Only an authoritative (complete, error-free) collection may remove previously observed entries.
+/// Only an authoritative (complete, error-free) collection may remove previously observed entries or count as
+/// complete; a not-modified (304) collection is preserved but never authoritative.
 /// </summary>
 public sealed record CollectionState(ObservationStatus Status, ObserverError Error)
 {

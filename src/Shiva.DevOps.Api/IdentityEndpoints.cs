@@ -276,7 +276,7 @@ public static class IdentityEndpoints
             return Results.Ok(new MfaSetupResponse(key, $"otpauth://totp/{label}?secret={key}&issuer={Uri.EscapeDataString("Shiva DevOps Manager")}&digits=6"));
         }).RequireAuthorization(Policies.Authenticated);
 
-        auth.MapPost("/mfa/enable", async (CodeRequest request, HttpContext context, UserManager<AppUser> users, SignInManager<AppUser> signIn, MfaEnrolmentLimiter limiter) =>
+        auth.MapPost("/mfa/enable", async (CodeRequest request, HttpContext context, UserManager<AppUser> users, SignInManager<AppUser> signIn, MfaEnrolmentLimiter limiter, SdmDbContext db) =>
         {
             var user = await users.GetUserAsync(context.User);
             if (user is null)
@@ -298,6 +298,7 @@ public static class IdentityEndpoints
                 return Problem(409, "mfa_already_enabled", "MFA is already enabled.");
             }
 
+            // The code is validated before anything is written.
             var code = StrictCode(request.Code);
             if (code is null || !await users.VerifyTwoFactorTokenAsync(user, users.Options.Tokens.AuthenticatorTokenProvider, code))
             {
@@ -305,45 +306,92 @@ public static class IdentityEndpoints
                 return Problem(422, "invalid_code", "The verification code is not valid.");
             }
 
-            // SetTwoFactorEnabledAsync is guarded by the Identity concurrency stamp: of two concurrent enrolments only
-            // one can persist; the other fails here and never receives recovery codes or an MFA-satisfied session.
-            IdentityResult enabled;
-            try
+            var outcome = await EnrolAtomicallyAsync(db, users, user.Id, code, context.RequestAborted);
+            if (outcome.Codes is null)
             {
-                enabled = await users.SetTwoFactorEnabledAsync(user, true);
-            }
-            catch (DbUpdateException)
-            {
-                enabled = IdentityResult.Failed();
+                await Audit(context, "auth.mfa.enable", outcome.Conflict ? AuditOutcome.Denied : AuditOutcome.Failed, outcome.Reason, user.Id);
+                return outcome.Conflict
+                    ? Problem(409, "mfa_already_enabled", "MFA is already enabled.")
+                    : Problem(409, "mfa_enrolment_conflict", "Enrolment could not be completed; nothing was changed. Try again.");
             }
 
-            if (!enabled.Succeeded)
-            {
-                DiscardPendingIdentityChanges(context);
-                await Audit(context, "auth.mfa.enable", AuditOutcome.Failed, "enrolment not persisted", user.Id);
-                return Problem(409, "mfa_enrolment_conflict", "Enrolment changed concurrently. Sign in again.");
-            }
-
-            var codes = (await users.GenerateNewTwoFactorRecoveryCodesAsync(user, 10))?.ToList();
-            var stamp = codes is { Count: 10 } ? await users.UpdateSecurityStampAsync(user) : IdentityResult.Failed();   // other sessions must sign in again with MFA
-            if (codes is not { Count: 10 } || !stamp.Succeeded)
-            {
-                DiscardPendingIdentityChanges(context);
-                var current = await users.FindByIdAsync(user.Id.ToString());
-                if (current is not null)
-                {
-                    await users.SetTwoFactorEnabledAsync(current, false);   // best-effort rollback; never leave MFA on without codes
-                }
-
-                await Audit(context, "auth.mfa.enable", AuditOutcome.Failed, "recovery codes or stamp not persisted", user.Id);
-                return Problem(409, "mfa_enrolment_conflict", "Enrolment could not be completed. Sign in again.");
-            }
-
-            await SignInSessionAsync(context, signIn, user, mfa: true, context.User.FindFirst(Policies.SessionIssuedClaimType)?.Value);
+            // Only after a successful commit: issue the MFA-satisfied session (original issue time kept) and disclose codes.
+            await SignInSessionAsync(context, signIn, outcome.User!, mfa: true, context.User.FindFirst(Policies.SessionIssuedClaimType)?.Value);
             await Audit(context, "auth.mfa.enabled", AuditOutcome.Succeeded, "recovery codes issued (not logged)", user.Id);
             context.Response.Headers.CacheControl = "no-store";
-            return Results.Ok(new RecoveryCodesResponse(codes));
+            return Results.Ok(new RecoveryCodesResponse(outcome.Codes));
         }).RequireAuthorization(Policies.Authenticated);
+    }
+
+    private sealed record EnrolmentOutcome(IReadOnlyList<string>? Codes, AppUser? User, bool Conflict, string Reason);
+
+    /// <summary>
+    /// Enables MFA, stores recovery codes and rotates the security stamp in ONE PostgreSQL transaction. Identity's EF
+    /// store shares this request's scoped <see cref="SdmDbContext"/>, so its SaveChanges calls join the transaction.
+    /// The user row is locked FOR UPDATE and eligibility is re-checked inside the transaction, which serializes
+    /// concurrent enrolments for the same account. Any failed result, exception or cancellation rolls everything back
+    /// and discards tracked changes; nothing is committed, disclosed or signed in unless every step succeeded.
+    /// </summary>
+    private static async Task<EnrolmentOutcome> EnrolAtomicallyAsync(SdmDbContext db, UserManager<AppUser> users, Guid userId, string code, CancellationToken ct)
+    {
+        db.ChangeTracker.Clear();   // never let entities loaded earlier in the request leak into this unit of work
+        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted, ct);
+        try
+        {
+            var locked = await db.Users.FromSqlInterpolated($"SELECT * FROM sdm.identity_users WHERE id = {userId} FOR UPDATE").SingleOrDefaultAsync(ct);
+            if (locked is null)
+            {
+                return await AbortAsync("account missing", conflict: false);
+            }
+
+            if (locked.TwoFactorEnabled)
+            {
+                return await AbortAsync("already enrolled (concurrent request committed first)", conflict: true);
+            }
+
+            if (!await users.VerifyTwoFactorTokenAsync(locked, users.Options.Tokens.AuthenticatorTokenProvider, code))
+            {
+                return await AbortAsync("authenticator key changed during enrolment", conflict: false);
+            }
+
+            if (!(await users.SetTwoFactorEnabledAsync(locked, true)).Succeeded)
+            {
+                return await AbortAsync("enable not persisted", conflict: false);
+            }
+
+            var codes = (await users.GenerateNewTwoFactorRecoveryCodesAsync(locked, 10))?.ToList();
+            if (codes is not { Count: 10 })
+            {
+                return await AbortAsync("recovery codes not persisted", conflict: false);
+            }
+
+            if (!(await users.UpdateSecurityStampAsync(locked)).Succeeded)   // other sessions must sign in again with MFA
+            {
+                return await AbortAsync("security stamp not persisted", conflict: false);
+            }
+
+            await tx.CommitAsync(ct);
+            return new EnrolmentOutcome(codes, locked, Conflict: false, "committed");
+        }
+        catch (Exception ex) when (ex is DbUpdateException or InvalidOperationException or OperationCanceledException or Npgsql.NpgsqlException)
+        {
+            return await AbortAsync(ex is OperationCanceledException ? "cancelled before commit" : "persistence error", conflict: false);
+        }
+
+        async Task<EnrolmentOutcome> AbortAsync(string reason, bool conflict)
+        {
+            try
+            {
+                await tx.RollbackAsync(CancellationToken.None);
+            }
+            catch (InvalidOperationException)
+            {
+                // already completed or connection broken: PostgreSQL discards the uncommitted transaction
+            }
+
+            db.ChangeTracker.Clear();
+            return new EnrolmentOutcome(null, null, conflict, reason);
+        }
     }
 
     private static async Task<IResult> CompleteSecondFactorAsync(HttpContext context, UserManager<AppUser> users, SignInManager<AppUser> signIn, string? code, bool recovery)
