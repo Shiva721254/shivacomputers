@@ -1,0 +1,20 @@
+{
+  "folders": [
+    { "name": "📘 Overview (README)", "path": "." },
+    { "name": "🌐 Website – shivacomputers.nl", "path": "sites/main-web" },
+    { "name": "🌐 Website – Assist", "path": "sites/assist-site" },
+    { "name": "🌐 Website – Rescue", "path": "sites/rescue-site" },
+    { "name": "🛠️ Product – Shiva Assist", "path": "products/shiva-assist" },
+    { "name": "🛠️ Product – Rescue OS", "path": "products/rescue-os" },
+    { "name": "📐 Engineering", "path": "engineering" },
+    { "name": "⚙️ Infrastructure (DevOps)", "path": "infrastructure" }
+  ],
+  "settings": {
+    "files.exclude": {
+      "sites": true,
+      "products": true,
+      "engineering": true,
+      "infrastructure": true
+    }
+  }
+}
