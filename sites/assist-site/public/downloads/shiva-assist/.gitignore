@@ -1,0 +1,4 @@
+# Release binaries and manifests are uploaded with SFTP, never committed.
+*
+!.htaccess
+!.gitignore

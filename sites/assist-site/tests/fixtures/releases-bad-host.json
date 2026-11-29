@@ -1,0 +1,50 @@
+{
+  "schema": "shiva.assist.releases/1.0",
+  "releases": [
+    {
+      "version": "1.0.0",
+      "channel": "stable",
+      "published": "2027-03-01",
+      "minimumWindows": "10.0.19045",
+      "architectures": [
+        "x64"
+      ],
+      "downloadUrl": "https://assist.shivacomputers.nl/files/ShivaAssistSetup-1.0.0.exe",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sizeBytes": 52428800,
+      "notes": {
+        "nl": "Eerste stabiele versie.",
+        "en": "First stable release."
+      }
+    },
+    {
+      "version": "1.2.0",
+      "channel": "stable",
+      "published": "2027-05-01",
+      "minimumWindows": "10.0.19045",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "downloadUrl": "https://evil.example.com/setup.exe",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sizeBytes": 55574528,
+      "notes": {
+        "nl": "Sneller scannen.",
+        "en": "Faster scanning."
+      }
+    },
+    {
+      "version": "1.10.0-preview.1",
+      "channel": "preview",
+      "published": "2027-05-10",
+      "minimumWindows": "10.0.19045",
+      "architectures": [
+        "x64"
+      ],
+      "downloadUrl": "https://assist.shivacomputers.nl/files/ShivaAssistSetup-1.10.0-preview.1.exe",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sizeBytes": 56623104
+    }
+  ]
+}
