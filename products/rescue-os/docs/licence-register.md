@@ -1,0 +1,33 @@
+# Licence register
+
+Every component that ships on the Shiva Rescue OS media is listed here **before** it is added.
+Until the review for release gate G3 is complete, the media is for internal use by Shiva Computers technicians
+only and is not sold or given to third parties (development plan, section 9).
+
+| Component | Version / source | Licence | Used for | Since | Review |
+|---|---|---|---|---|---|
+| Shiva Rescue technician tool | this repository | Proprietary (Shiva Computers) | Scan, reports | R0 | n/a |
+| .NET runtime (bundled in the tool) | Microsoft, 10.0 | MIT | Runtime | R0 | ☐ |
+| Debian 13 base system | deb.debian.org | DFSG licences (mixed, mostly GPL) | Live system | R0 | ☐ |
+| Linux firmware (non-free-firmware) | Debian | Redistributable, per vendor | Wi-Fi, GPU, CPU microcode | R0 | ☐ |
+| live-build | Debian | GPL-3.0+ | Build only (not shipped) | R0 | n/a |
+| smartmontools | Debian | GPL-2.0+ | SMART/NVMe health | R0 | ☐ |
+| nvme-cli | Debian | GPL-2.0 | NVMe tools | R0 | ☐ |
+| util-linux (lsblk, blockdev, blkid) | Debian | GPL-2.0+ and others | Disk inventory, read-only guard | R0 | ☐ |
+| Memtest86+ | Debian | GPL-2.0 | Memory test (boot menu) | R0 | ☐ |
+| GRUB, shim-signed | Debian | GPL-3.0+ / BSD-2-Clause | UEFI and Secure Boot | R1 | ☐ |
+| Ventoy | ventoy.net | GPL-3.0 | Prototype media only | R0 | ☐ |
+| Avalonia UI | NuGet | MIT | Technician GUI | R1 | ☐ |
+| Windows PE + ADK | Microsoft | Microsoft licence terms | Windows repair (R2) | R2 | ☐ |
+| GNU ddrescue | Debian | GPL-3.0+ | Imaging failing disks | R2 | ☐ |
+| TestDisk / PhotoRec | Debian | GPL-2.0+ | File recovery | R2 | ☐ |
+| Microsoft Safety Scanner | Microsoft download | Microsoft licence terms | On-demand malware scan; downloaded per job, expires after 10 days | R2 | ☐ |
+| Sysinternals utilities | Microsoft download | Sysinternals licence terms (no transfer to third parties) | Technician use on supported devices; not on distributed media | R2 | ☐ |
+| DaRT | n/a | Legacy | **Excluded** from the build | n/a | n/a |
+
+## Obligations for distribution (only relevant after G3)
+
+- **GPL components:** provide the corresponding source code, or a written offer, with any distributed copy.
+  Keep licence texts on the media (`/usr/share/doc/*/copyright` is included by Debian).
+- **Windows PE:** use only for deployment and recovery; check the ADK licence before any distribution.
+- **Proprietary tools:** include only with written permission or a licence that allows commercial use.

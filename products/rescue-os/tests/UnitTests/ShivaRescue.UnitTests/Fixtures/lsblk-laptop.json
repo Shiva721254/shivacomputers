@@ -1,0 +1,20 @@
+{
+   "blockdevices": [
+      {"name":"loop0", "path":"/dev/loop0", "type":"loop", "size":812154880, "model":null, "serial":null, "tran":null, "ro":true, "rm":false, "fstype":"squashfs", "label":null, "pttype":null, "mountpoints":["/run/live/rootfs/filesystem.squashfs"]},
+      {"name":"sda", "path":"/dev/sda", "type":"disk", "size":256060514304, "model":"SAMPLE USB SSD", "serial":"RESCUE0001", "tran":"usb", "ro":false, "rm":true, "fstype":null, "label":null, "pttype":"gpt", "mountpoints":[null],
+         "children": [
+            {"name":"sda1", "path":"/dev/sda1", "type":"part", "size":32212254720, "model":null, "serial":null, "tran":null, "ro":false, "rm":true, "fstype":"iso9660", "label":"SHIVA_RESCUE", "pttype":"gpt", "mountpoints":["/run/live/medium"]},
+            {"name":"sda2", "path":"/dev/sda2", "type":"part", "size":223847235584, "model":null, "serial":null, "tran":null, "ro":false, "rm":true, "fstype":"exfat", "label":"SHIVA_DATA", "pttype":"gpt", "mountpoints":["/srv/shiva-data"]}
+         ]
+      },
+      {"name":"nvme0n1", "path":"/dev/nvme0n1", "type":"disk", "size":512110190592, "model":"SAMPLE NVMe SSD 512GB", "serial":"SAMPLE0000000001", "tran":"nvme", "ro":true, "rm":false, "fstype":null, "label":null, "pttype":"gpt", "mountpoints":[null],
+         "children": [
+            {"name":"nvme0n1p1", "path":"/dev/nvme0n1p1", "type":"part", "size":272629760, "model":null, "serial":null, "tran":null, "ro":true, "rm":false, "fstype":"vfat", "label":"SYSTEM", "pttype":"gpt", "mountpoints":[null]},
+            {"name":"nvme0n1p2", "path":"/dev/nvme0n1p2", "type":"part", "size":16777216, "model":null, "serial":null, "tran":null, "ro":true, "rm":false, "fstype":null, "label":null, "pttype":"gpt", "mountpoints":[null]},
+            {"name":"nvme0n1p3", "path":"/dev/nvme0n1p3", "type":"part", "size":510745919488, "model":null, "serial":null, "tran":null, "ro":true, "rm":false, "fstype":"BitLocker", "label":null, "pttype":"gpt", "mountpoints":[null]},
+            {"name":"nvme0n1p4", "path":"/dev/nvme0n1p4", "type":"part", "size":1073741824, "model":null, "serial":null, "tran":null, "ro":false, "rm":false, "fstype":"ntfs", "label":"Recovery", "pttype":"gpt", "mountpoints":[null]}
+         ]
+      },
+      {"name":"zram0", "path":"/dev/zram0", "type":"disk", "size":4294967296, "model":null, "serial":null, "tran":null, "ro":false, "rm":false, "fstype":"swap", "label":null, "pttype":null, "mountpoints":["[SWAP]"]}
+   ]
+}

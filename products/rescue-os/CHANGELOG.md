@@ -1,0 +1,56 @@
+# Changelog
+
+All notable changes are recorded here. Versions follow [Semantic Versioning](https://semver.org/).
+
+## [0.2.1] - 2026-11-15 (Windows development)
+
+### Fixed
+- `SystemRoot` path check used `/` and rejected every path on Windows; it now uses the platform separator.
+- A unit test created a folder with `:` in its name, which Windows does not allow.
+
+### Added
+- `.gitattributes`: Linux scripts and live-build files keep LF line endings when edited on Windows.
+- README: developing on Windows (what works where, WSL 2, editors).
+
+## [0.2.0] - 2026-11-15 (Unified architecture)
+
+Restructured to the Unified Architecture Specification (SC-RO-UAS v2.1).
+
+### Changed
+- Solution renamed to `ShivaRescueOS.slnx`; projects follow Clean Architecture:
+  `Domain`, `Application` (was Core), `Infrastructure` (new), `Adapters.Linux` (was Linux), `CLI` (was Cli).
+- Diagnostic checks split into **platform adapters** (Linux: sysfs, lsblk, smartctl) that return normalized data,
+  and **shared rules** in `Application/Rules` that judge it once for every platform (DRY).
+- `scan` now runs the `full-diagnostics` **workflow**; reports use schema `shiva.rescue.scan/1.1`
+  (adds the `workflow` block; all 1.0 fields unchanged).
+- A healthy drive is reported as "No health problems reported" (SMART is evidence, not a lifetime guarantee).
+- Every workflow run needs a job number and recorded consent (`--job`, `--consent`).
+- Reports and a JSON-lines audit log are written per job to `--reports` (default: vault or `./reports`).
+- Build files moved: `live/` → `build/Linux/`, `scripts/test-vm.sh` → `tests/SystemTests/`.
+
+### Added
+- `ICommandExecutor` with a **tool manifest** (`configuration/tool-manifest.json`): typed arguments, anchored device
+  patterns, target scope, manifest safety class overrides the caller's, SHA-256 check for shared-partition tools,
+  time limits, and an audit record for every request including refusals.
+- `PermissionService`: one authorization policy for commands (consent for reads; approved planned action with
+  matching target for copy/write/destructive).
+- **Workflow engine**: JSON workflows (`workflows/`), action catalog and registry, strict loader, validator
+  (approval gate before changing steps, CopyData consent, no continue-after-failure for changing steps),
+  prerequisites, per-step time limits, stop/continue/route failure behaviour.
+- Capability results (Supported / Unsupported / Unavailable / Denied) and the standard `OperationResult`
+  (operation id, outcome, exit code, findings, remediation).
+- Environment detection (Linux rescue, Linux, Windows, WinPE) and adapter selection in the composition root;
+  hosts without adapters report Unsupported explicitly.
+- CLI: `workflow list | validate | run`, `environment`.
+- Workflows: `full-diagnostics`, `storage-health` (ready); `windows-startup-repair`, `safe-imaging` (defined; their
+  repair actions arrive in Release 2, so validation reports them as not available and nothing runs).
+- `build/WindowsPE/Build-WinPE.ps1` (written, not yet run), `build/BootableMedia/assemble-media.sh`.
+- Architecture tests enforcing the dependency rule; integration tests with real processes and the shipped
+  configuration. ADRs 0009–0012; ADR-0008 revised.
+
+## [0.1.0] - 2026-11-15 (Release 0: prototype)
+
+### Added
+- Domain model, approval policy per safety class, read-only checks, redaction and serial hashing,
+  `shiva-rescue` CLI with JSON export, kernel read-only guard, Debian 13 live-build configuration,
+  ISO build script, QEMU/OVMF safety test, CI, ADRs 0001–0008, licence register.

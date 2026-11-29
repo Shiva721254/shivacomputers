@@ -1,0 +1,4 @@
+# Shiva Rescue OS: make every customer disk and partition read-only as soon as it appears (ADR-07).
+# Loop, RAM, optical and device-mapper devices are excluded: they are the live system itself
+# or technician volumes opened on purpose.
+ACTION=="add|change", SUBSYSTEM=="block", KERNEL!="loop*|ram*|zram*|sr*|dm-*|md*", RUN+="/usr/local/sbin/shiva-readonly-guard %k"

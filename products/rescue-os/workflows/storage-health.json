@@ -1,0 +1,15 @@
+{
+  "schema": "shiva.rescue.workflow/1.0",
+  "workflowId": "storage-health",
+  "name": "Storage health check",
+  "version": "1.0",
+  "description": "Quick disk check. A failing disk stops the workflow and routes the technician to safe imaging.",
+  "requiresConsent": ["Diagnose"],
+  "steps": [
+    { "action": "DetectEnvironment" },
+    { "action": "CollectStorageInventory" },
+    { "action": "CheckBitLockerStatus", "onFailure": "continue" },
+    { "action": "CheckDiskHealth", "onFailure": "route:safe-imaging", "requires": ["CollectStorageInventory"] },
+    { "action": "GenerateDiagnosticReport" }
+  ]
+}

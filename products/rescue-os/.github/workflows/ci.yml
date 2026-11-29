@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      build_iso:
+        description: Build the live ISO
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build (warnings are errors)
+        run: dotnet build ShivaRescueOS.slnx --configuration Debug
+
+      - name: Test
+        run: dotnet test ShivaRescueOS.slnx --no-build --logger "trx;LogFileName=results.trx" --results-directory test-results
+
+      - name: Shellcheck
+        run: shellcheck -x build/Linux/*.sh build/Linux/auto/* build/Linux/config/hooks/normal/*.hook.chroot build/Linux/config/includes.chroot/usr/local/sbin/shiva-readonly-guard build/BootableMedia/*.sh tests/SystemTests/*.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: test-results
+
+  iso:
+    name: Build live ISO
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.build_iso)
+    runs-on: ubuntu-24.04
+    container:
+      image: debian:trixie
+      options: --privileged
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - name: Install build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends live-build git ca-certificates curl libicu-dev
+          curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
+          bash /tmp/dotnet-install.sh --channel 10.0 --install-dir /usr/share/dotnet
+          ln -s /usr/share/dotnet/dotnet /usr/local/bin/dotnet
+
+      - uses: actions/checkout@v4
+
+      - name: Write serial-hash key from secret
+        env:
+          SHIVA_HASH_KEY: ${{ secrets.SHIVA_HASH_KEY }}
+        run: |
+          if [ -n "$SHIVA_HASH_KEY" ]; then
+            printf '%s' "$SHIVA_HASH_KEY" > /tmp/hash.key
+          fi
+
+      - name: Build ISO
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          if [ -f /tmp/hash.key ]; then
+            build/Linux/build-iso.sh --hash-key-file /tmp/hash.key
+          else
+            build/Linux/build-iso.sh
+          fi
+          rm -f /tmp/hash.key
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shiva-rescue-os-iso
+          path: |
+            out/*.iso
+            out/SHA256SUMS
+          retention-days: 14

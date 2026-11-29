@@ -1,0 +1,26 @@
+#!/bin/sh
+# Runs inside the image during the build.
+set -eu
+
+# Permissions that Git cannot carry reliably.
+chmod 0755 /usr/local/sbin/shiva-readonly-guard
+chmod 0440 /etc/sudoers.d/shiva-rescue
+if [ -f /usr/local/bin/shiva-rescue ]; then
+    chmod 0755 /usr/local/bin/shiva-rescue
+fi
+if [ -f /etc/shiva-rescue/hash.key ]; then
+    chmod 0400 /etc/shiva-rescue/hash.key
+fi
+
+# No automatic mounting of customer disks, ever.
+if [ -e /lib/systemd/system/udisks2.service ] || [ -e /usr/lib/systemd/system/udisks2.service ]; then
+    systemctl mask udisks2.service
+fi
+
+# No listening network services by default (NFR-05).
+for unit in ssh.service avahi-daemon.service cups.service; do
+    systemctl mask "$unit" 2>/dev/null || true
+done
+
+# Validate the sudoers fragment so a typo cannot lock the technician out.
+visudo -cf /etc/sudoers.d/shiva-rescue

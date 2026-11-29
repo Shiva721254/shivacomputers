@@ -1,0 +1,16 @@
+{
+  "schema": "shiva.rescue.workflow/1.0",
+  "workflowId": "safe-imaging",
+  "name": "Safe imaging of a failing disk",
+  "version": "1.0",
+  "description": "Images a failing disk to encrypted technician storage with minimal extra reads. Imaging arrives in Release 2.",
+  "requiresConsent": ["Diagnose", "CopyData"],
+  "steps": [
+    { "action": "DetectEnvironment" },
+    { "action": "CollectStorageInventory" },
+    { "action": "CheckBitLockerStatus" },
+    { "action": "RequestRepairApproval" },
+    { "action": "CreateDiskImage", "requires": ["RequestRepairApproval"], "timeoutSeconds": 43200 },
+    { "action": "GenerateRepairReport" }
+  ]
+}
