@@ -14,3 +14,7 @@ A udev rule calls shiva-readonly-guard for every disk and partition, which sets 
 ## Consequences
 
 Writes need an explicit, approved unlock (Release 2). Verified on loop devices; partition handling is verified in the VM test.
+
+## Phase 5 safety candidate (28 November 2026)
+
+Source-only partial hardening: remove label-authorized write re-enablement; verify the guard's direct read-only observation; reject absent/mismatched write targets and unknown typed arguments. Hash equality in the legacy VM harness is now INCONCLUSIVE, not PASS. Canonical identity, boot/backing topology, diagnostic admission after guard failure and automated guest evidence remain BLOCKED. Do not deploy or distribute an ISO from this candidate. See docs/DISK-SAFETY-VERIFICATION.md. No build or tests were executed; historical verification statements do not verify this candidate.

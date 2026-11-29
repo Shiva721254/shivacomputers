@@ -156,3 +156,7 @@ secret `SHIVA_HASH_KEY`.
 4. Return Unsupported or Unavailable explicitly. Never fall back silently to another method.
 5. Never log, print or export a product key, password or BitLocker recovery key. Use `Redactor`.
 6. Every parser gets a recorded fixture; every shipped component goes into the licence register first.
+
+## Phase 5 safety candidate (28 November 2026)
+
+Source-only partial hardening: remove label-authorized write re-enablement; verify the guard's direct read-only observation; reject absent/mismatched write targets and unknown typed arguments. Hash equality in the legacy VM harness is now INCONCLUSIVE, not PASS. Canonical identity, boot/backing topology, diagnostic admission after guard failure and automated guest evidence remain BLOCKED. Do not deploy or distribute an ISO from this candidate. See docs/DISK-SAFETY-VERIFICATION.md. No build or tests were executed; historical verification statements do not verify this candidate.

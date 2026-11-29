@@ -5,6 +5,20 @@ namespace ShivaAssist.Tests;
 
 public sealed class HistoryTests
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void UndoCompletionDoesNotEstablishAVerifiedFix(bool completed)
+    {
+        var result = Startup with { JobId = "undo", Completed = completed };
+        var undo = RepairVerification.UnverifiedUndo(result, Startup.JobId);
+        Assert.Equal(RepairVerdict.Inconclusive, undo.Verdict);
+        Assert.Equal(completed, undo.Completed);
+        Assert.Equal(Startup.JobId, undo.Undoes);
+        Assert.Equal(result.Rollback, undo.Rollback);
+        Assert.Equal(RepairVerdict.Fixed, result.Verdict);
+    }
+
     private static string Line(RepairResult r) => RepairJson.Serialize(r).ReplaceLineEndings(" ");
 
     private static readonly RepairResult Startup = new()

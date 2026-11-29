@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Boots the ISO in QEMU with UEFI firmware (OVMF) and a test "customer" disk, then proves that the
-# read-only scan changed nothing on that disk (release gate G0/G1 safety test).
+# Legacy manual QEMU scenario. Hash equality alone is NOT a safety pass.
+# Automated guest diagnostic execution and block-layer write-denial evidence remain blocked.
+# Do not execute under the source-only Phase 5 authorization.
 #
 # Usage:
 #   scripts/test-vm.sh out/shiva-rescue-os-0.1.0-amd64.iso [--secure-boot] [--headless]
@@ -73,7 +74,8 @@ qemu-system-x86_64 \
 after=$(sha256sum "$disk" | cut -d' ' -f1)
 echo "Customer test disk SHA-256 after:  $after"
 if [ "$before" = "$after" ]; then
-    echo "PASS: the customer disk is unchanged."
+    echo "INCONCLUSIVE: hashes match, but diagnostic execution and block-layer write denial are not proven." >&2
+    exit 78
 else
     echo "FAIL: the customer disk was modified during a read-only session." >&2
     exit 1

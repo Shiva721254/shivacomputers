@@ -34,6 +34,22 @@ public class ToolManifestTests
 
 public class CommandValidatorTests
 {
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(99)]
+    public void Unknown_argument_kinds_cannot_bypass_the_allowlist(int kind) =>
+        Assert.NotEmpty(CommandValidator.Validate(Request(null, new CommandArgument((ArgumentKind)kind, "--smart=off")), Smartctl));
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("\u0000")]
+    public void Empty_or_null_character_arguments_are_refused(string value) =>
+        Assert.NotEmpty(CommandValidator.Validate(Request(null, CommandArgument.Literal(value)), Smartctl));
+
+    [Fact]
+    public void Device_arguments_require_a_target() =>
+        Assert.NotEmpty(CommandValidator.Validate(Request(null, CommandArgument.Device("/dev/sda")), Smartctl));
+
     private static readonly ToolDefinition Smartctl = ToolManifest.Parse("""
         { "schema": "shiva.rescue.tools/1.0", "version": "1", "tools": [
           { "id": "smartctl", "platforms": ["linux"], "executable": "smartctl", "searchPaths": ["/usr/sbin"],

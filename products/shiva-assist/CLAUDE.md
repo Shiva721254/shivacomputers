@@ -77,3 +77,7 @@ Adds NETWORK-WIFI-SERVICE-001 and NET.WIFI.START; starts only a stopped automati
 - Do not log keys, passwords, BitLocker secrets, customer identifiers, unsanitized paths or other sensitive evidence. Do not add registry cleaners, RAM boosters, forced driver updates, SSD defragmentation, fake health scores or permanent unattended remote access.
 - Keep English and formal Dutch synchronized; run translation, unit, integration and VM checks appropriate to the change. Do not mistake an unsigned lab installer for a customer download.
 - Report exact HEAD, changed files, test counts, CI run IDs, unverified cases, risks and follow-up work. Do not merge or release without explicit authorization.
+
+## SC-MASTER-002 Phase 5 candidate (28 November 2026)
+
+Current bounded authorization supersedes historical instructions to fetch, build, test, push, trigger CI or release. None of those actions is authorized. This is a partial source-only candidate, not acceptance. Undo execution no longer establishes Fixed; privileged approval, UI elevation, audit and transport integration remain blocked. See docs/PRIVILEGED-REPAIR-SECURITY.md and the separate evidence archive. Preserve existing work and the exact 17-path scope; do not expand it without owner authorization.

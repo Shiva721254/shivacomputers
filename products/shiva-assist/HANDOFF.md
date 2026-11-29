@@ -336,3 +336,7 @@ shortcut, repair/reinstall, major upgrade, uninstall and retained customer data 
 2. Azure Artifact Signing Organization Public Trust validation (NL KVK *eenmanszaak*, Pay-As-You-Go) + GitHub OIDC secrets/variables + `PUBLISHER_IDENTITY_OID`.
 3. STRATO `assist.shivacomputers.nl` staging & live deployment (immutable versioned files uploaded first, `releases.json` uploaded last, `assist-site` PHPUnit validation).
 4. Clean Windows 11 x64 & ARM64 customer install/upgrade/uninstall validation showing Publisher: Shiva Computers in SmartScreen.
+
+## SC-MASTER-002 Phase 5 candidate (28 November 2026)
+
+Current bounded authorization supersedes historical instructions to fetch, build, test, push, trigger CI or release. None of those actions is authorized. This is a partial source-only candidate, not acceptance. Undo execution no longer establishes Fixed; privileged approval, UI elevation, audit and transport integration remain blocked. See docs/PRIVILEGED-REPAIR-SECURITY.md and the separate evidence archive. Preserve existing work and the exact 17-path scope; do not expand it without owner authorization.

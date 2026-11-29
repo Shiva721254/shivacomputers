@@ -9,6 +9,8 @@ services:
     environment:
       APP_ENV: development
       APP_URL: http://localhost:8080
+      RESCUE_SITE_URL: http://localhost:8082
+      ASSIST_SITE_URL: http://localhost:8083
       # Messages from the contact form are saved here instead of being emailed.
       STORAGE_PATH: /tmp/shivacomputers-storage
     # Only your own code is linked, so vendor/ stays inside the image.
@@ -16,6 +18,7 @@ services:
       - ./config:/var/www/html/config:ro
       - ./data:/var/www/html/data:ro
       - ./public:/var/www/html/public:ro
+      - ./shiva-nav:/var/www/html/shiva-nav:ro
       - ./src:/var/www/html/src:ro
       - ./tests:/var/www/html/tests:ro
       - ./translations:/var/www/html/translations:ro

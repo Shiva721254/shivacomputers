@@ -79,6 +79,14 @@ public interface IRepairExecutor
 /// <summary>Decides the verdict by comparing the finding before and after the repair.</summary>
 public static class RepairVerification
 {
+    /// <summary>Undo completion records execution, not an independently verified repair.</summary>
+    public static RepairResult UnverifiedUndo(RepairResult result, string originalJobId)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        ArgumentException.ThrowIfNullOrWhiteSpace(originalJobId);
+        return result with { Verdict = RepairVerdict.Inconclusive, Undoes = originalJobId };
+    }
+
     public static RepairVerdict Judge(Finding before, Finding? after, RepairResult result)
     {
         ArgumentNullException.ThrowIfNull(before);

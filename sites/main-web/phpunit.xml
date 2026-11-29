@@ -8,4 +8,12 @@
             <directory>tests</directory>
         </testsuite>
     </testsuites>
+    <php>
+        <env name="APP_ENV" value="production" force="true"/>
+        <env name="APP_URL" value="https://shivacomputers.nl" force="true"/>
+        <env name="RESCUE_SITE_URL" value="https://rescue.shivacomputers.nl" force="true"/>
+        <env name="ASSIST_SITE_URL" value="https://assist.shivacomputers.nl" force="true"/>
+        <env name="REMOTE_SUPPORT_URL" value="" force="true"/>
+        <env name="STORAGE_PATH" value="/tmp/shivacomputers-phpunit" force="true"/>
+    </php>
 </phpunit>

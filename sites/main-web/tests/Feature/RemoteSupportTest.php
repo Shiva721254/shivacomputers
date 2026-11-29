@@ -22,7 +22,15 @@ final class RemoteSupportTest extends TestCase
     /** Builds the real application with a chosen portal URL, the same way config/bootstrap.php does. */
     private function application(?string $portalUrl, string $env = 'production'): Application
     {
-        $config = ['remote_support_url' => $portalUrl, 'env' => $env] + (require self::ROOT . '/config/app.php');
+        $config = [
+            'base_url' => 'https://shivacomputers.nl',
+            'remote_support_url' => $portalUrl,
+            'env' => $env,
+            'product_sites' => [
+                'rescue' => 'https://rescue.shivacomputers.nl',
+                'assist' => 'https://assist.shivacomputers.nl',
+            ],
+        ] + (require self::ROOT . '/config/app.php');
         $container = new Container();
         (require self::ROOT . '/config/services.php')($container, $config, realpath(self::ROOT));
 

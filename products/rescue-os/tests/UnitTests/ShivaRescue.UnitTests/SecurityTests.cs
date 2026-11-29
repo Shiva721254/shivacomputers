@@ -54,6 +54,38 @@ public class SerialHasherTests
 
 public class PermissionServiceTests
 {
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData("/dev/disk/by-id/lookalike")]
+    public void Approved_write_still_requires_the_exact_nonempty_target(string? target)
+    {
+        var job = ApprovedWriteJob();
+        Assert.False(Service(job).Authorize(Bcdboot, SafetyClass.Write, target, "fix-bcd").Allowed);
+        Assert.True(Service(job).Authorize(Bcdboot, SafetyClass.Write, "/dev/nvme0n1", "fix-bcd").Allowed);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(99)]
+    public void Unknown_safety_classes_never_authorize_metadata(int value)
+    {
+        Assert.False(Service(null).Authorize(Lsblk, (SafetyClass)value, null, null).Allowed);
+        var unknown = Lsblk with { SafetyClass = (SafetyClass)value };
+        Assert.False(Service(null).Authorize(unknown, SafetyClass.Read, null, null).Allowed);
+    }
+
+    private static RepairJob ApprovedWriteJob()
+    {
+        var job = Fixtures.JobWithConsent(ConsentScope.Diagnose);
+        job.Advance(Fixtures.Now);
+        job.Advance(Fixtures.Now);
+        job.PlanAction(new PlannedAction("fix-bcd", "RepairBootConfiguration", SafetyClass.Write, "/dev/nvme0n1", "Rebuild boot files"));
+        job.RecordApproval(new Approval("fix-bcd", "customer", "signature", Fixtures.Now.AddMinutes(-1)));
+        return job;
+    }
+
     private static readonly ToolPermissionProfile Lsblk = new("lsblk", SafetyClass.Read, MetadataOnly: true);
     private static readonly ToolPermissionProfile Smartctl = new("smartctl", SafetyClass.Read, MetadataOnly: false);
     private static readonly ToolPermissionProfile Bcdboot = new("bcdboot", SafetyClass.Write, MetadataOnly: false);

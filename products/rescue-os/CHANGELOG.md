@@ -54,3 +54,7 @@ Restructured to the Unified Architecture Specification (SC-RO-UAS v2.1).
 - Domain model, approval policy per safety class, read-only checks, redaction and serial hashing,
   `shiva-rescue` CLI with JSON export, kernel read-only guard, Debian 13 live-build configuration,
   ISO build script, QEMU/OVMF safety test, CI, ADRs 0001–0008, licence register.
+
+## Phase 5 safety candidate (28 November 2026)
+
+Source-only partial hardening: remove label-authorized write re-enablement; verify the guard's direct read-only observation; reject absent/mismatched write targets and unknown typed arguments. Hash equality in the legacy VM harness is now INCONCLUSIVE, not PASS. Canonical identity, boot/backing topology, diagnostic admission after guard failure and automated guest evidence remain BLOCKED. Do not deploy or distribute an ISO from this candidate. See docs/DISK-SAFETY-VERIFICATION.md. No build or tests were executed; historical verification statements do not verify this candidate.

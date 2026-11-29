@@ -13,34 +13,50 @@ public static class CommandValidator
 
         foreach (var argument in request.Arguments)
         {
-            if (argument.Value.Any(char.IsControl))
+            var error = ValidateArgument(argument, request.Target, tool);
+            if (error is not null)
             {
-                errors.Add("Arguments may not contain control characters.");
-                continue;
-            }
-
-            switch (argument.Kind)
-            {
-                case ArgumentKind.Flag or ArgumentKind.Literal when !tool.AllowedArguments.Contains(argument.Value):
-                    errors.Add($"Argument '{argument.Value}' is not allowed for {tool.Id}.");
-                    break;
-                case ArgumentKind.Device when tool.DevicePattern is null:
-                    errors.Add($"{tool.Id} does not take device arguments.");
-                    break;
-                case ArgumentKind.Device when !tool.DevicePattern.IsMatch(argument.Value):
-                    errors.Add($"Device '{argument.Value}' does not match the allowed device pattern for {tool.Id}.");
-                    break;
-                case ArgumentKind.Device when !string.Equals(argument.Value, request.Target, StringComparison.Ordinal):
-                    errors.Add($"Device '{argument.Value}' is outside the request's target scope ({request.Target ?? "none"}).");
-                    break;
+                errors.Add(error);
             }
         }
+        ValidateTimeout(request, errors);
+        return errors;
+    }
 
+    private static void ValidateTimeout(CommandRequest request, List<string> errors)
+    {
         if (request.Timeout is { } timeout && timeout <= TimeSpan.Zero)
         {
             errors.Add("Timeout must be positive.");
         }
+    }
 
-        return errors;
+    private static string? ValidateArgument(CommandArgument argument, string? target, ToolDefinition tool)
+    {
+        if (string.IsNullOrEmpty(argument.Value) || argument.Value.Any(char.IsControl))
+        {
+            return "Arguments must be nonempty and may not contain control characters.";
+        }
+        return argument.Kind switch
+        {
+            ArgumentKind.Flag or ArgumentKind.Literal => tool.AllowedArguments.Contains(argument.Value)
+                ? null : $"Argument '{argument.Value}' is not allowed for {tool.Id}.",
+            ArgumentKind.Device => ValidateDevice(argument.Value, target, tool),
+            _ => "Unknown argument kind.",
+        };
+    }
+
+    private static string? ValidateDevice(string device, string? target, ToolDefinition tool)
+    {
+        if (tool.DevicePattern is null)
+        {
+            return $"{tool.Id} does not take device arguments.";
+        }
+        if (!tool.DevicePattern.IsMatch(device))
+        {
+            return $"Device '{device}' does not match the allowed device pattern for {tool.Id}.";
+        }
+        return string.Equals(device, target, StringComparison.Ordinal)
+            ? null : $"Device '{device}' is outside the request's target scope ({target ?? "none"}).";
     }
 }

@@ -67,7 +67,15 @@ public sealed class RepairRunner(bool isElevated)
         ArgumentNullException.ThrowIfNull(original);
         var operation = RepairCatalogue.UndoFor(original.OperationId)
             ?? throw new InvalidOperationException($"{original.OperationId} cannot be undone.");
-        var job = new RepairJob
+        var job = CreateUndoJob(original, operation);
+        var result = await ExecuteUndoAsync(operation, job, cancellationToken);
+        result = RepairVerification.UnverifiedUndo(result, original.JobId);
+        RepairAudit.Append(result);
+        return result;
+    }
+
+    private static RepairJob CreateUndoJob(RepairResult original, RepairOperation operation) =>
+        new()
         {
             JobId = Guid.NewGuid().ToString("N"),
             OperationId = operation.Id,
@@ -76,21 +84,18 @@ public sealed class RepairRunner(bool isElevated)
             Undoes = original.JobId,
         };
 
-        RepairResult result;
+    private async Task<RepairResult> ExecuteUndoAsync(RepairOperation operation, RepairJob job, CancellationToken cancellationToken)
+    {
         try
         {
-            result = NeedsAdmin(operation, job) && !isElevated
+            return NeedsAdmin(operation, job) && !isElevated
                 ? await RunElevatedAsync(job, cancellationToken)
                 : await new WindowsRepairExecutor(isElevated).ExecuteAsync(job, cancellationToken);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or Win32Exception or JsonException or FormatException)
         {
-            result = new RepairResult { JobId = job.JobId, OperationId = job.OperationId, Completed = false, Detail = ex.Message, Undoes = original.JobId };
+            return new RepairResult { JobId = job.JobId, OperationId = job.OperationId, Completed = false, Detail = ex.Message, Undoes = job.Undoes };
         }
-
-        result = result with { Verdict = result.Completed ? RepairVerdict.Fixed : RepairVerdict.Inconclusive, Undoes = original.JobId };
-        RepairAudit.Append(result);
-        return result;
     }
 
     public async Task<Finding?> RecheckAsync(Finding before, CancellationToken cancellationToken)

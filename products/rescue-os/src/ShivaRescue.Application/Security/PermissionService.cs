@@ -33,19 +33,25 @@ public sealed class PermissionService(ExecutionScope scope, TimeProvider? time =
     public PolicyDecision Authorize(ToolPermissionProfile tool, SafetyClass requested, string? target, string? actionId)
     {
         ArgumentNullException.ThrowIfNull(tool);
-
+        if (!Enum.IsDefined(requested) || !Enum.IsDefined(tool.SafetyClass))
+        {
+            return PolicyDecision.Deny("Unknown safety classification.");
+        }
         // The manifest's classification wins: a caller can never declare a writing tool as read-only.
         var effective = (SafetyClass)Math.Max((int)tool.SafetyClass, (int)requested);
         var job = scope.Job;
         var now = _time.GetUtcNow();
+        return job is null ? WithoutJob(tool, effective) : ForJob(job, tool, effective, target, actionId, now);
+    }
 
-        if (job is null)
-        {
-            return effective == SafetyClass.Read && tool.MetadataOnly
-                ? PolicyDecision.Allow("Device metadata only; no job required.")
-                : PolicyDecision.Deny($"'{tool.ToolId}' reads or changes customer data and needs an active repair job with consent.");
-        }
+    private static PolicyDecision WithoutJob(ToolPermissionProfile tool, SafetyClass effective) =>
+        effective == SafetyClass.Read && tool.MetadataOnly
+            ? PolicyDecision.Allow("Device metadata only; no job required.")
+            : PolicyDecision.Deny($"'{tool.ToolId}' reads or changes customer data and needs an active repair job with consent.");
 
+    private static PolicyDecision ForJob(RepairJob job, ToolPermissionProfile tool, SafetyClass effective,
+        string? target, string? actionId, DateTimeOffset now)
+    {
         if (effective == SafetyClass.Read)
         {
             return job.HasValidConsent(ConsentScope.Diagnose, now)
@@ -57,19 +63,31 @@ public sealed class PermissionService(ExecutionScope scope, TimeProvider? time =
         {
             return PolicyDecision.Deny($"'{tool.ToolId}' is class {effective} and must belong to an approved planned action.");
         }
+        return ForAction(job, effective, target, actionId, now);
+    }
 
+    private static PolicyDecision ForAction(RepairJob job, SafetyClass effective, string? target,
+        string actionId, DateTimeOffset now)
+    {
         var action = job.Actions.FirstOrDefault(a => a.Id == actionId);
         if (action is null)
         {
             return PolicyDecision.Deny($"Action '{actionId}' is not planned for job {job.Number}.");
         }
 
-        if (action.SafetyClass < effective)
+        return ForTarget(job, action, effective, target, now);
+    }
+
+    private static PolicyDecision ForTarget(RepairJob job, PlannedAction action, SafetyClass effective,
+        string? target, DateTimeOffset now)
+    {
+        if (!Enum.IsDefined(action.SafetyClass) || action.SafetyClass < effective)
         {
-            return PolicyDecision.Deny($"Action '{actionId}' was approved as class {action.SafetyClass}, but this command is class {effective}.");
+            return PolicyDecision.Deny($"Action '{action.Id}' was approved as class {action.SafetyClass}, but this command is class {effective}.");
         }
 
-        if (target is not null && !string.Equals(action.Target, target, StringComparison.Ordinal))
+        if (string.IsNullOrWhiteSpace(target) || string.IsNullOrWhiteSpace(action.Target)
+            || !string.Equals(action.Target, target, StringComparison.Ordinal))
         {
             return PolicyDecision.Deny($"Command target {target} is outside the approved scope ({action.Target}).");
         }

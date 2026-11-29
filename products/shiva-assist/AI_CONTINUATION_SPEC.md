@@ -74,3 +74,7 @@ Do a read-only assessment first. Do not merge PR #1, sign, purchase paid service
 2. Complete Azure Artifact Signing Organization Public Trust validation (NL KVK *eenmanszaak*, Pay-As-You-Go) and configure OIDC secrets/variables + `PUBLISHER_IDENTITY_OID` (see `tools/installer/README.md`).
 3. Deploy `assist.shivacomputers.nl` on STRATO (immutable versioned binaries first, `releases.json` last, `assist-site` PHPUnit validation).
 4. Validate clean Windows 11 x64 & ARM64 downloads/installs with SmartScreen showing Publisher: Shiva Computers, then merge PR #1 and tag `v0.2.0` on `main`.
+
+## SC-MASTER-002 Phase 5 candidate (28 November 2026)
+
+Current bounded authorization supersedes historical instructions to fetch, build, test, push, trigger CI or release. None of those actions is authorized. This is a partial source-only candidate, not acceptance. Undo execution no longer establishes Fixed; privileged approval, UI elevation, audit and transport integration remain blocked. See docs/PRIVILEGED-REPAIR-SECURITY.md and the separate evidence archive. Preserve existing work and the exact 17-path scope; do not expand it without owner authorization.
