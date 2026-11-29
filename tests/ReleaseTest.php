@@ -54,6 +54,13 @@ final class ReleaseTest extends TestCase
             'unknown architecture' => ['architectures', ['x86']],
             'no architecture' => ['architectures', []],
             'empty minimum Windows' => ['minimumWindows', ' '],
+            'impossible date' => ['published', '2027-02-30'],
+            'credentials in URL' => ['downloadUrl', 'https://user:pass@assist.shivacomputers.nl/setup.exe'],
+            'duplicate architecture' => ['architectures', ['x64', 'x64']],
+            'architecture as map' => ['architectures', ['a' => 'x64']],
+            'nested architecture' => ['architectures', [['x64']]],
+            'note language not a code' => ['notes', ['english' => 'First']],
+            'empty note' => ['notes', ['en' => ' ']],
         ];
     }
 
@@ -73,6 +80,17 @@ final class ReleaseTest extends TestCase
 
         self::assertSame('1.2.0', $repository->latest('stable')?->version);
         self::assertSame('1.10.0-preview.1', $repository->latest('preview')?->version);
+    }
+
+    public function testApiRepresentationCarriesEveryContractField(): void
+    {
+        $data = Release::fromArray(self::valid(), self::HOSTS)->toArray();
+
+        self::assertSame(
+            ['version', 'channel', 'published', 'minimumWindows', 'architectures', 'downloadUrl', 'sha256', 'sizeBytes', 'notes'],
+            array_keys($data),
+        );
+        self::assertSame('2027-03-01', $data['published']);
     }
 
     public function testEmptyManifestHasNoRelease(): void

@@ -41,7 +41,8 @@ final class ApiController
                 ->withHeader('Cache-Control', 'public, max-age=300');
         }
 
-        return Response::json(['schema' => 'shiva.assist.release/1.0'] + $release->toArray())
+        // Public API contract shiva.assist.release/1.0; see docs/RELEASE-DISTRIBUTION.md.
+        return Response::json(['schema' => Release::API_SCHEMA] + $release->toArray())
             ->withHeader('Cache-Control', 'public, max-age=300');
     }
 }

@@ -33,7 +33,11 @@ final class ApiTest extends TestCase
 
         self::assertSame(200, $response->status);
         self::assertSame('shiva.assist.release/1.0', $data['schema']);
+        self::assertSame(\ShivaAssist\Releases\Release::API_SCHEMA, $data['schema']);
         self::assertSame('1.2.0', $data['version']);
+        self::assertSame('stable', $data['channel']);
+        self::assertSame(55574528, $data['sizeBytes']);
+        self::assertSame(['nl' => 'Sneller scannen.', 'en' => 'Faster scanning.'], $data['notes']);
         self::assertSame(['x64', 'arm64'], $data['architectures']);
         self::assertSame(64, strlen($data['sha256']));
         self::assertSame('public, max-age=300', $response->header('Cache-Control'));

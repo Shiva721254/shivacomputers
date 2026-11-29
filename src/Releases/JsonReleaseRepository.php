@@ -11,6 +11,7 @@ namespace ShivaAssist\Releases;
  *
  * The whole file is validated on first use: one bad entry makes every lookup fail,
  * so a mistake is noticed immediately instead of serving a half-valid manifest.
+ * A version may appear only once, so "latest" can never be ambiguous.
  */
 final class JsonReleaseRepository implements ReleaseRepository
 {
@@ -36,13 +37,15 @@ final class JsonReleaseRepository implements ReleaseRepository
         return $latest;
     }
 
-    /** @return list<Release> */
-    private function all(): array
+    /** @return list<Release> Every release in the manifest, after full validation. */
+    public function all(): array
     {
-        if ($this->releases !== null) {
-            return $this->releases;
-        }
+        return $this->releases ??= $this->parse($this->decode());
+    }
 
+    /** @return array<string, mixed> */
+    private function decode(): array
+    {
         if (!is_file($this->file)) {
             throw new InvalidReleaseData('Release manifest not found: ' . basename($this->file));
         }
@@ -53,22 +56,42 @@ final class JsonReleaseRepository implements ReleaseRepository
             throw new InvalidReleaseData('Release manifest is not valid JSON: ' . $e->getMessage(), 0, $e);
         }
 
-        if (!is_array($data) || ($data['schema'] ?? null) !== self::SCHEMA || !is_array($data['releases'] ?? null)) {
+        if (!is_array($data) || ($data['schema'] ?? null) !== self::SCHEMA || !is_array($data['releases'] ?? null)
+            || !array_is_list($data['releases'])) {
             throw new InvalidReleaseData('Release manifest must declare schema ' . self::SCHEMA . ' and a releases list');
         }
 
+        return $data;
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     * @return list<Release>
+     */
+    private function parse(array $data): array
+    {
         $releases = [];
         foreach ($data['releases'] as $i => $entry) {
-            if (!is_array($entry)) {
-                throw new InvalidReleaseData(sprintf('Release #%d is not an object', $i));
+            $release = $this->entry($i, $entry);
+            if (isset($releases[$release->version])) {
+                throw new InvalidReleaseData(sprintf('Release #%d: version %s is listed more than once', $i, $release->version));
             }
-            try {
-                $releases[] = Release::fromArray($entry, $this->allowedHosts);
-            } catch (InvalidReleaseData $e) {
-                throw new InvalidReleaseData(sprintf('Release #%d: %s', $i, $e->getMessage()), 0, $e);
-            }
+            $releases[$release->version] = $release;
         }
 
-        return $this->releases = $releases;
+        return array_values($releases);
+    }
+
+    private function entry(int $index, mixed $entry): Release
+    {
+        if (!is_array($entry)) {
+            throw new InvalidReleaseData(sprintf('Release #%d is not an object', $index));
+        }
+
+        try {
+            return Release::fromArray($entry, $this->allowedHosts);
+        } catch (InvalidReleaseData $e) {
+            throw new InvalidReleaseData(sprintf('Release #%d: %s', $index, $e->getMessage()), 0, $e);
+        }
     }
 }
