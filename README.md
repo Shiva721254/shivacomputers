@@ -16,6 +16,21 @@ Monorepo for everything built by Shiva Computers (KVK-registered, est. 2019): th
 
 Each folder keeps its own README, build setup and full commit history. The repos were imported with `git subtree`.
 
+## How to open it
+Double-click `shivacomputers.code-workspace`. VS Code shows each project as its own clearly named entry.
+
+## Open work on branches
+| Branch | What it holds | Next step |
+|---|---|---|
+| `local-work/assist-site` | Uncommitted assist-site work from the old local folder. It overlaps merged PR #1 | Compare with `main` and keep the better version |
+| `local-work/main-web-deployment` | Deployment working copy of the main website (STRATO runbook, release docs) | Compare with `main` and merge what's needed |
+
+## CI / GitHub Actions
+GitHub runs workflows only from the **root** `.github/workflows/`. The workflows inside each project (for example `products/shiva-assist/.github/`) therefore **don't run in this repo**; they still run in the original repos. Before you archive the old repos, move them to the root and add `working-directory` and `paths` filters.
+
+## Shared code
+`shiva-nav/` (the shared navigation menu) is copied into each site on purpose, because each site is deployed separately. When you change it, change all three copies.
+
 ## Rules for this repo
 
 - **One folder per area.** A new product goes in `products/<name>/` and a new site in `sites/<name>/`. Don't create a new repository for it.
