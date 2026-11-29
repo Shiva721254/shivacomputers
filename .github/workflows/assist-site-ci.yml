@@ -1,0 +1,55 @@
+# Copied from sites/assist-site/.github/workflows/ci.yml for the monorepo. Runs only when sites/assist-site/ changes.
+name: assist-site · CI
+
+# Read-only checks. This workflow never deploys, publishes or writes to the repository.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'sites/assist-site/**'
+      - '.github/workflows/assist-site-ci.yml'
+  pull_request:
+    paths:
+      - 'sites/assist-site/**'
+      - '.github/workflows/assist-site-ci.yml'
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: sites/assist-site
+
+permissions:
+  contents: read
+
+concurrency:
+  group: assist-site-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # 8.5 is the SC-PHP-MODERNIZATION-001 target; 8.2 is the minimum in composer.json.
+        php: ['8.2', '8.3', '8.4', '8.5']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - name: Validate composer.json
+        run: composer validate --strict --no-check-lock
+      - name: Lint every PHP file
+        run: find . -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l
+      - name: Install dependencies
+        run: composer install --no-interaction --no-progress
+      - name: Run tests (includes the release manifest integrity suite)
+        run: vendor/bin/phpunit
+      # Block scalar: a plain scalar containing ": " (as in "flags: ...") is invalid YAML
+      # and stops GitHub from starting the workflow at all.
+      - name: Validate release manifest JSON
+        run: |
+          php -r 'json_decode(file_get_contents("data/releases.json"), flags: JSON_THROW_ON_ERROR);'

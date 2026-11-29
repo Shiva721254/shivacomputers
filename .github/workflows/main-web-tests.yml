@@ -1,0 +1,39 @@
+# Copied from sites/main-web/.github/workflows/tests.yml for the monorepo. Runs only when sites/main-web/ changes.
+name: main-web · Tests
+
+# Tests only. The live deploy (deploy.yml) was deliberately not copied over.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'sites/main-web/**'
+      - '.github/workflows/main-web-tests.yml'
+  pull_request:
+    paths:
+      - 'sites/main-web/**'
+      - '.github/workflows/main-web-tests.yml'
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: sites/main-web
+
+permissions:
+  contents: read
+
+jobs:
+  phpunit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          coverage: none
+
+      - name: Install packages
+        run: composer install --no-interaction --no-progress
+
+      - name: Run tests
+        run: vendor/bin/phpunit

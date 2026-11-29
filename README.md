@@ -26,7 +26,21 @@ Double-click `shivacomputers.code-workspace`. VS Code shows each project as its 
 | `local-work/main-web-deployment` | Deployment working copy of the main website (STRATO runbook, release docs) | Compare with `main` and merge what's needed |
 
 ## CI / GitHub Actions
-GitHub runs workflows only from the **root** `.github/workflows/`. The workflows inside each project (for example `products/shiva-assist/.github/`) therefore **don't run in this repo**; they still run in the original repos. Before you archive the old repos, move them to the root and add `working-directory` and `paths` filters.
+The workflows live in the root `.github/workflows/`, one per project, and each runs only when its own folder changes:
+
+| Workflow | Checks |
+|---|---|
+| `assist-site-ci.yml` | PHP 8.2 to 8.5 lint, tests, release manifest |
+| `main-web-tests.yml` | PHPUnit |
+| `shiva-assist-ci.yml` | Build, tests, installer lab and smoke scan on Windows |
+| `rescue-os-ci.yml` | Build, tests and shellcheck |
+
+**Deliberately not copied over** (they still run in the old repos):
+- `main-web/deploy.yml`: deploys to the live server.
+- `shiva-assist/release.yml`: Azure code signing.
+- The Rescue OS ISO job: needs the `SHIVA_HASH_KEY` secret.
+
+The copies inside each project's own `.github/` folder no longer run here; they are kept only for reference.
 
 ## Shared code
 `shiva-nav/` (the shared navigation menu) is copied into each site on purpose, because each site is deployed separately. When you change it, change all three copies.

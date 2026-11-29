@@ -1,0 +1,48 @@
+# Copied from products/rescue-os/.github/workflows/ci.yml for the monorepo. Runs only when products/rescue-os/ changes.
+name: rescue-os · CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'products/rescue-os/**'
+      - '.github/workflows/rescue-os-ci.yml'
+  pull_request:
+    paths:
+      - 'products/rescue-os/**'
+      - '.github/workflows/rescue-os-ci.yml'
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: products/rescue-os
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build (warnings are errors)
+        run: dotnet build ShivaRescueOS.slnx --configuration Debug
+
+      - name: Test
+        run: dotnet test ShivaRescueOS.slnx --no-build --logger "trx;LogFileName=results.trx" --results-directory test-results
+
+      - name: Shellcheck
+        run: shellcheck -x build/Linux/*.sh build/Linux/auto/* build/Linux/config/hooks/normal/*.hook.chroot build/Linux/config/includes.chroot/usr/local/sbin/shiva-readonly-guard build/BootableMedia/*.sh tests/SystemTests/*.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: products/rescue-os/test-results
+
