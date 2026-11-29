@@ -1,0 +1,240 @@
+[
+    {
+        "Id": "6708e8e0a2ecf991854e0b46668342280c00dd6356d5225f77fd29d30ff565b8",
+        "Created": "2026-11-29T04:07:11.96786342Z",
+        "Path": "docker-php-entrypoint",
+        "Args": [
+            "sh",
+            "-c",
+            "set -eu; cd /work/app; php -l 'config/app.php'; php -l 'config/bootstrap.php'; php -l 'config/routes.php'; php -l 'config/services.php'; php -l 'data/offerings.php'; php -l 'data/projects.php'; php -l 'public/index.php'; php -l 'shiva-nav/Navigation.php'; php -l 'shiva-nav/header.php'; php -l 'shiva-nav/menu.php'; php -l 'src/Controllers/AboutController.php'; php -l 'src/Controllers/ContactController.php'; php -l 'src/Controllers/Controller.php'; php -l 'src/Controllers/DevelopmentController.php'; php -l 'src/Controllers/ErrorController.php'; php -l 'src/Controllers/HomeController.php'; php -l 'src/Controllers/PortfolioController.php'; php -l 'src/Controllers/PrivacyController.php'; php -l 'src/Controllers/RemoteSupportController.php'; php -l 'src/Controllers/SeoController.php'; php -l 'src/Controllers/ServiceController.php'; php -l 'src/Controllers/SupportController.php'; php -l 'src/Enums/Language.php'; php -l 'src/Enums/Page.php'; php -l 'src/Enums/Product.php'; php -l 'src/Framework/Application.php'; php -l 'src/Framework/Container.php'; php -l 'src/Framework/FormToken.php'; php -l 'src/Framework/PageTranslator.php'; php -l 'src/Framework/Request.php'; php -l 'src/Framework/Response.php'; php -l 'src/Framework/RouteResult.php'; php -l 'src/Framework/Router.php'; php -l 'src/Framework/Storage.php'; php -l 'src/Framework/Translator.php'; php -l 'src/Framework/View.php'; php -l 'src/Middleware/Interfaces/IMiddleware.php'; php -l 'src/Middleware/SecurityHeadersMiddleware.php'; php -l 'src/Models/BusinessDetails.php'; php -l 'src/Models/ContactMessage.php'; php -l 'src/Models/ContactResult.php'; php -l 'src/Models/Offering.php'; php -l 'src/Models/Project.php'; php -l 'src/Repositories/ConfigBusinessDetailsRepository.php'; php -l 'src/Repositories/FileOfferingRepository.php'; php -l 'src/Repositories/FileProjectRepository.php'; php -l 'src/Repositories/Interfaces/IBusinessDetailsRepository.php'; php -l 'src/Repositories/Interfaces/IOfferingRepository.php'; php -l 'src/Repositories/Interfaces/IProjectRepository.php'; php -l 'src/Services/BusinessDetailsService.php'; php -l 'src/Services/ContactFormService.php'; php -l 'src/Services/FileMailer.php'; php -l 'src/Services/FileRateLimiter.php'; php -l 'src/Services/Interfaces/IBusinessDetailsService.php'; php -l 'src/Services/Interfaces/IContactFormService.php'; php -l 'src/Services/Interfaces/IMailer.php'; php -l 'src/Services/Interfaces/IOfferingService.php'; php -l 'src/Services/Interfaces/IProjectService.php'; php -l 'src/Services/Interfaces/IRateLimiter.php'; php -l 'src/Services/MailFormatter.php'; php -l 'src/Services/NativeMailer.php'; php -l 'src/Services/OfferingService.php'; php -l 'src/Services/ProjectService.php'; php -l 'src/ViewModels/PageViewModel.php'; php -l 'src/ViewModels/PageViewModelFactory.php'; php -l 'src/ViewModels/ProductCard.php'; php -l 'src/ViewModels/ProductLinks.php'; php -l 'src/Views/About/index.php'; php -l 'src/Views/Contact/index.php'; php -l 'src/Views/Development/index.php'; php -l 'src/Views/Development/service.php'; php -l 'src/Views/Errors/not-found.php'; php -l 'src/Views/Home/index.php'; php -l 'src/Views/Layouts/main.php'; php -l 'src/Views/Partials/cta.php'; php -l 'src/Views/Partials/division-card.php'; php -l 'src/Views/Partials/offering-list.php'; php -l 'src/Views/Partials/process-steps.php'; php -l 'src/Views/Partials/product-card.php'; php -l 'src/Views/Partials/product-icon.php'; php -l 'src/Views/Partials/project-card.php'; php -l 'src/Views/Portfolio/index.php'; php -l 'src/Views/Privacy/index.php'; php -l 'src/Views/RemoteSupport/index.php'; php -l 'src/Views/Services/index.php'; php -l 'src/Views/Support/index.php'; php -l 'src/Views/Support/product.php'; php -l 'src/Views/Support/repair-services.php'; php -l 'src/helpers.php'; php -l 'tests/Feature/ApplicationTest.php'; php -l 'tests/Feature/ContactFormTest.php'; php -l 'tests/Feature/ContactReliabilityTest.php'; php -l 'tests/Feature/DivisionRoutesTest.php'; php -l 'tests/Feature/HomepageArchitectureTest.php'; php -l 'tests/Feature/LegacyRouteCompatibilityTest.php'; php -l 'tests/Feature/ProductsTest.php'; php -l 'tests/Feature/RemoteSupportTest.php'; php -l 'tests/Feature/SeoTest.php'; php -l 'tests/Unit/ContactFormServiceTest.php'; php -l 'tests/Unit/FileRateLimiterTest.php'; php -l 'tests/Unit/FileRepositoryTest.php'; php -l 'tests/Unit/FormTokenTest.php'; php -l 'tests/Unit/MailPersistenceTest.php'; php -l 'tests/Unit/ProjectServiceTest.php'; php -l 'tests/Unit/SharedNavigationTest.php'; php -l 'tests/Unit/TranslationTest.php'; php -l 'translations/en.php'; php -l 'translations/nl.php'"
+        ],
+        "State": {
+            "Status": "exited",
+            "Running": false,
+            "Paused": false,
+            "Restarting": false,
+            "OOMKilled": false,
+            "Dead": false,
+            "Pid": 0,
+            "ExitCode": 0,
+            "Error": "",
+            "StartedAt": "2026-11-29T04:07:12.283873628Z",
+            "FinishedAt": "2026-11-29T04:07:13.792937982Z"
+        },
+        "Image": "sha256:82eed64c00d19d2903de7f2ee86d37a9e960d4870947dc16c2f555594f472cbd",
+        "ResolvConfPath": "/var/lib/docker/containers/6708e8e0a2ecf991854e0b46668342280c00dd6356d5225f77fd29d30ff565b8/resolv.conf",
+        "HostnamePath": "/var/lib/docker/containers/6708e8e0a2ecf991854e0b46668342280c00dd6356d5225f77fd29d30ff565b8/hostname",
+        "HostsPath": "/var/lib/docker/containers/6708e8e0a2ecf991854e0b46668342280c00dd6356d5225f77fd29d30ff565b8/hosts",
+        "LogPath": "",
+        "Name": "/sc-int-r02-b0286e94688d40f994fc3b46201c3471-82-lint",
+        "RestartCount": 0,
+        "Driver": "overlayfs",
+        "Platform": "linux",
+        "MountLabel": "",
+        "ProcessLabel": "",
+        "AppArmorProfile": "",
+        "ExecIDs": null,
+        "HostConfig": {
+            "Binds": null,
+            "ContainerIDFile": "",
+            "LogConfig": {
+                "Type": "local",
+                "Config": {}
+            },
+            "NetworkMode": "none",
+            "PortBindings": {},
+            "RestartPolicy": {
+                "Name": "no",
+                "MaximumRetryCount": 0
+            },
+            "AutoRemove": false,
+            "VolumeDriver": "",
+            "VolumesFrom": null,
+            "ConsoleSize": [
+                0,
+                0
+            ],
+            "CapAdd": null,
+            "CapDrop": null,
+            "CgroupnsMode": "private",
+            "Dns": null,
+            "DnsOptions": [],
+            "DnsSearch": [],
+            "ExtraHosts": null,
+            "GroupAdd": null,
+            "IpcMode": "private",
+            "Cgroup": "",
+            "Links": null,
+            "OomScoreAdj": 0,
+            "PidMode": "",
+            "Privileged": false,
+            "PublishAllPorts": false,
+            "ReadonlyRootfs": false,
+            "SecurityOpt": null,
+            "UTSMode": "",
+            "UsernsMode": "",
+            "ShmSize": 67108864,
+            "Runtime": "runc",
+            "Isolation": "",
+            "CpuShares": 0,
+            "Memory": 0,
+            "NanoCpus": 0,
+            "CgroupParent": "",
+            "BlkioWeight": 0,
+            "BlkioWeightDevice": [],
+            "BlkioDeviceReadBps": [],
+            "BlkioDeviceWriteBps": [],
+            "BlkioDeviceReadIOps": [],
+            "BlkioDeviceWriteIOps": [],
+            "CpuPeriod": 0,
+            "CpuQuota": 0,
+            "CpuRealtimePeriod": 0,
+            "CpuRealtimeRuntime": 0,
+            "CpusetCpus": "",
+            "CpusetMems": "",
+            "Devices": [],
+            "DeviceCgroupRules": null,
+            "DeviceRequests": null,
+            "MemoryReservation": 0,
+            "MemorySwap": 0,
+            "MemorySwappiness": null,
+            "OomKillDisable": null,
+            "PidsLimit": null,
+            "Ulimits": null,
+            "CpuCount": 0,
+            "CpuPercent": 0,
+            "IOMaximumIOps": 0,
+            "IOMaximumBandwidth": 0,
+            "Mounts": [
+                {
+                    "Type": "volume",
+                    "Source": "sc-int-r02-b0286e94688d40f994fc3b46201c3471-vol-82",
+                    "Target": "/work"
+                }
+            ],
+            "MaskedPaths": [
+                "/proc/acpi",
+                "/proc/asound",
+                "/proc/interrupts",
+                "/proc/kcore",
+                "/proc/keys",
+                "/proc/latency_stats",
+                "/proc/sched_debug",
+                "/proc/scsi",
+                "/proc/timer_list",
+                "/proc/timer_stats",
+                "/sys/devices/virtual/powercap",
+                "/sys/firmware"
+            ],
+            "ReadonlyPaths": [
+                "/proc/bus",
+                "/proc/fs",
+                "/proc/irq",
+                "/proc/sys",
+                "/proc/sysrq-trigger"
+            ]
+        },
+        "Storage": {
+            "RootFS": {
+                "Snapshot": {
+                    "Name": "overlayfs"
+                }
+            }
+        },
+        "Mounts": [
+            {
+                "Type": "volume",
+                "Name": "sc-int-r02-b0286e94688d40f994fc3b46201c3471-vol-82",
+                "Source": "/var/lib/docker/volumes/sc-int-r02-b0286e94688d40f994fc3b46201c3471-vol-82/_data",
+                "Destination": "/work",
+                "Driver": "local",
+                "Mode": "z",
+                "RW": true,
+                "Propagation": ""
+            }
+        ],
+        "Config": {
+            "Hostname": "6708e8e0a2ec",
+            "Domainname": "",
+            "User": "33:33",
+            "AttachStdin": true,
+            "AttachStdout": true,
+            "AttachStderr": true,
+            "Tty": false,
+            "OpenStdin": true,
+            "StdinOnce": true,
+            "Env": [
+                "MAIL_TRANSPORT=file",
+                "STORAGE_PATH=/work/storage-phpunit",
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "PHPIZE_DEPS=autoconf \t\tdpkg-dev \t\tfile \t\tg++ \t\tgcc \t\tlibc-dev \t\tmake \t\tpkg-config \t\tre2c",
+                "PHP_INI_DIR=/usr/local/etc/php",
+                "PHP_CFLAGS=-fstack-protector-strong -fpic -fpie -O2 -D_LARGEFILE_SOURCE -D_FILE_OFFSET_BITS=64",
+                "PHP_CPPFLAGS=-fstack-protector-strong -fpic -fpie -O2 -D_LARGEFILE_SOURCE -D_FILE_OFFSET_BITS=64",
+                "PHP_LDFLAGS=-Wl,-O1 -pie",
+                "GPG_KEYS=39B641343D8C104B2B146DC3F9C39DC0B9698544 E60913E4DF209907D8E30D96659A97C9CF2A795A 1198C0117593497A5EC5C199286AF1F9897469DC",
+                "PHP_VERSION=8.2.36",
+                "PHP_URL=https://www.php.net/distributions/php-8.2.36.tar.xz",
+                "PHP_ASC_URL=https://www.php.net/distributions/php-8.2.36.tar.xz.asc",
+                "PHP_SHA256=df50a00d2b453096608bf2bd98a9fab9a3df8678a77b93011b65c3cfe9a018fa"
+            ],
+            "Cmd": [
+                "sh",
+                "-c",
+                "set -eu; cd /work/app; php -l 'config/app.php'; php -l 'config/bootstrap.php'; php -l 'config/routes.php'; php -l 'config/services.php'; php -l 'data/offerings.php'; php -l 'data/projects.php'; php -l 'public/index.php'; php -l 'shiva-nav/Navigation.php'; php -l 'shiva-nav/header.php'; php -l 'shiva-nav/menu.php'; php -l 'src/Controllers/AboutController.php'; php -l 'src/Controllers/ContactController.php'; php -l 'src/Controllers/Controller.php'; php -l 'src/Controllers/DevelopmentController.php'; php -l 'src/Controllers/ErrorController.php'; php -l 'src/Controllers/HomeController.php'; php -l 'src/Controllers/PortfolioController.php'; php -l 'src/Controllers/PrivacyController.php'; php -l 'src/Controllers/RemoteSupportController.php'; php -l 'src/Controllers/SeoController.php'; php -l 'src/Controllers/ServiceController.php'; php -l 'src/Controllers/SupportController.php'; php -l 'src/Enums/Language.php'; php -l 'src/Enums/Page.php'; php -l 'src/Enums/Product.php'; php -l 'src/Framework/Application.php'; php -l 'src/Framework/Container.php'; php -l 'src/Framework/FormToken.php'; php -l 'src/Framework/PageTranslator.php'; php -l 'src/Framework/Request.php'; php -l 'src/Framework/Response.php'; php -l 'src/Framework/RouteResult.php'; php -l 'src/Framework/Router.php'; php -l 'src/Framework/Storage.php'; php -l 'src/Framework/Translator.php'; php -l 'src/Framework/View.php'; php -l 'src/Middleware/Interfaces/IMiddleware.php'; php -l 'src/Middleware/SecurityHeadersMiddleware.php'; php -l 'src/Models/BusinessDetails.php'; php -l 'src/Models/ContactMessage.php'; php -l 'src/Models/ContactResult.php'; php -l 'src/Models/Offering.php'; php -l 'src/Models/Project.php'; php -l 'src/Repositories/ConfigBusinessDetailsRepository.php'; php -l 'src/Repositories/FileOfferingRepository.php'; php -l 'src/Repositories/FileProjectRepository.php'; php -l 'src/Repositories/Interfaces/IBusinessDetailsRepository.php'; php -l 'src/Repositories/Interfaces/IOfferingRepository.php'; php -l 'src/Repositories/Interfaces/IProjectRepository.php'; php -l 'src/Services/BusinessDetailsService.php'; php -l 'src/Services/ContactFormService.php'; php -l 'src/Services/FileMailer.php'; php -l 'src/Services/FileRateLimiter.php'; php -l 'src/Services/Interfaces/IBusinessDetailsService.php'; php -l 'src/Services/Interfaces/IContactFormService.php'; php -l 'src/Services/Interfaces/IMailer.php'; php -l 'src/Services/Interfaces/IOfferingService.php'; php -l 'src/Services/Interfaces/IProjectService.php'; php -l 'src/Services/Interfaces/IRateLimiter.php'; php -l 'src/Services/MailFormatter.php'; php -l 'src/Services/NativeMailer.php'; php -l 'src/Services/OfferingService.php'; php -l 'src/Services/ProjectService.php'; php -l 'src/ViewModels/PageViewModel.php'; php -l 'src/ViewModels/PageViewModelFactory.php'; php -l 'src/ViewModels/ProductCard.php'; php -l 'src/ViewModels/ProductLinks.php'; php -l 'src/Views/About/index.php'; php -l 'src/Views/Contact/index.php'; php -l 'src/Views/Development/index.php'; php -l 'src/Views/Development/service.php'; php -l 'src/Views/Errors/not-found.php'; php -l 'src/Views/Home/index.php'; php -l 'src/Views/Layouts/main.php'; php -l 'src/Views/Partials/cta.php'; php -l 'src/Views/Partials/division-card.php'; php -l 'src/Views/Partials/offering-list.php'; php -l 'src/Views/Partials/process-steps.php'; php -l 'src/Views/Partials/product-card.php'; php -l 'src/Views/Partials/product-icon.php'; php -l 'src/Views/Partials/project-card.php'; php -l 'src/Views/Portfolio/index.php'; php -l 'src/Views/Privacy/index.php'; php -l 'src/Views/RemoteSupport/index.php'; php -l 'src/Views/Services/index.php'; php -l 'src/Views/Support/index.php'; php -l 'src/Views/Support/product.php'; php -l 'src/Views/Support/repair-services.php'; php -l 'src/helpers.php'; php -l 'tests/Feature/ApplicationTest.php'; php -l 'tests/Feature/ContactFormTest.php'; php -l 'tests/Feature/ContactReliabilityTest.php'; php -l 'tests/Feature/DivisionRoutesTest.php'; php -l 'tests/Feature/HomepageArchitectureTest.php'; php -l 'tests/Feature/LegacyRouteCompatibilityTest.php'; php -l 'tests/Feature/ProductsTest.php'; php -l 'tests/Feature/RemoteSupportTest.php'; php -l 'tests/Feature/SeoTest.php'; php -l 'tests/Unit/ContactFormServiceTest.php'; php -l 'tests/Unit/FileRateLimiterTest.php'; php -l 'tests/Unit/FileRepositoryTest.php'; php -l 'tests/Unit/FormTokenTest.php'; php -l 'tests/Unit/MailPersistenceTest.php'; php -l 'tests/Unit/ProjectServiceTest.php'; php -l 'tests/Unit/SharedNavigationTest.php'; php -l 'tests/Unit/TranslationTest.php'; php -l 'translations/en.php'; php -l 'translations/nl.php'"
+            ],
+            "Image": "php@sha256:82eed64c00d19d2903de7f2ee86d37a9e960d4870947dc16c2f555594f472cbd",
+            "Volumes": null,
+            "WorkingDir": "",
+            "Entrypoint": [
+                "docker-php-entrypoint"
+            ],
+            "Labels": {
+                "nl.shivacomputers.integration-verification": "sc-int-r02-b0286e94688d40f994fc3b46201c3471"
+            }
+        },
+        "NetworkSettings": {
+            "SandboxID": "",
+            "SandboxKey": "",
+            "Ports": {},
+            "Networks": {
+                "none": {
+                    "IPAMConfig": null,
+                    "Links": null,
+                    "Aliases": null,
+                    "DriverOpts": null,
+                    "GwPriority": 0,
+                    "NetworkID": "efc149f6a008fd59158bd9f063ad2ea8a9ddefa28e4b79773a2ffba29f2eeca0",
+                    "EndpointID": "",
+                    "Gateway": "",
+                    "IPAddress": "",
+                    "MacAddress": "",
+                    "IPPrefixLen": 0,
+                    "IPv6Gateway": "",
+                    "GlobalIPv6Address": "",
+                    "GlobalIPv6PrefixLen": 0,
+                    "DNSNames": null
+                }
+            }
+        },
+        "ImageManifestDescriptor": {
+            "mediaType": "application/vnd.oci.image.manifest.v1+json",
+            "digest": "sha256:870a41c5204a51d95e4937d5bb74457a8d1c59fb141017bda625f693e68886fe",
+            "size": 2872,
+            "annotations": {
+                "com.docker.official-images.bashbrew.arch": "amd64",
+                "org.opencontainers.image.base.digest": "sha256:ab3b3c8c5159eebfca4376430132d53c4d425f869c765ecbe47177a030da575d",
+                "org.opencontainers.image.base.name": "debian:trixie-slim",
+                "org.opencontainers.image.created": "2026-11-24T04:27:12Z",
+                "org.opencontainers.image.revision": "8f7cce49542f60a52d87a852a46a734cc1de78fc",
+                "org.opencontainers.image.source": "https://github.com/docker-library/php.git#8f7cce49542f60a52d87a852a46a734cc1de78fc:8.2/trixie/cli",
+                "org.opencontainers.image.url": "https://hub.docker.com/_/php",
+                "org.opencontainers.image.version": "8.2.36-cli-trixie"
+            },
+            "platform": {
+                "architecture": "amd64",
+                "os": "linux"
+            }
+        }
+    }
+]

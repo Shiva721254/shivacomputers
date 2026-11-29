@@ -1,0 +1,240 @@
+[
+    {
+        "Id": "b7b8c48a38c4a62b53fb61eb4f0a7a793292b353f60b6a864706bcd8687ce547",
+        "Created": "2026-11-29T04:07:45.392529249Z",
+        "Path": "docker-php-entrypoint",
+        "Args": [
+            "sh",
+            "-c",
+            "set -eu; apt-get update -qq; apt-get install -y -qq --no-install-recommends unzip; cd /work/app; su -s /bin/sh www-data -c 'COMPOSER_HOME=/work/composer-cache /work/composer install --no-interaction --no-progress --prefer-dist --no-scripts --no-plugins'; sha256sum -c /work/source.sha256"
+        ],
+        "State": {
+            "Status": "exited",
+            "Running": false,
+            "Paused": false,
+            "Restarting": false,
+            "OOMKilled": false,
+            "Dead": false,
+            "Pid": 0,
+            "ExitCode": 0,
+            "Error": "",
+            "StartedAt": "2026-11-29T04:07:45.693582135Z",
+            "FinishedAt": "2026-11-29T04:07:51.51308162Z"
+        },
+        "Image": "sha256:e33c9c494e41d56e18c4e9609b98dbdeac68682916cd7d2917582492a6e15618",
+        "ResolvConfPath": "/var/lib/docker/containers/b7b8c48a38c4a62b53fb61eb4f0a7a793292b353f60b6a864706bcd8687ce547/resolv.conf",
+        "HostnamePath": "/var/lib/docker/containers/b7b8c48a38c4a62b53fb61eb4f0a7a793292b353f60b6a864706bcd8687ce547/hostname",
+        "HostsPath": "/var/lib/docker/containers/b7b8c48a38c4a62b53fb61eb4f0a7a793292b353f60b6a864706bcd8687ce547/hosts",
+        "LogPath": "",
+        "Name": "/sc-int-r02-b0286e94688d40f994fc3b46201c3471-85-prepare",
+        "RestartCount": 0,
+        "Driver": "overlayfs",
+        "Platform": "linux",
+        "MountLabel": "",
+        "ProcessLabel": "",
+        "AppArmorProfile": "",
+        "ExecIDs": null,
+        "HostConfig": {
+            "Binds": null,
+            "ContainerIDFile": "",
+            "LogConfig": {
+                "Type": "local",
+                "Config": {}
+            },
+            "NetworkMode": "bridge",
+            "PortBindings": {},
+            "RestartPolicy": {
+                "Name": "no",
+                "MaximumRetryCount": 0
+            },
+            "AutoRemove": false,
+            "VolumeDriver": "",
+            "VolumesFrom": null,
+            "ConsoleSize": [
+                0,
+                0
+            ],
+            "CapAdd": null,
+            "CapDrop": null,
+            "CgroupnsMode": "private",
+            "Dns": null,
+            "DnsOptions": [],
+            "DnsSearch": [],
+            "ExtraHosts": null,
+            "GroupAdd": null,
+            "IpcMode": "private",
+            "Cgroup": "",
+            "Links": null,
+            "OomScoreAdj": 0,
+            "PidMode": "",
+            "Privileged": false,
+            "PublishAllPorts": false,
+            "ReadonlyRootfs": false,
+            "SecurityOpt": null,
+            "UTSMode": "",
+            "UsernsMode": "",
+            "ShmSize": 67108864,
+            "Runtime": "runc",
+            "Isolation": "",
+            "CpuShares": 0,
+            "Memory": 0,
+            "NanoCpus": 0,
+            "CgroupParent": "",
+            "BlkioWeight": 0,
+            "BlkioWeightDevice": [],
+            "BlkioDeviceReadBps": [],
+            "BlkioDeviceWriteBps": [],
+            "BlkioDeviceReadIOps": [],
+            "BlkioDeviceWriteIOps": [],
+            "CpuPeriod": 0,
+            "CpuQuota": 0,
+            "CpuRealtimePeriod": 0,
+            "CpuRealtimeRuntime": 0,
+            "CpusetCpus": "",
+            "CpusetMems": "",
+            "Devices": [],
+            "DeviceCgroupRules": null,
+            "DeviceRequests": null,
+            "MemoryReservation": 0,
+            "MemorySwap": 0,
+            "MemorySwappiness": null,
+            "OomKillDisable": null,
+            "PidsLimit": null,
+            "Ulimits": null,
+            "CpuCount": 0,
+            "CpuPercent": 0,
+            "IOMaximumIOps": 0,
+            "IOMaximumBandwidth": 0,
+            "Mounts": [
+                {
+                    "Type": "volume",
+                    "Source": "sc-int-r02-b0286e94688d40f994fc3b46201c3471-vol-85",
+                    "Target": "/work"
+                }
+            ],
+            "MaskedPaths": [
+                "/proc/acpi",
+                "/proc/asound",
+                "/proc/interrupts",
+                "/proc/kcore",
+                "/proc/keys",
+                "/proc/latency_stats",
+                "/proc/sched_debug",
+                "/proc/scsi",
+                "/proc/timer_list",
+                "/proc/timer_stats",
+                "/sys/devices/virtual/powercap",
+                "/sys/firmware"
+            ],
+            "ReadonlyPaths": [
+                "/proc/bus",
+                "/proc/fs",
+                "/proc/irq",
+                "/proc/sys",
+                "/proc/sysrq-trigger"
+            ]
+        },
+        "Storage": {
+            "RootFS": {
+                "Snapshot": {
+                    "Name": "overlayfs"
+                }
+            }
+        },
+        "Mounts": [
+            {
+                "Type": "volume",
+                "Name": "sc-int-r02-b0286e94688d40f994fc3b46201c3471-vol-85",
+                "Source": "/var/lib/docker/volumes/sc-int-r02-b0286e94688d40f994fc3b46201c3471-vol-85/_data",
+                "Destination": "/work",
+                "Driver": "local",
+                "Mode": "z",
+                "RW": true,
+                "Propagation": ""
+            }
+        ],
+        "Config": {
+            "Hostname": "b7b8c48a38c4",
+            "Domainname": "",
+            "User": "0:0",
+            "AttachStdin": true,
+            "AttachStdout": true,
+            "AttachStderr": true,
+            "Tty": false,
+            "OpenStdin": true,
+            "StdinOnce": true,
+            "Env": [
+                "MAIL_TRANSPORT=file",
+                "STORAGE_PATH=/work/storage-phpunit",
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "PHPIZE_DEPS=autoconf \t\tdpkg-dev \t\tfile \t\tg++ \t\tgcc \t\tlibc-dev \t\tmake \t\tpkg-config \t\tre2c",
+                "PHP_INI_DIR=/usr/local/etc/php",
+                "PHP_CFLAGS=-fstack-protector-strong -fpic -fpie -O2 -D_LARGEFILE_SOURCE -D_FILE_OFFSET_BITS=64",
+                "PHP_CPPFLAGS=-fstack-protector-strong -fpic -fpie -O2 -D_LARGEFILE_SOURCE -D_FILE_OFFSET_BITS=64",
+                "PHP_LDFLAGS=-Wl,-O1 -pie",
+                "GPG_KEYS=1198C0117593497A5EC5C199286AF1F9897469DC 49D9AF6BC72A80D6691719C8AA23F5BE9C7097D4 D95C03BC702BE9515344AE3374E44BC9067701A5",
+                "PHP_VERSION=8.5.13",
+                "PHP_URL=https://www.php.net/distributions/php-8.5.13.tar.xz",
+                "PHP_ASC_URL=https://www.php.net/distributions/php-8.5.13.tar.xz.asc",
+                "PHP_SHA256=607602acaf0c3061818e9916ec44a058e8b3d43959a83862b9cd3ec7bf5b785f"
+            ],
+            "Cmd": [
+                "sh",
+                "-c",
+                "set -eu; apt-get update -qq; apt-get install -y -qq --no-install-recommends unzip; cd /work/app; su -s /bin/sh www-data -c 'COMPOSER_HOME=/work/composer-cache /work/composer install --no-interaction --no-progress --prefer-dist --no-scripts --no-plugins'; sha256sum -c /work/source.sha256"
+            ],
+            "Image": "php@sha256:e33c9c494e41d56e18c4e9609b98dbdeac68682916cd7d2917582492a6e15618",
+            "Volumes": null,
+            "WorkingDir": "",
+            "Entrypoint": [
+                "docker-php-entrypoint"
+            ],
+            "Labels": {
+                "nl.shivacomputers.integration-verification": "sc-int-r02-b0286e94688d40f994fc3b46201c3471"
+            }
+        },
+        "NetworkSettings": {
+            "SandboxID": "",
+            "SandboxKey": "",
+            "Ports": {},
+            "Networks": {
+                "bridge": {
+                    "IPAMConfig": null,
+                    "Links": null,
+                    "Aliases": null,
+                    "DriverOpts": null,
+                    "GwPriority": 0,
+                    "NetworkID": "ff344394a28329cffd4724706bc929a77da1640dac80c5f09a7dc5d9d6591262",
+                    "EndpointID": "",
+                    "Gateway": "",
+                    "IPAddress": "",
+                    "MacAddress": "",
+                    "IPPrefixLen": 0,
+                    "IPv6Gateway": "",
+                    "GlobalIPv6Address": "",
+                    "GlobalIPv6PrefixLen": 0,
+                    "DNSNames": null
+                }
+            }
+        },
+        "ImageManifestDescriptor": {
+            "mediaType": "application/vnd.oci.image.manifest.v1+json",
+            "digest": "sha256:feab1da432e89e2de60c795400be1f4b00d6bc76f50c79c0692c186fa3cce0b1",
+            "size": 2684,
+            "annotations": {
+                "com.docker.official-images.bashbrew.arch": "amd64",
+                "org.opencontainers.image.base.digest": "sha256:ab3b3c8c5159eebfca4376430132d53c4d425f869c765ecbe47177a030da575d",
+                "org.opencontainers.image.base.name": "debian:trixie-slim",
+                "org.opencontainers.image.created": "2026-11-24T04:18:19Z",
+                "org.opencontainers.image.revision": "8f7cce49542f60a52d87a852a46a734cc1de78fc",
+                "org.opencontainers.image.source": "https://github.com/docker-library/php.git#8f7cce49542f60a52d87a852a46a734cc1de78fc:8.5/trixie/cli",
+                "org.opencontainers.image.url": "https://hub.docker.com/_/php",
+                "org.opencontainers.image.version": "8.5.13-cli-trixie"
+            },
+            "platform": {
+                "architecture": "amd64",
+                "os": "linux"
+            }
+        }
+    }
+]

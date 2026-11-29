@@ -1,0 +1,6 @@
+tree 72921fbf48169bbc502995b5728e7e0ab92cdd05
+parent ff90aafe4af6da1db46dcf95e00f4b4504f2df34
+author SC-WEB-RELEASE-001 Local Candidate <local-candidate@shivacomputers.invalid> 1795875577 +0100
+committer SC-WEB-RELEASE-001 Local Candidate <local-candidate@shivacomputers.invalid> 1795875611 +0100
+
+SC-WEB-RELEASE-001: harden contact security/reliability, add release docs and SC-STD-001

@@ -1,0 +1,13 @@
+{
+    "fifoAppKeyRejected": true,
+    "fifoRateLimitRejected": true,
+    "liveSymlinkKeyRejected": true,
+    "outsideTargetUntouched": true,
+    "danglingMailerDirRejected": true,
+    "stableLockInodePreserved": true,
+    "nativeDirMode0700": true,
+    "nativeKeyMode0600": true,
+    "nativeLockMode0600": true,
+    "runningUid": 33,
+    "runningAsUnprivileged": true
+}

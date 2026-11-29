@@ -1,0 +1,9 @@
+{
+  "source": "screencapture-strato-nl-apps-CustomerService-2026-11-29-07_12_57.pdf",
+  "sha256": "04bf39d972165863898af1cb670dffa547e6f98d751a0cd918c530ffdc7ea4ff",
+  "observation": "Webspace file manager, not PHP settings. Sidebar exposes PHP-versie, SFTP & SSH and Back-upbeheer.",
+  "H02": "OPEN: selected PHP version and PHP Boost not visible",
+  "H05": "OPEN: SFTP & SSH menu presence does not establish shell or atomic-switch capabilities",
+  "H06": "OPEN: backup management menu presence does not prove usable backups",
+  "accountIdentifiersRetained": false
+}

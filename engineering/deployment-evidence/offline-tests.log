@@ -1,0 +1,21 @@
+test_all_synthetic_checks_pass_but_release_stays_pending (__main__.SmokeTests.test_all_synthetic_checks_pass_but_release_stays_pending) ... ok
+test_asset_tampering_fails (__main__.SmokeTests.test_asset_tampering_fails) ... ok
+test_canonical_metadata_mutations_fail (__main__.SmokeTests.test_canonical_metadata_mutations_fail) ... ok
+test_cli_pending_exit_is_nonzero_and_report_has_no_bodies (__main__.SmokeTests.test_cli_pending_exit_is_nonzero_and_report_has_no_bodies) ... ok
+test_duplicate_csp_is_rejected (__main__.SmokeTests.test_duplicate_csp_is_rejected) ... ok
+test_each_required_security_header_is_enforced (__main__.SmokeTests.test_each_required_security_header_is_enforced) ... ok
+test_external_redirect_and_missing_no_store_fail (__main__.SmokeTests.test_external_redirect_and_missing_no_store_fail) ... ok
+test_generic_200_page_fails (__main__.SmokeTests.test_generic_200_page_fails) ... ok
+test_missing_duplicate_unknown_or_post_capture_rejected (__main__.SmokeTests.test_missing_duplicate_unknown_or_post_capture_rejected) ... ok
+test_modified_contract_digest_is_rejected (__main__.SmokeTests.test_modified_contract_digest_is_rejected) ... ok
+test_oversized_or_invalid_body_fails (__main__.SmokeTests.test_oversized_or_invalid_body_fails) ... ok
+test_private_body_and_exposure_fail (__main__.SmokeTests.test_private_body_and_exposure_fail) ... ok
+test_wrong_commit_tree_or_live_mode_rejected (__main__.SmokeTests.test_wrong_commit_tree_or_live_mode_rejected) ... ok
+test_wrong_robots_and_indexable_error_fail (__main__.SmokeTests.test_wrong_robots_and_indexable_error_fail) ... ok
+test_wrong_status_and_boolean_status_fail (__main__.SmokeTests.test_wrong_status_and_boolean_status_fail) ... ok
+test_xml_entities_and_wrong_url_inventory_fail (__main__.SmokeTests.test_xml_entities_and_wrong_url_inventory_fail) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.307s
+
+OK

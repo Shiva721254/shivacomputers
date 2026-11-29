@@ -1,0 +1,20 @@
+[
+  {
+    "name": "tests.yml",
+    "path": ".github/workflows/tests.yml",
+    "sha": "794fc64bb10fef5b1120813c49539e73a4836d60",
+    "size": 625,
+    "url": "https://api.github.com/repos/ShivaComputers-nl/shivacomputers-web/contents/.github/workflows/tests.yml?ref=develop",
+    "html_url": "https://github.com/ShivaComputers-nl/shivacomputers-web/blob/develop/.github/workflows/tests.yml",
+    "git_url": "https://api.github.com/repos/ShivaComputers-nl/shivacomputers-web/git/blobs/794fc64bb10fef5b1120813c49539e73a4836d60",
+    "download_url": "https://raw.githubusercontent.com/ShivaComputers-nl/shivacomputers-web/develop/.github/workflows/tests.yml",
+    "type": "file",
+    "content": "[REDACTED: sanitized decoded workflow supplied separately]",
+    "encoding": "base64",
+    "_links": {
+      "self": "https://api.github.com/repos/ShivaComputers-nl/shivacomputers-web/contents/.github/workflows/tests.yml?ref=develop",
+      "git": "https://api.github.com/repos/ShivaComputers-nl/shivacomputers-web/git/blobs/794fc64bb10fef5b1120813c49539e73a4836d60",
+      "html": "https://github.com/ShivaComputers-nl/shivacomputers-web/blob/develop/.github/workflows/tests.yml"
+    }
+  }
+]

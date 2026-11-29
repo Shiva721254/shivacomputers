@@ -1,0 +1,36 @@
+{
+  "assignment": "SC-WEB-DEPLOY-001",
+  "evidence_date": "2026-11-29",
+  "method": "Visual review of user-supplied screenshots; no live account access or changes",
+  "sources": [
+    {
+      "file": "screencapture-strato-nl-apps-CustomerService-2026-11-29-06_49_30.pdf",
+      "sha256": "83a56742716a6f92fdea42e908c7c3cd0b57c58568c32da5fc38c4d44995b6e3"
+    },
+    {
+      "file": "screencapture-strato-nl-apps-CustomerService-2026-11-29-06_49_50.pdf",
+      "sha256": "f4622a4e7e3edb884b00603ca284f9cba6f30ee87120fa6addd1868c044530e8"
+    }
+  ],
+  "package": "STRATO PowerWeb Advanced",
+  "panel_observations": {
+    "webspace_quota": "60 GB",
+    "webspace_reported_usage": "1.75 MB",
+    "sftp_accounts": "4 of 11 in use",
+    "website_domain_active": true,
+    "website_ssl_panel_status": "activated",
+    "business_mailbox_present": true
+  },
+  "gate_dispositions": {
+    "H01": "PARTIAL: package confirmed; website document-root mapping not shown",
+    "H02": "OPEN: PHP version and extensions not shown",
+    "H03": "PARTIAL: SSL activated in panel; certificate validity and redirects not verified",
+    "H04": "OPEN: private-storage isolation not shown",
+    "H05": "PARTIAL: SFTP account availability shown; SSH shell, staging, remote hashing and safe activation unverified",
+    "H06": "OPEN: backup status not shown",
+    "H07": "PARTIAL: business mailbox exists; sender authorization, aliases, authentication and receipt unverified",
+    "H08": "OPEN: DPA status not shown"
+  },
+  "privacy": "Account numbers, host account identifiers, absolute webspace path and unrelated domains/mailboxes omitted. Original PDFs remain with the user.",
+  "next_step": "Read-only PHP settings screenshot; do not change selected version."
+}

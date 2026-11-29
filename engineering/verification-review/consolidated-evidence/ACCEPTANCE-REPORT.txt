@@ -1,0 +1,53 @@
+SC-WEB-INTEGRATION-001-R02 ? Consolidated independent review
+29 November 2026
+
+RESULT: Offline verifier remediation and evidence revalidation PASS.
+Deployment readiness remains PENDING, assigned separately to Antigravity.
+
+Candidate: 55dbdcb1a9cebf05ae709a38547fb32fce178f62
+Tree: 803de4832f810ed3de952721bb9212b7e344598e
+139 exact tracked files, 100 protected unchanged, 28 cumulative modifications,
+6 additions, zero deletions or mode changes. Original worktree clean.
+68 ancestor objects and 116 newly reachable objects rehashed.
+Historical confidentiality assessment retained; object identities revalidated.
+
+INT-V01 PASS (offline): unique UUID names, ownership checks, collision rejection,
+null-label rejection, no removal of unowned resources.
+INT-V02 PASS: source inventory and exact Git tree cryptographically checked;
+submitted archive additionally pinned to its retained SHA-256 identity.
+INT-V03 PASS: exactly 246 tests and 1743 assertions, including leaf assertion
+sum, zero failures/errors/skips, one root suite, all required POSIX fields.
+INT-V04 PASS (offline): cleanup failure overrides success; residual resources
+fail acceptance; discovery failure still attempts cleanup of known resources.
+INT-V05 PASS: Git blobs only; seed tar byte-preservation test passed with mixed
+line endings and binary bytes. No untracked application files included.
+INT-V06 PASS (offline): launch failures retained as exit 127; timeout output
+retained; collection failure does not bypass cleanup; secret assignments redacted.
+
+ACTUAL RESULTS
+23 offline unit tests, zero failures/errors/skips, exit 0.
+Submitted archive: 11/11 checksums passed; exact prior archive SHA-256 matched.
+Retained evidence manifest: 548/548 checksums passed.
+Retained PHP 8.2, 8.3, 8.5 matrix: each 246 tests / 1743 assertions,
+zero failures/errors/skips, required POSIX checks and cleanup PASS, exit 0.
+Recorded commands, logs, offline uid33 test stages, file-only mail transport,
+and native Docker volumes independently checked. Full provenance and JUnit
+reports included under retained-linux. See runtime-reaudit.json.
+
+LIMITATIONS AND REMAINING WORK
+No new Docker run: revised cleanup/failure paths were tested using mocks.
+Successful Linux runs belong to the previous hardened verifier, included beside
+the revised source. No new daemon-level execution proof is claimed.
+The source archive was absent from Downloads; its retained workspace copy matched
+the original archive SHA-256 and all 11 internal checksums.
+Deployment readiness is outside this review and remains with Antigravity.
+No new external CI or remote-reference verification is claimed.
+
+PRESERVATION
+No GitHub writes, CI triggers, branch changes, hosting/credential changes,
+deployment-workflow edits, production access or deployments. No tracked
+application edits. Original evidence preserved. Function bodies checked against
+SC-STD-001 maximum 15 physical lines. Existing SC-STD-002 boundaries preserved.
+
+The acceptance register states the scope of each PASS. SHA256SUMS.txt covers all
+payload files except itself; the archive has a separate SHA-256 sidecar.

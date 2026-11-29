@@ -1,0 +1,56 @@
+{
+  "runtimes": {
+    "8.2": {
+      "phpMinor": "8.2",
+      "imageDigest": "php@sha256:82eed64c00d19d2903de7f2ee86d37a9e960d4870947dc16c2f555594f472cbd",
+      "composerImageDigest": "composer@sha256:5190d9b445add2fa26090108273cb1ef1e1af98175201c737b85b3c4f90fbf7c",
+      "volumeName": "sc-int-r02-20261129-vol-82",
+      "steps": {
+        "composerInstallAndPlatformReqs": {
+          "exitCode": 0,
+          "passed": true,
+          "logFile": "php-8.2-prep.log"
+        },
+        "offlineUnprivilegedVerification": {
+          "exitCode": 0,
+          "passed": true,
+          "logFile": "php-8.2-test.log",
+          "junitFile": "junit-php-8.2.xml",
+          "probeFile": "posix-probe-php-8.2.json"
+        }
+      },
+      "runtimeIdentity": {
+        "phpVersion": "PHP 8.2.36 (cli) (built: Nov 24 2026 04:28:48) (NTS)",
+        "os": "PRETTY_NAME=\"Debian GNU/Linux 13 (trixie)\"",
+        "user": "uid=33(www-data) gid=33(www-data) groups=33(www-data)",
+        "composer": "Composer version 2.11.1 2026-10-30 14:52:10",
+        "networkDisabled": true,
+        "storageType": "Dedicated Docker volume (native Linux filesystem)"
+      },
+      "junit": {
+        "xmlValid": true,
+        "tests": 246,
+        "assertions": 1743,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "posixExtraProbe": {
+        "fifoAppKeyRejected": true,
+        "fifoRateLimitRejected": true,
+        "liveSymlinkKeyRejected": true,
+        "outsideTargetUntouched": true,
+        "danglingMailerDirRejected": true,
+        "stableLockInodePreserved": true,
+        "nativeDirMode0700": true,
+        "nativeKeyMode0600": true,
+        "nativeLockMode0600": true,
+        "runningUid": 33,
+        "runningAsUnprivileged": true
+      }
+    }
+  },
+  "cleanupVerified": true,
+  "leftoverContainers": [],
+  "leftoverVolumes": []
+}

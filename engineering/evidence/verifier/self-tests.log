@@ -1,0 +1,13 @@
+test_cleanup_error_overrides_success (__main__.AcceptanceTests.test_cleanup_error_overrides_success) ... ok
+test_each_wrong_count_is_rejected (__main__.AcceptanceTests.test_each_wrong_count_is_rejected) ... ok
+test_exact_junit_is_accepted (__main__.AcceptanceTests.test_exact_junit_is_accepted) ... ok
+test_malformed_xml_is_rejected (__main__.AcceptanceTests.test_malformed_xml_is_rejected) ... ok
+test_missing_false_or_string_probe_is_rejected (__main__.AcceptanceTests.test_missing_false_or_string_probe_is_rejected) ... ok
+test_probe_is_accepted (__main__.AcceptanceTests.test_probe_is_accepted) ... ok
+test_unowned_resource_is_rejected (__main__.AcceptanceTests.test_unowned_resource_is_rejected) ... ok
+test_wrong_uid_is_rejected (__main__.AcceptanceTests.test_wrong_uid_is_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.008s
+
+OK

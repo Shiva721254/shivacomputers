@@ -1,0 +1,31 @@
+[
+  {
+    "total_count": 2,
+    "workflows": [
+      {
+        "id": 423078753,
+        "node_id": "W_kwDOVhi_Hs4ZN6th",
+        "name": "Deploy to STRATO",
+        "path": ".github/workflows/deploy.yml",
+        "state": "active",
+        "created_at": "2026-11-18T21:33:10.000+01:00",
+        "updated_at": "2026-11-18T21:33:10.000+01:00",
+        "url": "https://api.github.com/repos/ShivaComputers-nl/shivacomputers-web/actions/workflows/423078753",
+        "html_url": "https://github.com/ShivaComputers-nl/shivacomputers-web/blob/main/.github/workflows/deploy.yml",
+        "badge_url": "https://github.com/ShivaComputers-nl/shivacomputers-web/workflows/Deploy%20to%20STRATO/badge.svg"
+      },
+      {
+        "id": 423071887,
+        "node_id": "W_kwDOVhi_Hs4ZN5CP",
+        "name": "Tests",
+        "path": ".github/workflows/tests.yml",
+        "state": "active",
+        "created_at": "2026-11-18T21:25:33.000+01:00",
+        "updated_at": "2026-11-18T21:33:10.000+01:00",
+        "url": "https://api.github.com/repos/ShivaComputers-nl/shivacomputers-web/actions/workflows/423071887",
+        "html_url": "https://github.com/ShivaComputers-nl/shivacomputers-web/blob/main/.github/workflows/tests.yml",
+        "badge_url": "https://github.com/ShivaComputers-nl/shivacomputers-web/workflows/Tests/badge.svg"
+      }
+    ]
+  }
+]

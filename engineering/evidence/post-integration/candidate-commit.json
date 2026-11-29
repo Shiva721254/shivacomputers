@@ -1,0 +1,37 @@
+[
+  {
+    "sha": "55dbdcb1a9cebf05ae709a38547fb32fce178f62",
+    "node_id": "C_kwDOVhi_HtoAKDU1ZGJkY2IxYTljZWJmMDVhZTcwOWEzODU0N2ZiMzJmY2UxNzhmNjI",
+    "url": "https://api.github.com/repos/ShivaComputers-nl/shivacomputers-web/git/commits/55dbdcb1a9cebf05ae709a38547fb32fce178f62",
+    "html_url": "https://github.com/ShivaComputers-nl/shivacomputers-web/commit/55dbdcb1a9cebf05ae709a38547fb32fce178f62",
+    "author": {
+      "name": "Shiva Lamichhane",
+      "email": "[REDACTED-EMAIL]",
+      "date": "2026-11-29T03:30:15Z"
+    },
+    "committer": {
+      "name": "Shiva Lamichhane",
+      "email": "[REDACTED-EMAIL]",
+      "date": "2026-11-29T03:30:15Z"
+    },
+    "tree": {
+      "sha": "803de4832f810ed3de952721bb9212b7e344598e",
+      "url": "https://api.github.com/repos/ShivaComputers-nl/shivacomputers-web/git/trees/803de4832f810ed3de952721bb9212b7e344598e"
+    },
+    "message": "SC-WEB-RELEASE-001 R04: stable lock identity, object validation, Linux PHP 8.2/8.3/8.5 verification",
+    "parents": [
+      {
+        "sha": "4d92cb045e04fbd7abe95b8bf7232248d86a9060",
+        "url": "https://api.github.com/repos/ShivaComputers-nl/shivacomputers-web/git/commits/4d92cb045e04fbd7abe95b8bf7232248d86a9060",
+        "html_url": "https://github.com/ShivaComputers-nl/shivacomputers-web/commit/4d92cb045e04fbd7abe95b8bf7232248d86a9060"
+      }
+    ],
+    "verification": {
+      "verified": false,
+      "reason": "unsigned",
+      "signature": null,
+      "payload": null,
+      "verified_at": null
+    }
+  }
+]

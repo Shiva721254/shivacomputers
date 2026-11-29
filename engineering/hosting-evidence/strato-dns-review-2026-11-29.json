@@ -1,0 +1,23 @@
+{
+  "date": "2026-11-29",
+  "method": "Authenticated STRATO UI read-only review",
+  "domain": "shivacomputers.nl",
+  "saved_internal_forward": "/Shivacomputers/shivacomputers-live/public",
+  "dnssec_panel": "active",
+  "txt_cname_panel": {
+    "custom_records_visible": 2,
+    "types": [
+      "TXT",
+      "TXT"
+    ],
+    "purpose": "Google site verification",
+    "www_cname_visible": false
+  },
+  "limitations": [
+    "Absence of a custom www CNAME does not establish that www fails to resolve.",
+    "SPF and DMARC selected radio states not established by accessibility text.",
+    "Live DNS, HTTP routing and TLS not verified in this inspection."
+  ],
+  "changes_performed": 0,
+  "sanitization": "Session URLs, account identifiers and verification values omitted."
+}

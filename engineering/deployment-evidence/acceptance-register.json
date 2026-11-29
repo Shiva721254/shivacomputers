@@ -1,0 +1,229 @@
+{
+  "overall": "PENDING \u2014 NOT DEPLOYABLE",
+  "criteria": [
+    {
+      "ID": "DEP-D01",
+      "Requirement": "Main-only trigger and explicit production grant",
+      "Negative scenario": "Non-main dispatch, missing grant",
+      "Expected failure handling": "Denied before secrets or transfer",
+      "Status": "DEFERRED",
+      "Phase evidence": "Requires subsequent workflow, hosting or release authorization/evidence."
+    },
+    {
+      "ID": "DEP-D02",
+      "Requirement": "Immutable approved tree and artifact",
+      "Negative scenario": "Hash mismatch or extra file",
+      "Expected failure handling": "No upload/activation",
+      "Status": "DEFERRED",
+      "Phase evidence": "Requires subsequent workflow, hosting or release authorization/evidence."
+    },
+    {
+      "ID": "DEP-D03",
+      "Requirement": "Pinned SSH host key",
+      "Negative scenario": "Unexpected host key",
+      "Expected failure handling": "Connection denied",
+      "Status": "DEFERRED",
+      "Phase evidence": "Requires subsequent workflow, hosting or release authorization/evidence."
+    },
+    {
+      "ID": "DEP-D04",
+      "Requirement": "Backup and restore evidence",
+      "Negative scenario": "Missing or stale backup evidence",
+      "Expected failure handling": "No activation",
+      "Status": "DEFERRED",
+      "Phase evidence": "Requires subsequent workflow, hosting or release authorization/evidence."
+    },
+    {
+      "ID": "DEP-D05",
+      "Requirement": "Isolated staging",
+      "Negative scenario": "Interrupt upload",
+      "Expected failure handling": "Old release unaffected",
+      "Status": "DEFERRED",
+      "Phase evidence": "Requires subsequent workflow, hosting or release authorization/evidence."
+    },
+    {
+      "ID": "DEP-D06",
+      "Requirement": "Remote inventory and permission verification",
+      "Negative scenario": "Missing hidden file, extra file, failed chmod",
+      "Expected failure handling": "No activation",
+      "Status": "DEFERRED",
+      "Phase evidence": "Requires subsequent workflow, hosting or release authorization/evidence."
+    },
+    {
+      "ID": "DEP-D07",
+      "Requirement": "Verified activation mechanism",
+      "Negative scenario": "Switch failure or ambiguous response",
+      "Expected failure handling": "Old release or verified maintenance; escalate",
+      "Status": "DEFERRED",
+      "Phase evidence": "Requires subsequent workflow, hosting or release authorization/evidence."
+    },
+    {
+      "ID": "DEP-D08",
+      "Requirement": "Concurrency and stale-run protection",
+      "Negative scenario": "Older queued run after newer release",
+      "Expected failure handling": "Older release cannot activate",
+      "Status": "DEFERRED",
+      "Phase evidence": "Requires subsequent workflow, hosting or release authorization/evidence."
+    },
+    {
+      "ID": "DEP-D09",
+      "Requirement": "Persistent storage excluded",
+      "Negative scenario": "Artifact contains storage or link into public",
+      "Expected failure handling": "Reject package",
+      "Status": "DEFERRED",
+      "Phase evidence": "Requires subsequent workflow, hosting or release authorization/evidence."
+    },
+    {
+      "ID": "DEP-D10",
+      "Requirement": "Preserve legitimate new writes",
+      "Negative scenario": "Synthetic message accepted after backup",
+      "Expected failure handling": "Message survives rollback",
+      "Status": "DEFERRED",
+      "Phase evidence": "Requires subsequent workflow, hosting or release authorization/evidence."
+    },
+    {
+      "ID": "DEP-D11",
+      "Requirement": "Rollback on mandatory smoke failure",
+      "Negative scenario": "Wrong page with HTTP 200",
+      "Expected failure handling": "Restore previous release under grant",
+      "Status": "DEFERRED",
+      "Phase evidence": "Requires subsequent workflow, hosting or release authorization/evidence."
+    },
+    {
+      "ID": "DEP-D12",
+      "Requirement": "Rollback failure",
+      "Negative scenario": "Simulated failed previous-release switch",
+      "Expected failure handling": "Maintenance remains; escalate",
+      "Status": "DEFERRED",
+      "Phase evidence": "Requires subsequent workflow, hosting or release authorization/evidence."
+    },
+    {
+      "ID": "DEP-D13",
+      "Requirement": "Sanitized evidence",
+      "Negative scenario": "Token, secret, private body in report",
+      "Expected failure handling": "Reject report",
+      "Status": "PARTIAL",
+      "Phase evidence": "Offline synthetic validation only; live execution and deferred POST remain unaccepted."
+    },
+    {
+      "ID": "DEP-D14",
+      "Requirement": "Independent maintenance barrier",
+      "Negative scenario": "Interrupted replacement, direct PHP request",
+      "Expected failure handling": "503 and no execution of mixed code",
+      "Status": "DEFERRED",
+      "Phase evidence": "Requires subsequent workflow, hosting or release authorization/evidence."
+    },
+    {
+      "ID": "DEP-D15",
+      "Requirement": "Account-specific capability proof",
+      "Negative scenario": "Only generic FAQ or unverified SSH entitlement",
+      "Expected failure handling": "Activation mechanism not accepted",
+      "Status": "DEFERRED",
+      "Phase evidence": "Requires subsequent workflow, hosting or release authorization/evidence."
+    },
+    {
+      "ID": "DEP-S01",
+      "Requirement": "All 32 canonical routes",
+      "Negative scenario": "Missing route or wrong language",
+      "Expected failure handling": "Fail release",
+      "Status": "PARTIAL",
+      "Phase evidence": "Offline synthetic validation only; live execution and deferred POST remain unaccepted."
+    },
+    {
+      "ID": "DEP-S02",
+      "Requirement": "All 22 special probes",
+      "Negative scenario": "Wrong redirect/status or invalid sitemap",
+      "Expected failure handling": "Fail release",
+      "Status": "PARTIAL",
+      "Phase evidence": "Offline synthetic validation only; live execution and deferred POST remain unaccepted."
+    },
+    {
+      "ID": "DEP-S03",
+      "Requirement": "Content identity and SEO",
+      "Negative scenario": "Generic HTTP 200, incorrect canonical/hreflang",
+      "Expected failure handling": "Fail release",
+      "Status": "PARTIAL",
+      "Phase evidence": "Offline synthetic validation only; live execution and deferred POST remain unaccepted."
+    },
+    {
+      "ID": "DEP-S04",
+      "Requirement": "TLS and bounded transport",
+      "Negative scenario": "Bad certificate, timeout, oversized body",
+      "Expected failure handling": "Fail closed; no insecure retry",
+      "Status": "DEFERRED",
+      "Phase evidence": "Requires subsequent workflow, hosting or release authorization/evidence."
+    },
+    {
+      "ID": "DEP-S05",
+      "Requirement": "Private isolation",
+      "Negative scenario": "Unexpected 200 on private path",
+      "Expected failure handling": "Stop, record status only; escalate",
+      "Status": "PARTIAL",
+      "Phase evidence": "Offline synthetic validation only; live execution and deferred POST remain unaccepted."
+    },
+    {
+      "ID": "DEP-S06",
+      "Requirement": "No production POST",
+      "Negative scenario": "Contract requests POST or external redirect",
+      "Expected failure handling": "Reject before request",
+      "Status": "PARTIAL",
+      "Phase evidence": "Offline synthetic validation only; live execution and deferred POST remain unaccepted."
+    },
+    {
+      "ID": "DEP-S07",
+      "Requirement": "Evidence completeness",
+      "Negative scenario": "Missing check, unrecorded retry",
+      "Expected failure handling": "Not accepted",
+      "Status": "PARTIAL",
+      "Phase evidence": "Offline synthetic validation only; live execution and deferred POST remain unaccepted."
+    },
+    {
+      "ID": "DEP-S08",
+      "Requirement": "Runtime version compatibility",
+      "Negative scenario": "Actual host PHP differs from verified matrix",
+      "Expected failure handling": "No activation",
+      "Status": "DEFERRED",
+      "Phase evidence": "Requires subsequent workflow, hosting or release authorization/evidence."
+    },
+    {
+      "ID": "DEP-S09",
+      "Requirement": "Accessibility and mail separate",
+      "Negative scenario": "No manual evidence or actual receipt",
+      "Expected failure handling": "Final acceptance remains pending",
+      "Status": "DEFERRED",
+      "Phase evidence": "Requires subsequent workflow, hosting or release authorization/evidence."
+    },
+    {
+      "ID": "DEP-G01",
+      "Requirement": "Exact five-path scope",
+      "Negative scenario": "Out-of-scope edit",
+      "Expected failure handling": "Reject candidate",
+      "Status": "PASS FOR THIS PHASE",
+      "Phase evidence": "Exact three allowed additions, <=15-line Python methods, 139 baseline files unchanged."
+    },
+    {
+      "ID": "DEP-G02",
+      "Requirement": "SC-STD-001 compliance",
+      "Negative scenario": "Method over 15 lines or compressed logic",
+      "Expected failure handling": "Reject changed method",
+      "Status": "PASS FOR THIS PHASE",
+      "Phase evidence": "Exact three allowed additions, <=15-line Python methods, 139 baseline files unchanged."
+    },
+    {
+      "ID": "DEP-G03",
+      "Requirement": "Production environment effective protection",
+      "Negative scenario": "Unverified reviewer or branch control",
+      "Expected failure handling": "No activation",
+      "Status": "DEFERRED",
+      "Phase evidence": "Requires subsequent workflow, hosting or release authorization/evidence."
+    },
+    {
+      "ID": "DEP-G04",
+      "Requirement": "R02 and owner decisions preserved",
+      "Negative scenario": "Unaccepted successor or altered approved copy",
+      "Expected failure handling": "No integration",
+      "Status": "PASS FOR THIS PHASE",
+      "Phase evidence": "Exact three allowed additions, <=15-line Python methods, 139 baseline files unchanged."
+    }
+  ]
+}

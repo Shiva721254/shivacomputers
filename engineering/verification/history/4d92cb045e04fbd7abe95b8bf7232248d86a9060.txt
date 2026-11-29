@@ -1,0 +1,6 @@
+tree 68a5c9f3e8804053af7838a2167d870b3941de67
+parent ede51a41ebeb0a081fd343215787e251ed99dff8
+author SC-WEB-RELEASE-001 Local Candidate <local-candidate@shivacomputers.invalid> 1795921883 +0100
+committer SC-WEB-RELEASE-001 Local Candidate <local-candidate@shivacomputers.invalid> 1795921883 +0100
+
+SC-WEB-RELEASE-001 R03: validate existing storage perms, retry safety, pre-write chmod, fsync and PHP compatibility plan

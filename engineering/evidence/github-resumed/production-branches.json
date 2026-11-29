@@ -1,0 +1,13 @@
+[
+  {
+    "total_count": 1,
+    "branch_policies": [
+      {
+        "id": 68141958,
+        "node_id": "MDE2OkdhdGVCcmFuY2hQb2xpY3k2ODE0MTk1OA==",
+        "name": "main",
+        "type": "branch"
+      }
+    ]
+  }
+]

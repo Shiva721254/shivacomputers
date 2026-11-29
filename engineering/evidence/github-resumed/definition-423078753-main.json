@@ -1,0 +1,20 @@
+[
+  {
+    "name": "deploy.yml",
+    "path": ".github/workflows/deploy.yml",
+    "sha": "645a69ca6c96e6a440119e977931fe9b7bcd2891",
+    "size": 3746,
+    "url": "https://api.github.com/repos/ShivaComputers-nl/shivacomputers-web/contents/.github/workflows/deploy.yml?ref=main",
+    "html_url": "https://github.com/ShivaComputers-nl/shivacomputers-web/blob/main/.github/workflows/deploy.yml",
+    "git_url": "https://api.github.com/repos/ShivaComputers-nl/shivacomputers-web/git/blobs/645a69ca6c96e6a440119e977931fe9b7bcd2891",
+    "download_url": "https://raw.githubusercontent.com/ShivaComputers-nl/shivacomputers-web/main/.github/workflows/deploy.yml",
+    "type": "file",
+    "content": "[REDACTED: sanitized decoded workflow supplied separately]",
+    "encoding": "base64",
+    "_links": {
+      "self": "https://api.github.com/repos/ShivaComputers-nl/shivacomputers-web/contents/.github/workflows/deploy.yml?ref=main",
+      "git": "https://api.github.com/repos/ShivaComputers-nl/shivacomputers-web/git/blobs/645a69ca6c96e6a440119e977931fe9b7bcd2891",
+      "html": "https://github.com/ShivaComputers-nl/shivacomputers-web/blob/main/.github/workflows/deploy.yml"
+    }
+  }
+]

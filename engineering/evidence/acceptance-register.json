@@ -1,0 +1,41 @@
+{
+  "assignment": "SC-WEB-INTEGRATION-001-R02",
+  "status": "PASS \u2014 EXACT CANDIDATE INTEGRATED INTO DEVELOP; NO PRODUCTION DEPLOYMENT",
+  "date": "2026-11-29",
+  "gateMapping": "INT-G04 through INT-G07 mapped in task stage order: objects, history, Linux, isolation.",
+  "gates": [
+    {
+      "id": "INT-G04",
+      "status": "PASS",
+      "evidence": "Original Git identity, complete ancestry and protected-file inventory verified."
+    },
+    {
+      "id": "INT-G05",
+      "status": "PASS",
+      "evidence": "Historical screening and contextual review complete; all intermediate deltas authorized; no unsuitable content identified."
+    },
+    {
+      "id": "INT-G06",
+      "status": "PASS",
+      "evidence": "One newly authorized execution completed PHP 8.2, 8.3 and 8.5; exact JUnit and POSIX contracts passed; cleanup passed; verifier exit 0."
+    },
+    {
+      "id": "INT-G07",
+      "status": "PASS",
+      "evidence": "Fresh authenticated workflow/branch-policy/run/webhook/app configuration inspection; see production-trigger-inspection.json."
+    },
+    {
+      "id": "Stage 5",
+      "status": "PASS",
+      "evidence": "Exactly one ordinary fast-forward push, exit 0; immediate refs verified; original worktree read-only; isolated Git object copy used."
+    },
+    {
+      "id": "Stage 6",
+      "status": "PASS",
+      "evidence": "Exact develop commit/tree verified, main unchanged, only Tests triggered and succeeded for candidate; deployment inventory unchanged."
+    }
+  ],
+  "resumeAuthorization": "Owner authorized one execution outside sandbox and stop on any new failure.",
+  "historicalReview": "Completed; see historical-confidentiality-review.json and historical-screening.json.",
+  "standards": "SC-STD-001 and SC-STD-002 preserved: no tracked application edits; deployment assignment and SDM kept separate."
+}

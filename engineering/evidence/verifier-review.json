@@ -1,0 +1,13 @@
+{
+  "status": "RESUMED RUNTIME EXECUTION PASS; overall integration remains blocked",
+  "selfTestsExitCode": 0,
+  "INT_V01": "UUID execution names; labels inspected before removal; no pre-delete of names; cleanup discovers only execution-owned labels.",
+  "INT_V02": "Reads 139 original Git blobs, verifies exact tree, retained inventory/blob/SHA256/mode/length and checks SHA256 in container before/after.",
+  "INT_V03": "Exact 246 tests / 1743 assertions / zero failures-errors-skips; actual testcase count; explicit required POSIX field set and uid 33.",
+  "INT_V04": "Cleanup errors override pass; overall exit nonzero; actual failure demonstrated exit 1.",
+  "INT_V05": "No line-ending conversion or filesystem source enumeration; tracked blobs only.",
+  "INT_V06": "Command stdout/stderr/exit codes persisted with redaction; finally invokes cleanup; timeout output retained. Docker denial prevented runtime proof of all failure paths.",
+  "submittedHarnessUnchangedRun": "Earlier PHP 8.2 run completed before supplementary instructions arrived; excluded from acceptance and retained as superseded evidence.",
+  "acceptedExecution": "sc-int-r02-b0286e94688d40f994fc3b46201c3471",
+  "runtimeProof": "Three exact contracts passed; all containers used native Docker volumes; test stages offline uid 33; all assignment-owned resources removed."
+}

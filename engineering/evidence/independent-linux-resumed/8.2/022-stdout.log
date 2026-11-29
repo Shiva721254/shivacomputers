@@ -1,0 +1,9 @@
+ext-dom       20031129   success 
+ext-filter    8.2.36     success 
+ext-json      8.2.36     success 
+ext-libxml    8.2.36     success 
+ext-mbstring  8.2.36     success 
+ext-phar      8.2.36     success 
+ext-tokenizer 8.2.36     success 
+ext-xmlwriter 8.2.36     success 
+php           8.2.36     success 

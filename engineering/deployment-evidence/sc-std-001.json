@@ -1,0 +1,163 @@
+{
+  "status": "PASS",
+  "tool": "Python ast",
+  "methods": [
+    {
+      "name": "require",
+      "line": 24,
+      "physicalBodyLines": 2
+    },
+    {
+      "name": "read_json",
+      "line": 29,
+      "physicalBodyLines": 4
+    },
+    {
+      "name": "load_contract",
+      "line": 36,
+      "physicalBodyLines": 12
+    },
+    {
+      "name": "validate_inventory",
+      "line": 51,
+      "physicalBodyLines": 6
+    },
+    {
+      "name": "validate_probe",
+      "line": 60,
+      "physicalBodyLines": 7
+    },
+    {
+      "name": "decode_body",
+      "line": 99,
+      "physicalBodyLines": 5
+    },
+    {
+      "name": "normalize_headers",
+      "line": 107,
+      "physicalBodyLines": 6
+    },
+    {
+      "name": "security_headers",
+      "line": 116,
+      "physicalBodyLines": 6
+    },
+    {
+      "name": "csp_directives",
+      "line": 125,
+      "physicalBodyLines": 3
+    },
+    {
+      "name": "parse_html",
+      "line": 131,
+      "physicalBodyLines": 8
+    },
+    {
+      "name": "meta_values",
+      "line": 142,
+      "physicalBodyLines": 1
+    },
+    {
+      "name": "canonical_page",
+      "line": 146,
+      "physicalBodyLines": 13
+    },
+    {
+      "name": "redirect",
+      "line": 162,
+      "physicalBodyLines": 8
+    },
+    {
+      "name": "not_found",
+      "line": 173,
+      "physicalBodyLines": 5
+    },
+    {
+      "name": "asset",
+      "line": 181,
+      "physicalBodyLines": 4
+    },
+    {
+      "name": "robots",
+      "line": 188,
+      "physicalBodyLines": 5
+    },
+    {
+      "name": "sitemap",
+      "line": 196,
+      "physicalBodyLines": 12
+    },
+    {
+      "name": "sitemap_alternates",
+      "line": 211,
+      "physicalBodyLines": 5
+    },
+    {
+      "name": "private_status",
+      "line": 219,
+      "physicalBodyLines": 2
+    },
+    {
+      "name": "validate_capture",
+      "line": 224,
+      "physicalBodyLines": 8
+    },
+    {
+      "name": "evaluate_check",
+      "line": 235,
+      "physicalBodyLines": 7
+    },
+    {
+      "name": "evaluate",
+      "line": 245,
+      "physicalBodyLines": 9
+    },
+    {
+      "name": "arguments",
+      "line": 257,
+      "physicalBodyLines": 5
+    },
+    {
+      "name": "execute",
+      "line": 265,
+      "physicalBodyLines": 9
+    },
+    {
+      "name": "main",
+      "line": 277,
+      "physicalBodyLines": 10
+    },
+    {
+      "name": "__init__",
+      "line": 71,
+      "physicalBodyLines": 4
+    },
+    {
+      "name": "handle_starttag",
+      "line": 77,
+      "physicalBodyLines": 4
+    },
+    {
+      "name": "handle_endtag",
+      "line": 83,
+      "physicalBodyLines": 2
+    },
+    {
+      "name": "handle_data",
+      "line": 87,
+      "physicalBodyLines": 2
+    },
+    {
+      "name": "attributes",
+      "line": 91,
+      "physicalBodyLines": 1
+    },
+    {
+      "name": "value",
+      "line": 94,
+      "physicalBodyLines": 2
+    }
+  ],
+  "compression": "No multiple statements on one physical line.",
+  "legacy": "All 139 baseline files untouched; no new legacy-debt acceptance or SC-STD-002 waiver."
+}

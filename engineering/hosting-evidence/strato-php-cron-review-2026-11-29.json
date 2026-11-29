@@ -1,0 +1,38 @@
+{
+  "date": "2026-11-29",
+  "sources": [
+    {
+      "file": "screencapture-strato-nl-apps-CustomerService-2026-11-29-07_14_26.pdf",
+      "sha256": "da0556be7573a415e687845a71b795b0b81de636b15afc7c093c1ee8c2022ab6"
+    },
+    {
+      "file": "screencapture-strato-nl-apps-CustomerService-2026-11-29-07_14_15.pdf",
+      "sha256": "ced83eb2d86dbc9cf6b06a06db6cb6d7515b4c107ef02e87fa354185e35e4c41"
+    }
+  ],
+  "method": "User-supplied screenshots, read-only visual review",
+  "H02": {
+    "status": "PARTIAL",
+    "current_php_panel": "8.5",
+    "php_boost_selection": "activated",
+    "available_versions": [
+      "8.2",
+      "8.3",
+      "8.4",
+      "8.5"
+    ],
+    "provider_recommended_label": "8.4",
+    "remaining": [
+      "actual web SAPI patch version",
+      "required extensions",
+      "cache behavior during activation"
+    ]
+  },
+  "cronjobs": {
+    "visible_job_entries": 0,
+    "notification_selection": "never",
+    "limitation": "No job entries visible in this panel; this does not establish absence of all external or shell-scheduled automation."
+  },
+  "changes_performed": 0,
+  "next_step": "Inspect SFTP & SSH settings without modifying users, credentials or access."
+}

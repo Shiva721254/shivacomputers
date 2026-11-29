@@ -1,0 +1,84 @@
+{
+  "execution": "sc-int-r02-b0286e94688d40f994fc3b46201c3471",
+  "runtimes": [
+    {
+      "version": "8.2",
+      "junit": {
+        "tests": 246,
+        "assertions": 1743,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "probe": {
+        "fifoAppKeyRejected": true,
+        "fifoRateLimitRejected": true,
+        "liveSymlinkKeyRejected": true,
+        "outsideTargetUntouched": true,
+        "danglingMailerDirRejected": true,
+        "stableLockInodePreserved": true,
+        "nativeDirMode0700": true,
+        "nativeKeyMode0600": true,
+        "nativeLockMode0600": true,
+        "runningUid": 33,
+        "runningAsUnprivileged": true
+      },
+      "commands": 69,
+      "cleanupPassed": true,
+      "evidence": "retained execution; independently revalidated"
+    },
+    {
+      "version": "8.3",
+      "junit": {
+        "tests": 246,
+        "assertions": 1743,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "probe": {
+        "fifoAppKeyRejected": true,
+        "fifoRateLimitRejected": true,
+        "liveSymlinkKeyRejected": true,
+        "outsideTargetUntouched": true,
+        "danglingMailerDirRejected": true,
+        "stableLockInodePreserved": true,
+        "nativeDirMode0700": true,
+        "nativeKeyMode0600": true,
+        "nativeLockMode0600": true,
+        "runningUid": 33,
+        "runningAsUnprivileged": true
+      },
+      "commands": 69,
+      "cleanupPassed": true,
+      "evidence": "retained execution; independently revalidated"
+    },
+    {
+      "version": "8.5",
+      "junit": {
+        "tests": 246,
+        "assertions": 1743,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "probe": {
+        "fifoAppKeyRejected": true,
+        "fifoRateLimitRejected": true,
+        "liveSymlinkKeyRejected": true,
+        "outsideTargetUntouched": true,
+        "danglingMailerDirRejected": true,
+        "stableLockInodePreserved": true,
+        "nativeDirMode0700": true,
+        "nativeKeyMode0600": true,
+        "nativeLockMode0600": true,
+        "runningUid": 33,
+        "runningAsUnprivileged": true
+      },
+      "commands": 69,
+      "cleanupPassed": true,
+      "evidence": "retained execution; independently revalidated"
+    }
+  ],
+  "exitCode": 0
+}

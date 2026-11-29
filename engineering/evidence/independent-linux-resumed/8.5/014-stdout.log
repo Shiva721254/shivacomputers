@@ -1,0 +1,144 @@
+Selecting previously unselected package unzip.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 14656 files and directories currently installed.)
+Preparing to unpack .../unzip_6.0-29+deb13u1_amd64.deb ...
+Unpacking unzip (6.0-29+deb13u1) ...
+Setting up unzip (6.0-29+deb13u1) ...
+.dockerignore: OK
+.github/workflows/deploy.yml: OK
+.github/workflows/tests.yml: OK
+.gitignore: OK
+AGENTS.md: OK
+Dockerfile: OK
+HANDOFF.md: OK
+README.md: OK
+SPECIFICATION.md: OK
+composer.json: OK
+composer.lock: OK
+config/app.php: OK
+config/bootstrap.php: OK
+config/routes.php: OK
+config/services.php: OK
+data/offerings.php: OK
+data/projects.php: OK
+docker-compose.yml: OK
+docs/ARCHITECTURE.md: OK
+docs/BUSINESS_ARCHITECTURE.md: OK
+docs/CONTENT-APPROVAL.md: OK
+docs/RELEASE-READINESS.md: OK
+docs/STRATO-DEPLOYMENT-SAFETY.md: OK
+docs/WEBSITE_ACCEPTANCE.md: OK
+docs/WEBSITE_SITEMAP.md: OK
+phpunit.xml: OK
+public/.htaccess: OK
+public/assets/css/site.css: OK
+public/assets/img/favicon.svg: OK
+public/assets/img/projects/beatrixpark.jpg: OK
+public/assets/img/projects/bid-shop.jpg: OK
+public/assets/img/projects/chapeau.jpg: OK
+public/assets/img/projects/garden-group.jpg: OK
+public/assets/img/projects/haarlem-festival.jpg: OK
+public/assets/shiva-nav/logo.svg: OK
+public/assets/shiva-nav/shiva-nav.css: OK
+public/index.php: OK
+shiva-nav/Navigation.php: OK
+shiva-nav/README.md: OK
+shiva-nav/header.php: OK
+shiva-nav/menu.php: OK
+src/Controllers/AboutController.php: OK
+src/Controllers/ContactController.php: OK
+src/Controllers/Controller.php: OK
+src/Controllers/DevelopmentController.php: OK
+src/Controllers/ErrorController.php: OK
+src/Controllers/HomeController.php: OK
+src/Controllers/PortfolioController.php: OK
+src/Controllers/PrivacyController.php: OK
+src/Controllers/RemoteSupportController.php: OK
+src/Controllers/SeoController.php: OK
+src/Controllers/ServiceController.php: OK
+src/Controllers/SupportController.php: OK
+src/Enums/Language.php: OK
+src/Enums/Page.php: OK
+src/Enums/Product.php: OK
+src/Framework/Application.php: OK
+src/Framework/Container.php: OK
+src/Framework/FormToken.php: OK
+src/Framework/PageTranslator.php: OK
+src/Framework/Request.php: OK
+src/Framework/Response.php: OK
+src/Framework/RouteResult.php: OK
+src/Framework/Router.php: OK
+src/Framework/Storage.php: OK
+src/Framework/Translator.php: OK
+src/Framework/View.php: OK
+src/Middleware/Interfaces/IMiddleware.php: OK
+src/Middleware/SecurityHeadersMiddleware.php: OK
+src/Models/BusinessDetails.php: OK
+src/Models/ContactMessage.php: OK
+src/Models/ContactResult.php: OK
+src/Models/Offering.php: OK
+src/Models/Project.php: OK
+src/Repositories/ConfigBusinessDetailsRepository.php: OK
+src/Repositories/FileOfferingRepository.php: OK
+src/Repositories/FileProjectRepository.php: OK
+src/Repositories/Interfaces/IBusinessDetailsRepository.php: OK
+src/Repositories/Interfaces/IOfferingRepository.php: OK
+src/Repositories/Interfaces/IProjectRepository.php: OK
+src/Services/BusinessDetailsService.php: OK
+src/Services/ContactFormService.php: OK
+src/Services/FileMailer.php: OK
+src/Services/FileRateLimiter.php: OK
+src/Services/Interfaces/IBusinessDetailsService.php: OK
+src/Services/Interfaces/IContactFormService.php: OK
+src/Services/Interfaces/IMailer.php: OK
+src/Services/Interfaces/IOfferingService.php: OK
+src/Services/Interfaces/IProjectService.php: OK
+src/Services/Interfaces/IRateLimiter.php: OK
+src/Services/MailFormatter.php: OK
+src/Services/NativeMailer.php: OK
+src/Services/OfferingService.php: OK
+src/Services/ProjectService.php: OK
+src/ViewModels/PageViewModel.php: OK
+src/ViewModels/PageViewModelFactory.php: OK
+src/ViewModels/ProductCard.php: OK
+src/ViewModels/ProductLinks.php: OK
+src/Views/About/index.php: OK
+src/Views/Contact/index.php: OK
+src/Views/Development/index.php: OK
+src/Views/Development/service.php: OK
+src/Views/Errors/not-found.php: OK
+src/Views/Home/index.php: OK
+src/Views/Layouts/main.php: OK
+src/Views/Partials/cta.php: OK
+src/Views/Partials/division-card.php: OK
+src/Views/Partials/offering-list.php: OK
+src/Views/Partials/process-steps.php: OK
+src/Views/Partials/product-card.php: OK
+src/Views/Partials/product-icon.php: OK
+src/Views/Partials/project-card.php: OK
+src/Views/Portfolio/index.php: OK
+src/Views/Privacy/index.php: OK
+src/Views/RemoteSupport/index.php: OK
+src/Views/Services/index.php: OK
+src/Views/Support/index.php: OK
+src/Views/Support/product.php: OK
+src/Views/Support/repair-services.php: OK
+src/helpers.php: OK
+tests/Feature/ApplicationTest.php: OK
+tests/Feature/ContactFormTest.php: OK
+tests/Feature/ContactReliabilityTest.php: OK
+tests/Feature/DivisionRoutesTest.php: OK
+tests/Feature/HomepageArchitectureTest.php: OK
+tests/Feature/LegacyRouteCompatibilityTest.php: OK
+tests/Feature/ProductsTest.php: OK
+tests/Feature/RemoteSupportTest.php: OK
+tests/Feature/SeoTest.php: OK
+tests/Unit/ContactFormServiceTest.php: OK
+tests/Unit/FileRateLimiterTest.php: OK
+tests/Unit/FileRepositoryTest.php: OK
+tests/Unit/FormTokenTest.php: OK
+tests/Unit/MailPersistenceTest.php: OK
+tests/Unit/ProjectServiceTest.php: OK
+tests/Unit/SharedNavigationTest.php: OK
+tests/Unit/TranslationTest.php: OK
+translations/en.php: OK
+translations/nl.php: OK

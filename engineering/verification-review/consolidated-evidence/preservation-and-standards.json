@@ -1,0 +1,338 @@
+{
+  "originalWorktreeClean": true,
+  "statusExitCode": 0,
+  "functionBodyMaximum": 15,
+  "functions": [
+    {
+      "file": "audit_and_package.py",
+      "function": "digest",
+      "physicalBodyLines": 1
+    },
+    {
+      "file": "audit_and_package.py",
+      "function": "save",
+      "physicalBodyLines": 1
+    },
+    {
+      "file": "audit_and_package.py",
+      "function": "test_local",
+      "physicalBodyLines": 9
+    },
+    {
+      "file": "audit_and_package.py",
+      "function": "verify_sources",
+      "physicalBodyLines": 8
+    },
+    {
+      "file": "audit_and_package.py",
+      "function": "verify_git_objects",
+      "physicalBodyLines": 11
+    },
+    {
+      "file": "audit_and_package.py",
+      "function": "verify_protected",
+      "physicalBodyLines": 8
+    },
+    {
+      "file": "audit_and_package.py",
+      "function": "verify_commands",
+      "physicalBodyLines": 12
+    },
+    {
+      "file": "audit_and_package.py",
+      "function": "audit_offline_stages",
+      "physicalBodyLines": 9
+    },
+    {
+      "file": "audit_and_package.py",
+      "function": "verify_runtime",
+      "physicalBodyLines": 9
+    },
+    {
+      "file": "audit_and_package.py",
+      "function": "verify_old_manifest",
+      "physicalBodyLines": 5
+    },
+    {
+      "file": "audit_and_package.py",
+      "function": "copy_evidence",
+      "physicalBodyLines": 9
+    },
+    {
+      "file": "audit_and_package.py",
+      "function": "package",
+      "physicalBodyLines": 11
+    },
+    {
+      "file": "audit_and_package.py",
+      "function": "check_archive",
+      "physicalBodyLines": 5
+    },
+    {
+      "file": "audit_and_package.py",
+      "function": "main",
+      "physicalBodyLines": 12
+    },
+    {
+      "file": "audit_and_package.py",
+      "function": "write_report",
+      "physicalBodyLines": 8
+    },
+    {
+      "file": "hardened_verifier.py",
+      "function": "require",
+      "physicalBodyLines": 2
+    },
+    {
+      "file": "hardened_verifier.py",
+      "function": "sanitized",
+      "physicalBodyLines": 6
+    },
+    {
+      "file": "hardened_verifier.py",
+      "function": "write_json",
+      "physicalBodyLines": 1
+    },
+    {
+      "file": "hardened_verifier.py",
+      "function": "git",
+      "physicalBodyLines": 3
+    },
+    {
+      "file": "hardened_verifier.py",
+      "function": "verify_submission",
+      "physicalBodyLines": 10
+    },
+    {
+      "file": "hardened_verifier.py",
+      "function": "source_entries",
+      "physicalBodyLines": 10
+    },
+    {
+      "file": "hardened_verifier.py",
+      "function": "bind_inventory",
+      "physicalBodyLines": 5
+    },
+    {
+      "file": "hardened_verifier.py",
+      "function": "seed_tar",
+      "physicalBodyLines": 9
+    },
+    {
+      "file": "hardened_verifier.py",
+      "function": "execute_docker",
+      "physicalBodyLines": 6
+    },
+    {
+      "file": "hardened_verifier.py",
+      "function": "validate_junit",
+      "physicalBodyLines": 10
+    },
+    {
+      "file": "hardened_verifier.py",
+      "function": "validate_probe",
+      "physicalBodyLines": 5
+    },
+    {
+      "file": "hardened_verifier.py",
+      "function": "prepare",
+      "physicalBodyLines": 5
+    },
+    {
+      "file": "hardened_verifier.py",
+      "function": "run_checks",
+      "physicalBodyLines": 11
+    },
+    {
+      "file": "hardened_verifier.py",
+      "function": "collect_reports",
+      "physicalBodyLines": 7
+    },
+    {
+      "file": "hardened_verifier.py",
+      "function": "verify_runtime",
+      "physicalBodyLines": 15
+    },
+    {
+      "file": "hardened_verifier.py",
+      "function": "finish_runtime",
+      "physicalBodyLines": 11
+    },
+    {
+      "file": "hardened_verifier.py",
+      "function": "main",
+      "physicalBodyLines": 15
+    },
+    {
+      "file": "hardened_verifier.py",
+      "function": "__init__",
+      "physicalBodyLines": 6
+    },
+    {
+      "file": "hardened_verifier.py",
+      "function": "command",
+      "physicalBodyLines": 10
+    },
+    {
+      "file": "hardened_verifier.py",
+      "function": "create_volume",
+      "physicalBodyLines": 5
+    },
+    {
+      "file": "hardened_verifier.py",
+      "function": "verify_owned",
+      "physicalBodyLines": 4
+    },
+    {
+      "file": "hardened_verifier.py",
+      "function": "create_container",
+      "physicalBodyLines": 11
+    },
+    {
+      "file": "hardened_verifier.py",
+      "function": "stage",
+      "physicalBodyLines": 6
+    },
+    {
+      "file": "hardened_verifier.py",
+      "function": "cleanup",
+      "physicalBodyLines": 11
+    },
+    {
+      "file": "hardened_verifier.py",
+      "function": "cleanup_containers",
+      "physicalBodyLines": 6
+    },
+    {
+      "file": "hardened_verifier.py",
+      "function": "cleanup_volume",
+      "physicalBodyLines": 10
+    },
+    {
+      "file": "test_failure_paths.py",
+      "function": "run_stub",
+      "physicalBodyLines": 5
+    },
+    {
+      "file": "test_failure_paths.py",
+      "function": "test_launch_failure_retained",
+      "physicalBodyLines": 4
+    },
+    {
+      "file": "test_failure_paths.py",
+      "function": "test_timeout_preserves_both_streams",
+      "physicalBodyLines": 6
+    },
+    {
+      "file": "test_failure_paths.py",
+      "function": "test_discovery_failure_still_attempts_known_cleanup",
+      "physicalBodyLines": 9
+    },
+    {
+      "file": "test_failure_paths.py",
+      "function": "test_unowned_container_never_removed",
+      "physicalBodyLines": 7
+    },
+    {
+      "file": "test_failure_paths.py",
+      "function": "test_null_labels_are_rejected",
+      "physicalBodyLines": 4
+    },
+    {
+      "file": "test_failure_paths.py",
+      "function": "test_collision_never_creates_or_deletes",
+      "physicalBodyLines": 5
+    },
+    {
+      "file": "test_failure_paths.py",
+      "function": "test_residual_resources_fail_cleanup",
+      "physicalBodyLines": 6
+    },
+    {
+      "file": "test_failure_paths.py",
+      "function": "test_each_runtime_failure_cleans_up",
+      "physicalBodyLines": 10
+    },
+    {
+      "file": "test_failure_paths.py",
+      "function": "test_collection_failure_does_not_skip_cleanup",
+      "physicalBodyLines": 8
+    },
+    {
+      "file": "test_failure_paths.py",
+      "function": "test_main_stops_at_first_runtime_failure",
+      "physicalBodyLines": 5
+    },
+    {
+      "file": "test_failure_paths.py",
+      "function": "test_secret_redaction",
+      "physicalBodyLines": 3
+    },
+    {
+      "file": "test_failure_paths.py",
+      "function": "test_forged_leaf_assertion_count_rejected",
+      "physicalBodyLines": 4
+    },
+    {
+      "file": "test_failure_paths.py",
+      "function": "test_extra_root_suite_rejected",
+      "physicalBodyLines": 4
+    },
+    {
+      "file": "test_failure_paths.py",
+      "function": "test_seed_preserves_exact_bytes_and_only_listed_paths",
+      "physicalBodyLines": 7
+    },
+    {
+      "file": "test_failure_paths.py",
+      "function": "test_launch_failure_is_written_before_raise",
+      "physicalBodyLines": 8
+    },
+    {
+      "file": "test_verifier.py",
+      "function": "setUp",
+      "physicalBodyLines": 2
+    },
+    {
+      "file": "test_verifier.py",
+      "function": "test_exact_junit_is_accepted",
+      "physicalBodyLines": 1
+    },
+    {
+      "file": "test_verifier.py",
+      "function": "test_each_wrong_count_is_rejected",
+      "physicalBodyLines": 4
+    },
+    {
+      "file": "test_verifier.py",
+      "function": "test_malformed_xml_is_rejected",
+      "physicalBodyLines": 2
+    },
+    {
+      "file": "test_verifier.py",
+      "function": "test_missing_false_or_string_probe_is_rejected",
+      "physicalBodyLines": 6
+    },
+    {
+      "file": "test_verifier.py",
+      "function": "test_wrong_uid_is_rejected",
+      "physicalBodyLines": 3
+    },
+    {
+      "file": "test_verifier.py",
+      "function": "test_probe_is_accepted",
+      "physicalBodyLines": 1
+    },
+    {
+      "file": "test_verifier.py",
+      "function": "test_unowned_resource_is_rejected",
+      "physicalBodyLines": 5
+    },
+    {
+      "file": "test_verifier.py",
+      "function": "test_cleanup_error_overrides_success",
+      "physicalBodyLines": 8
+    }
+  ],
+  "applicationEdits": 0
+}

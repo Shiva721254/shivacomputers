@@ -1,0 +1,6 @@
+tree c63a38d70d120a5fd3fea91f6ddcf9a28a8275d4
+parent 2e31db50942afbb44dd82680522702c8705d891a
+author SC-WEB-RELEASE-001 Local Candidate <local-candidate@shivacomputers.invalid> 1795920540 +0100
+committer SC-WEB-RELEASE-001 Local Candidate <local-candidate@shivacomputers.invalid> 1795920540 +0100
+
+SC-WEB-RELEASE-001 R02: crash-consistent storage/rate-limiter, chmod checks, OD-01..07 content and deploy proposal

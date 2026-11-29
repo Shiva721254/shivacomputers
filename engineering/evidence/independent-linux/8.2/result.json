@@ -1,0 +1,9 @@
+{
+  "version": "8.2",
+  "commit": "55dbdcb1a9cebf05ae709a38547fb32fce178f62",
+  "tree": "803de4832f810ed3de952721bb9212b7e344598e",
+  "passed": false,
+  "error": "Docker command failed at 001",
+  "cleanupPassed": false,
+  "cleanupError": "Docker command failed at 002"
+}

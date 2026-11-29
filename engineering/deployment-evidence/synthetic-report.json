@@ -1,0 +1,281 @@
+{
+  "status": "PENDING",
+  "offline_checks_passed": true,
+  "production_verified": false,
+  "results": [
+    {
+      "id": "F07-C01-EN",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-C01-NL",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-C02-EN",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-C02-NL",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-C03-EN",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-C03-NL",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-C04-EN",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-C04-NL",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-C05-EN",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-C05-NL",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-C06-EN",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-C06-NL",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-C07-EN",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-C07-NL",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-C08-EN",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-C08-NL",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-C09-EN",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-C09-NL",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-C10-EN",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-C10-NL",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-C11-EN",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-C11-NL",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-C12-EN",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-C12-NL",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-C13-EN",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-C13-NL",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-C14-EN",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-C14-NL",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-C15-EN",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-C15-NL",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-C16-EN",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-C16-NL",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-X01",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-X02",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-X03",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-X04",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-X05",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-X06",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-X07",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-X08",
+      "result": "DEFERRED",
+      "reason": "separate_post_authorization_required"
+    },
+    {
+      "id": "F07-X09",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-X10",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-X11",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-X12",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-X13",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-X14",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-X15",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-X16",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-X17",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-X18",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-X19",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-X20",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-X21",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    },
+    {
+      "id": "F07-X22",
+      "result": "PASS",
+      "reason": "synthetic_response_matches"
+    }
+  ],
+  "source_commit": "55dbdcb1a9cebf05ae709a38547fb32fce178f62",
+  "source_tree": "803de4832f810ed3de952721bb9212b7e344598e",
+  "observed_at": "2026-11-29T05:49:42.902264+00:00",
+  "contract_sha256": "48e4b96f1b553e6ce8d67e23f1421c09f3c5962a03375a6a9274f5803a5e8bf7"
+}

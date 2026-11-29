@@ -1,0 +1,23 @@
+{
+  "date": "2026-11-29",
+  "source": "screencapture-strato-nl-apps-CustomerService-2026-11-29-07_16_55.pdf",
+  "sha256": "e11f483f1b24bdedf52ac9e6b2938d5f9f40efff97fcf724e4cae98400419882",
+  "method": "Read-only visual review of user-supplied PDF",
+  "observations": {
+    "sftp_access_panel": "active",
+    "port": 22,
+    "accounts_used": 4,
+    "account_capacity": 11,
+    "website_account_protocol": "SFTP only",
+    "website_account_start_directory": "/Shivacomputers/",
+    "separate_root_directory_account_protocol": "SFTP + SSH"
+  },
+  "limitations": [
+    "Panel configuration does not establish successful authentication or shell capabilities.",
+    "SFTP start directory does not establish domain document-root mapping.",
+    "No SSH connection or production access performed."
+  ],
+  "redactions": "Usernames, server hostname, unrelated domains and account identifiers omitted.",
+  "changes_performed": 0,
+  "next_step": "Read-only domain destination/document-root inspection for shivacomputers.nl."
+}

@@ -1,0 +1,58 @@
+uid=33(www-data) gid=33(www-data) groups=33(www-data)
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+NAME="Debian GNU/Linux"
+VERSION_ID="13"
+VERSION="13 (trixie)"
+VERSION_CODENAME=trixie
+DEBIAN_VERSION_FULL=13.8
+ID=debian
+HOME_URL="https://www.debian.org/"
+SUPPORT_URL="https://www.debian.org/support"
+BUG_REPORT_URL="https://bugs.debian.org/"
+Filesystem     Type     1K-blocks     Used Available Use% Mounted on
+/dev/sdf       ext4    1055762868 90754812 911304584  10% /work
+overlay        overlay 1055762868 90754812 911304584  10% /
+PHP 8.2.36 (cli) (built: Nov 24 2026 04:28:48) (NTS)
+Copyright (c) The PHP Group
+Zend Engine v4.2.36, Copyright (c) Zend Technologies
+    with Zend OPcache v8.2.36, Copyright (c), by Zend Technologies
+[PHP Modules]
+Core
+ctype
+curl
+date
+dom
+fileinfo
+filter
+hash
+iconv
+json
+libxml
+mbstring
+mysqlnd
+openssl
+pcre
+PDO
+pdo_sqlite
+Phar
+posix
+random
+readline
+Reflection
+session
+SimpleXML
+sodium
+SPL
+sqlite3
+standard
+tokenizer
+xml
+xmlreader
+xmlwriter
+Zend OPcache
+zlib
+
+[Zend Modules]
+Zend OPcache
+
+Composer version 2.11.1 2026-10-30 14:52:10

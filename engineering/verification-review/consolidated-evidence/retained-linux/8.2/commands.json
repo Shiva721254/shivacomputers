@@ -1,0 +1,961 @@
+[
+  {
+    "command": [
+      "docker",
+      "volume",
+      "ls",
+      "--format",
+      "{{.Name}}"
+    ],
+    "exitCode": 0,
+    "stdout": "001-stdout.log",
+    "stderr": "001-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "volume",
+      "create",
+      "--label",
+      "nl.shivacomputers.integration-verification=sc-int-r02-b0286e94688d40f994fc3b46201c3471",
+      "sc-int-r02-b0286e94688d40f994fc3b46201c3471-vol-82"
+    ],
+    "exitCode": 0,
+    "stdout": "002-stdout.log",
+    "stderr": "002-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "volume",
+      "inspect",
+      "sc-int-r02-b0286e94688d40f994fc3b46201c3471-vol-82"
+    ],
+    "exitCode": 0,
+    "stdout": "003-stdout.log",
+    "stderr": "003-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "create",
+      "-i",
+      "--name",
+      "sc-int-r02-b0286e94688d40f994fc3b46201c3471-82-seed",
+      "--label",
+      "nl.shivacomputers.integration-verification=sc-int-r02-b0286e94688d40f994fc3b46201c3471",
+      "--network",
+      "none",
+      "--user",
+      "0:0",
+      "-e",
+      "MAIL_TRANSPORT=file",
+      "-e",
+      "STORAGE_PATH=/work/storage-phpunit",
+      "--mount",
+      "type=volume,src=sc-int-r02-b0286e94688d40f994fc3b46201c3471-vol-82,dst=/work",
+      "php@sha256:82eed64c00d19d2903de7f2ee86d37a9e960d4870947dc16c2f555594f472cbd",
+      "sh",
+      "-c",
+      "set -eu; tar -xf - -C /work; mkdir -p /work/out /work/composer-cache /work/storage-phpunit; chown -R 33:33 /work; chmod 700 /work/storage-phpunit; cd /work/app; sha256sum -c /work/source.sha256"
+    ],
+    "exitCode": 0,
+    "stdout": "004-stdout.log",
+    "stderr": "004-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "inspect",
+      "0fa0c0f2a33c62cf1c8bb3595787aba10b2c449673ec6f496138dcfd43cb4573"
+    ],
+    "exitCode": 0,
+    "stdout": "005-stdout.log",
+    "stderr": "005-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "start",
+      "-a",
+      "-i",
+      "0fa0c0f2a33c62cf1c8bb3595787aba10b2c449673ec6f496138dcfd43cb4573"
+    ],
+    "exitCode": 0,
+    "stdout": "006-stdout.log",
+    "stderr": "006-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "inspect",
+      "0fa0c0f2a33c62cf1c8bb3595787aba10b2c449673ec6f496138dcfd43cb4573"
+    ],
+    "exitCode": 0,
+    "stdout": "007-stdout.log",
+    "stderr": "007-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "create",
+      "-i",
+      "--name",
+      "sc-int-r02-b0286e94688d40f994fc3b46201c3471-82-composer",
+      "--label",
+      "nl.shivacomputers.integration-verification=sc-int-r02-b0286e94688d40f994fc3b46201c3471",
+      "--network",
+      "none",
+      "--user",
+      "0:0",
+      "-e",
+      "MAIL_TRANSPORT=file",
+      "-e",
+      "STORAGE_PATH=/work/storage-phpunit",
+      "--mount",
+      "type=volume,src=sc-int-r02-b0286e94688d40f994fc3b46201c3471-vol-82,dst=/work",
+      "composer@sha256:5190d9b445add2fa26090108273cb1ef1e1af98175201c737b85b3c4f90fbf7c",
+      "sh",
+      "-c",
+      "cp /usr/bin/composer /work/composer && chmod 755 /work/composer"
+    ],
+    "exitCode": 0,
+    "stdout": "008-stdout.log",
+    "stderr": "008-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "inspect",
+      "74e31b66be4c2a5451799d990543cea94c3b6f157ebbdbc19bad52c520f10008"
+    ],
+    "exitCode": 0,
+    "stdout": "009-stdout.log",
+    "stderr": "009-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "start",
+      "-a",
+      "-i",
+      "74e31b66be4c2a5451799d990543cea94c3b6f157ebbdbc19bad52c520f10008"
+    ],
+    "exitCode": 0,
+    "stdout": "010-stdout.log",
+    "stderr": "010-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "inspect",
+      "74e31b66be4c2a5451799d990543cea94c3b6f157ebbdbc19bad52c520f10008"
+    ],
+    "exitCode": 0,
+    "stdout": "011-stdout.log",
+    "stderr": "011-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "create",
+      "-i",
+      "--name",
+      "sc-int-r02-b0286e94688d40f994fc3b46201c3471-82-prepare",
+      "--label",
+      "nl.shivacomputers.integration-verification=sc-int-r02-b0286e94688d40f994fc3b46201c3471",
+      "--network",
+      "bridge",
+      "--user",
+      "0:0",
+      "-e",
+      "MAIL_TRANSPORT=file",
+      "-e",
+      "STORAGE_PATH=/work/storage-phpunit",
+      "--mount",
+      "type=volume,src=sc-int-r02-b0286e94688d40f994fc3b46201c3471-vol-82,dst=/work",
+      "php@sha256:82eed64c00d19d2903de7f2ee86d37a9e960d4870947dc16c2f555594f472cbd",
+      "sh",
+      "-c",
+      "set -eu; apt-get update -qq; apt-get install -y -qq --no-install-recommends unzip; cd /work/app; su -s /bin/sh www-data -c 'COMPOSER_HOME=/work/composer-cache /work/composer install --no-interaction --no-progress --prefer-dist --no-scripts --no-plugins'; sha256sum -c /work/source.sha256"
+    ],
+    "exitCode": 0,
+    "stdout": "012-stdout.log",
+    "stderr": "012-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "inspect",
+      "9e55a0a7159cb76b9f7184477ca6ea5b2bbf9ed3d7b0ea3d833417442c62c5b3"
+    ],
+    "exitCode": 0,
+    "stdout": "013-stdout.log",
+    "stderr": "013-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "start",
+      "-a",
+      "-i",
+      "9e55a0a7159cb76b9f7184477ca6ea5b2bbf9ed3d7b0ea3d833417442c62c5b3"
+    ],
+    "exitCode": 0,
+    "stdout": "014-stdout.log",
+    "stderr": "014-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "inspect",
+      "9e55a0a7159cb76b9f7184477ca6ea5b2bbf9ed3d7b0ea3d833417442c62c5b3"
+    ],
+    "exitCode": 0,
+    "stdout": "015-stdout.log",
+    "stderr": "015-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "create",
+      "-i",
+      "--name",
+      "sc-int-r02-b0286e94688d40f994fc3b46201c3471-82-provenance",
+      "--label",
+      "nl.shivacomputers.integration-verification=sc-int-r02-b0286e94688d40f994fc3b46201c3471",
+      "--network",
+      "none",
+      "--user",
+      "33:33",
+      "-e",
+      "MAIL_TRANSPORT=file",
+      "-e",
+      "STORAGE_PATH=/work/storage-phpunit",
+      "--mount",
+      "type=volume,src=sc-int-r02-b0286e94688d40f994fc3b46201c3471-vol-82,dst=/work",
+      "php@sha256:82eed64c00d19d2903de7f2ee86d37a9e960d4870947dc16c2f555594f472cbd",
+      "sh",
+      "-c",
+      "id; cat /etc/os-release; df -T /work /tmp; php -v; php -m; /work/composer --version"
+    ],
+    "exitCode": 0,
+    "stdout": "016-stdout.log",
+    "stderr": "016-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "inspect",
+      "94d07a1cb0da55a5608dba1ab6375234e971dc7d5ef7ac74548640f93bb17d79"
+    ],
+    "exitCode": 0,
+    "stdout": "017-stdout.log",
+    "stderr": "017-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "start",
+      "-a",
+      "-i",
+      "94d07a1cb0da55a5608dba1ab6375234e971dc7d5ef7ac74548640f93bb17d79"
+    ],
+    "exitCode": 0,
+    "stdout": "018-stdout.log",
+    "stderr": "018-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "inspect",
+      "94d07a1cb0da55a5608dba1ab6375234e971dc7d5ef7ac74548640f93bb17d79"
+    ],
+    "exitCode": 0,
+    "stdout": "019-stdout.log",
+    "stderr": "019-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "create",
+      "-i",
+      "--name",
+      "sc-int-r02-b0286e94688d40f994fc3b46201c3471-82-platform",
+      "--label",
+      "nl.shivacomputers.integration-verification=sc-int-r02-b0286e94688d40f994fc3b46201c3471",
+      "--network",
+      "none",
+      "--user",
+      "33:33",
+      "-e",
+      "MAIL_TRANSPORT=file",
+      "-e",
+      "STORAGE_PATH=/work/storage-phpunit",
+      "--mount",
+      "type=volume,src=sc-int-r02-b0286e94688d40f994fc3b46201c3471-vol-82,dst=/work",
+      "php@sha256:82eed64c00d19d2903de7f2ee86d37a9e960d4870947dc16c2f555594f472cbd",
+      "sh",
+      "-c",
+      "cd /work/app && COMPOSER_HOME=/work/composer-cache /work/composer check-platform-reqs --no-interaction"
+    ],
+    "exitCode": 0,
+    "stdout": "020-stdout.log",
+    "stderr": "020-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "inspect",
+      "3542a09525da78c5c2ed865a9bcf2d9833f35a7d9c9b66cb5154cb58fb7aea52"
+    ],
+    "exitCode": 0,
+    "stdout": "021-stdout.log",
+    "stderr": "021-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "start",
+      "-a",
+      "-i",
+      "3542a09525da78c5c2ed865a9bcf2d9833f35a7d9c9b66cb5154cb58fb7aea52"
+    ],
+    "exitCode": 0,
+    "stdout": "022-stdout.log",
+    "stderr": "022-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "inspect",
+      "3542a09525da78c5c2ed865a9bcf2d9833f35a7d9c9b66cb5154cb58fb7aea52"
+    ],
+    "exitCode": 0,
+    "stdout": "023-stdout.log",
+    "stderr": "023-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "create",
+      "-i",
+      "--name",
+      "sc-int-r02-b0286e94688d40f994fc3b46201c3471-82-lint",
+      "--label",
+      "nl.shivacomputers.integration-verification=sc-int-r02-b0286e94688d40f994fc3b46201c3471",
+      "--network",
+      "none",
+      "--user",
+      "33:33",
+      "-e",
+      "MAIL_TRANSPORT=file",
+      "-e",
+      "STORAGE_PATH=/work/storage-phpunit",
+      "--mount",
+      "type=volume,src=sc-int-r02-b0286e94688d40f994fc3b46201c3471-vol-82,dst=/work",
+      "php@sha256:82eed64c00d19d2903de7f2ee86d37a9e960d4870947dc16c2f555594f472cbd",
+      "sh",
+      "-c",
+      "set -eu; cd /work/app; php -l 'config/app.php'; php -l 'config/bootstrap.php'; php -l 'config/routes.php'; php -l 'config/services.php'; php -l 'data/offerings.php'; php -l 'data/projects.php'; php -l 'public/index.php'; php -l 'shiva-nav/Navigation.php'; php -l 'shiva-nav/header.php'; php -l 'shiva-nav/menu.php'; php -l 'src/Controllers/AboutController.php'; php -l 'src/Controllers/ContactController.php'; php -l 'src/Controllers/Controller.php'; php -l 'src/Controllers/DevelopmentController.php'; php -l 'src/Controllers/ErrorController.php'; php -l 'src/Controllers/HomeController.php'; php -l 'src/Controllers/PortfolioController.php'; php -l 'src/Controllers/PrivacyController.php'; php -l 'src/Controllers/RemoteSupportController.php'; php -l 'src/Controllers/SeoController.php'; php -l 'src/Controllers/ServiceController.php'; php -l 'src/Controllers/SupportController.php'; php -l 'src/Enums/Language.php'; php -l 'src/Enums/Page.php'; php -l 'src/Enums/Product.php'; php -l 'src/Framework/Application.php'; php -l 'src/Framework/Container.php'; php -l 'src/Framework/FormToken.php'; php -l 'src/Framework/PageTranslator.php'; php -l 'src/Framework/Request.php'; php -l 'src/Framework/Response.php'; php -l 'src/Framework/RouteResult.php'; php -l 'src/Framework/Router.php'; php -l 'src/Framework/Storage.php'; php -l 'src/Framework/Translator.php'; php -l 'src/Framework/View.php'; php -l 'src/Middleware/Interfaces/IMiddleware.php'; php -l 'src/Middleware/SecurityHeadersMiddleware.php'; php -l 'src/Models/BusinessDetails.php'; php -l 'src/Models/ContactMessage.php'; php -l 'src/Models/ContactResult.php'; php -l 'src/Models/Offering.php'; php -l 'src/Models/Project.php'; php -l 'src/Repositories/ConfigBusinessDetailsRepository.php'; php -l 'src/Repositories/FileOfferingRepository.php'; php -l 'src/Repositories/FileProjectRepository.php'; php -l 'src/Repositories/Interfaces/IBusinessDetailsRepository.php'; php -l 'src/Repositories/Interfaces/IOfferingRepository.php'; php -l 'src/Repositories/Interfaces/IProjectRepository.php'; php -l 'src/Services/BusinessDetailsService.php'; php -l 'src/Services/ContactFormService.php'; php -l 'src/Services/FileMailer.php'; php -l 'src/Services/FileRateLimiter.php'; php -l 'src/Services/Interfaces/IBusinessDetailsService.php'; php -l 'src/Services/Interfaces/IContactFormService.php'; php -l 'src/Services/Interfaces/IMailer.php'; php -l 'src/Services/Interfaces/IOfferingService.php'; php -l 'src/Services/Interfaces/IProjectService.php'; php -l 'src/Services/Interfaces/IRateLimiter.php'; php -l 'src/Services/MailFormatter.php'; php -l 'src/Services/NativeMailer.php'; php -l 'src/Services/OfferingService.php'; php -l 'src/Services/ProjectService.php'; php -l 'src/ViewModels/PageViewModel.php'; php -l 'src/ViewModels/PageViewModelFactory.php'; php -l 'src/ViewModels/ProductCard.php'; php -l 'src/ViewModels/ProductLinks.php'; php -l 'src/Views/About/index.php'; php -l 'src/Views/Contact/index.php'; php -l 'src/Views/Development/index.php'; php -l 'src/Views/Development/service.php'; php -l 'src/Views/Errors/not-found.php'; php -l 'src/Views/Home/index.php'; php -l 'src/Views/Layouts/main.php'; php -l 'src/Views/Partials/cta.php'; php -l 'src/Views/Partials/division-card.php'; php -l 'src/Views/Partials/offering-list.php'; php -l 'src/Views/Partials/process-steps.php'; php -l 'src/Views/Partials/product-card.php'; php -l 'src/Views/Partials/product-icon.php'; php -l 'src/Views/Partials/project-card.php'; php -l 'src/Views/Portfolio/index.php'; php -l 'src/Views/Privacy/index.php'; php -l 'src/Views/RemoteSupport/index.php'; php -l 'src/Views/Services/index.php'; php -l 'src/Views/Support/index.php'; php -l 'src/Views/Support/product.php'; php -l 'src/Views/Support/repair-services.php'; php -l 'src/helpers.php'; php -l 'tests/Feature/ApplicationTest.php'; php -l 'tests/Feature/ContactFormTest.php'; php -l 'tests/Feature/ContactReliabilityTest.php'; php -l 'tests/Feature/DivisionRoutesTest.php'; php -l 'tests/Feature/HomepageArchitectureTest.php'; php -l 'tests/Feature/LegacyRouteCompatibilityTest.php'; php -l 'tests/Feature/ProductsTest.php'; php -l 'tests/Feature/RemoteSupportTest.php'; php -l 'tests/Feature/SeoTest.php'; php -l 'tests/Unit/ContactFormServiceTest.php'; php -l 'tests/Unit/FileRateLimiterTest.php'; php -l 'tests/Unit/FileRepositoryTest.php'; php -l 'tests/Unit/FormTokenTest.php'; php -l 'tests/Unit/MailPersistenceTest.php'; php -l 'tests/Unit/ProjectServiceTest.php'; php -l 'tests/Unit/SharedNavigationTest.php'; php -l 'tests/Unit/TranslationTest.php'; php -l 'translations/en.php'; php -l 'translations/nl.php'"
+    ],
+    "exitCode": 0,
+    "stdout": "024-stdout.log",
+    "stderr": "024-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "inspect",
+      "6708e8e0a2ecf991854e0b46668342280c00dd6356d5225f77fd29d30ff565b8"
+    ],
+    "exitCode": 0,
+    "stdout": "025-stdout.log",
+    "stderr": "025-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "start",
+      "-a",
+      "-i",
+      "6708e8e0a2ecf991854e0b46668342280c00dd6356d5225f77fd29d30ff565b8"
+    ],
+    "exitCode": 0,
+    "stdout": "026-stdout.log",
+    "stderr": "026-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "inspect",
+      "6708e8e0a2ecf991854e0b46668342280c00dd6356d5225f77fd29d30ff565b8"
+    ],
+    "exitCode": 0,
+    "stdout": "027-stdout.log",
+    "stderr": "027-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "create",
+      "-i",
+      "--name",
+      "sc-int-r02-b0286e94688d40f994fc3b46201c3471-82-phpunit",
+      "--label",
+      "nl.shivacomputers.integration-verification=sc-int-r02-b0286e94688d40f994fc3b46201c3471",
+      "--network",
+      "none",
+      "--user",
+      "33:33",
+      "-e",
+      "MAIL_TRANSPORT=file",
+      "-e",
+      "STORAGE_PATH=/work/storage-phpunit",
+      "--mount",
+      "type=volume,src=sc-int-r02-b0286e94688d40f994fc3b46201c3471-vol-82,dst=/work",
+      "php@sha256:82eed64c00d19d2903de7f2ee86d37a9e960d4870947dc16c2f555594f472cbd",
+      "sh",
+      "-c",
+      "cd /work/app && APP_ENV=development vendor/bin/phpunit --log-junit /work/out/junit.xml"
+    ],
+    "exitCode": 0,
+    "stdout": "028-stdout.log",
+    "stderr": "028-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "inspect",
+      "195b466d56e6856f775062bc5f60e1216ee5e8363d640983dbc7412b521d48a6"
+    ],
+    "exitCode": 0,
+    "stdout": "029-stdout.log",
+    "stderr": "029-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "start",
+      "-a",
+      "-i",
+      "195b466d56e6856f775062bc5f60e1216ee5e8363d640983dbc7412b521d48a6"
+    ],
+    "exitCode": 0,
+    "stdout": "030-stdout.log",
+    "stderr": "030-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "inspect",
+      "195b466d56e6856f775062bc5f60e1216ee5e8363d640983dbc7412b521d48a6"
+    ],
+    "exitCode": 0,
+    "stdout": "031-stdout.log",
+    "stderr": "031-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "create",
+      "-i",
+      "--name",
+      "sc-int-r02-b0286e94688d40f994fc3b46201c3471-82-posix",
+      "--label",
+      "nl.shivacomputers.integration-verification=sc-int-r02-b0286e94688d40f994fc3b46201c3471",
+      "--network",
+      "none",
+      "--user",
+      "33:33",
+      "-e",
+      "MAIL_TRANSPORT=file",
+      "-e",
+      "STORAGE_PATH=/work/storage-phpunit",
+      "--mount",
+      "type=volume,src=sc-int-r02-b0286e94688d40f994fc3b46201c3471-vol-82,dst=/work",
+      "php@sha256:82eed64c00d19d2903de7f2ee86d37a9e960d4870947dc16c2f555594f472cbd",
+      "sh",
+      "-c",
+      "php /work/posix_probe.php > /work/out/posix-probe.json"
+    ],
+    "exitCode": 0,
+    "stdout": "032-stdout.log",
+    "stderr": "032-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "inspect",
+      "ded4e0dcd8343ccee2b71a73624dfec96105bd14729980efcda9705c84e88462"
+    ],
+    "exitCode": 0,
+    "stdout": "033-stdout.log",
+    "stderr": "033-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "start",
+      "-a",
+      "-i",
+      "ded4e0dcd8343ccee2b71a73624dfec96105bd14729980efcda9705c84e88462"
+    ],
+    "exitCode": 0,
+    "stdout": "034-stdout.log",
+    "stderr": "034-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "inspect",
+      "ded4e0dcd8343ccee2b71a73624dfec96105bd14729980efcda9705c84e88462"
+    ],
+    "exitCode": 0,
+    "stdout": "035-stdout.log",
+    "stderr": "035-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "create",
+      "-i",
+      "--name",
+      "sc-int-r02-b0286e94688d40f994fc3b46201c3471-82-source-after",
+      "--label",
+      "nl.shivacomputers.integration-verification=sc-int-r02-b0286e94688d40f994fc3b46201c3471",
+      "--network",
+      "none",
+      "--user",
+      "33:33",
+      "-e",
+      "MAIL_TRANSPORT=file",
+      "-e",
+      "STORAGE_PATH=/work/storage-phpunit",
+      "--mount",
+      "type=volume,src=sc-int-r02-b0286e94688d40f994fc3b46201c3471-vol-82,dst=/work",
+      "php@sha256:82eed64c00d19d2903de7f2ee86d37a9e960d4870947dc16c2f555594f472cbd",
+      "sh",
+      "-c",
+      "cd /work/app && sha256sum -c /work/source.sha256"
+    ],
+    "exitCode": 0,
+    "stdout": "036-stdout.log",
+    "stderr": "036-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "inspect",
+      "e64a45909b19a434f137250eee999233f276d94e8bad8011bd660ef382e70e85"
+    ],
+    "exitCode": 0,
+    "stdout": "037-stdout.log",
+    "stderr": "037-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "start",
+      "-a",
+      "-i",
+      "e64a45909b19a434f137250eee999233f276d94e8bad8011bd660ef382e70e85"
+    ],
+    "exitCode": 0,
+    "stdout": "038-stdout.log",
+    "stderr": "038-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "inspect",
+      "e64a45909b19a434f137250eee999233f276d94e8bad8011bd660ef382e70e85"
+    ],
+    "exitCode": 0,
+    "stdout": "039-stdout.log",
+    "stderr": "039-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "create",
+      "-i",
+      "--name",
+      "sc-int-r02-b0286e94688d40f994fc3b46201c3471-82-collect",
+      "--label",
+      "nl.shivacomputers.integration-verification=sc-int-r02-b0286e94688d40f994fc3b46201c3471",
+      "--network",
+      "none",
+      "--user",
+      "33:33",
+      "-e",
+      "MAIL_TRANSPORT=file",
+      "-e",
+      "STORAGE_PATH=/work/storage-phpunit",
+      "--mount",
+      "type=volume,src=sc-int-r02-b0286e94688d40f994fc3b46201c3471-vol-82,dst=/work",
+      "php@sha256:82eed64c00d19d2903de7f2ee86d37a9e960d4870947dc16c2f555594f472cbd",
+      "sh",
+      "-c",
+      "tar -cf - -C /work/out ."
+    ],
+    "exitCode": 0,
+    "stdout": "040-stdout.log",
+    "stderr": "040-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "inspect",
+      "ba7093eb778b9ab78a4e894c701bb559e73d32b0bf29bb12587d1ffdb854ce33"
+    ],
+    "exitCode": 0,
+    "stdout": "041-stdout.log",
+    "stderr": "041-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "start",
+      "-a",
+      "-i",
+      "ba7093eb778b9ab78a4e894c701bb559e73d32b0bf29bb12587d1ffdb854ce33"
+    ],
+    "exitCode": 0,
+    "stdout": "042-stdout.log",
+    "stderr": "042-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "inspect",
+      "ba7093eb778b9ab78a4e894c701bb559e73d32b0bf29bb12587d1ffdb854ce33"
+    ],
+    "exitCode": 0,
+    "stdout": "043-stdout.log",
+    "stderr": "043-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "ps",
+      "-aq",
+      "--no-trunc",
+      "--filter",
+      "label=nl.shivacomputers.integration-verification=sc-int-r02-b0286e94688d40f994fc3b46201c3471"
+    ],
+    "exitCode": 0,
+    "stdout": "044-stdout.log",
+    "stderr": "044-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "inspect",
+      "0fa0c0f2a33c62cf1c8bb3595787aba10b2c449673ec6f496138dcfd43cb4573"
+    ],
+    "exitCode": 0,
+    "stdout": "045-stdout.log",
+    "stderr": "045-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "rm",
+      "-f",
+      "0fa0c0f2a33c62cf1c8bb3595787aba10b2c449673ec6f496138dcfd43cb4573"
+    ],
+    "exitCode": 0,
+    "stdout": "046-stdout.log",
+    "stderr": "046-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "inspect",
+      "195b466d56e6856f775062bc5f60e1216ee5e8363d640983dbc7412b521d48a6"
+    ],
+    "exitCode": 0,
+    "stdout": "047-stdout.log",
+    "stderr": "047-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "rm",
+      "-f",
+      "195b466d56e6856f775062bc5f60e1216ee5e8363d640983dbc7412b521d48a6"
+    ],
+    "exitCode": 0,
+    "stdout": "048-stdout.log",
+    "stderr": "048-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "inspect",
+      "3542a09525da78c5c2ed865a9bcf2d9833f35a7d9c9b66cb5154cb58fb7aea52"
+    ],
+    "exitCode": 0,
+    "stdout": "049-stdout.log",
+    "stderr": "049-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "rm",
+      "-f",
+      "3542a09525da78c5c2ed865a9bcf2d9833f35a7d9c9b66cb5154cb58fb7aea52"
+    ],
+    "exitCode": 0,
+    "stdout": "050-stdout.log",
+    "stderr": "050-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "inspect",
+      "6708e8e0a2ecf991854e0b46668342280c00dd6356d5225f77fd29d30ff565b8"
+    ],
+    "exitCode": 0,
+    "stdout": "051-stdout.log",
+    "stderr": "051-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "rm",
+      "-f",
+      "6708e8e0a2ecf991854e0b46668342280c00dd6356d5225f77fd29d30ff565b8"
+    ],
+    "exitCode": 0,
+    "stdout": "052-stdout.log",
+    "stderr": "052-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "inspect",
+      "74e31b66be4c2a5451799d990543cea94c3b6f157ebbdbc19bad52c520f10008"
+    ],
+    "exitCode": 0,
+    "stdout": "053-stdout.log",
+    "stderr": "053-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "rm",
+      "-f",
+      "74e31b66be4c2a5451799d990543cea94c3b6f157ebbdbc19bad52c520f10008"
+    ],
+    "exitCode": 0,
+    "stdout": "054-stdout.log",
+    "stderr": "054-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "inspect",
+      "94d07a1cb0da55a5608dba1ab6375234e971dc7d5ef7ac74548640f93bb17d79"
+    ],
+    "exitCode": 0,
+    "stdout": "055-stdout.log",
+    "stderr": "055-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "rm",
+      "-f",
+      "94d07a1cb0da55a5608dba1ab6375234e971dc7d5ef7ac74548640f93bb17d79"
+    ],
+    "exitCode": 0,
+    "stdout": "056-stdout.log",
+    "stderr": "056-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "inspect",
+      "9e55a0a7159cb76b9f7184477ca6ea5b2bbf9ed3d7b0ea3d833417442c62c5b3"
+    ],
+    "exitCode": 0,
+    "stdout": "057-stdout.log",
+    "stderr": "057-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "rm",
+      "-f",
+      "9e55a0a7159cb76b9f7184477ca6ea5b2bbf9ed3d7b0ea3d833417442c62c5b3"
+    ],
+    "exitCode": 0,
+    "stdout": "058-stdout.log",
+    "stderr": "058-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "inspect",
+      "ba7093eb778b9ab78a4e894c701bb559e73d32b0bf29bb12587d1ffdb854ce33"
+    ],
+    "exitCode": 0,
+    "stdout": "059-stdout.log",
+    "stderr": "059-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "rm",
+      "-f",
+      "ba7093eb778b9ab78a4e894c701bb559e73d32b0bf29bb12587d1ffdb854ce33"
+    ],
+    "exitCode": 0,
+    "stdout": "060-stdout.log",
+    "stderr": "060-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "inspect",
+      "ded4e0dcd8343ccee2b71a73624dfec96105bd14729980efcda9705c84e88462"
+    ],
+    "exitCode": 0,
+    "stdout": "061-stdout.log",
+    "stderr": "061-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "rm",
+      "-f",
+      "ded4e0dcd8343ccee2b71a73624dfec96105bd14729980efcda9705c84e88462"
+    ],
+    "exitCode": 0,
+    "stdout": "062-stdout.log",
+    "stderr": "062-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "inspect",
+      "e64a45909b19a434f137250eee999233f276d94e8bad8011bd660ef382e70e85"
+    ],
+    "exitCode": 0,
+    "stdout": "063-stdout.log",
+    "stderr": "063-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "container",
+      "rm",
+      "-f",
+      "e64a45909b19a434f137250eee999233f276d94e8bad8011bd660ef382e70e85"
+    ],
+    "exitCode": 0,
+    "stdout": "064-stdout.log",
+    "stderr": "064-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "volume",
+      "ls",
+      "-q",
+      "--filter",
+      "label=nl.shivacomputers.integration-verification=sc-int-r02-b0286e94688d40f994fc3b46201c3471"
+    ],
+    "exitCode": 0,
+    "stdout": "065-stdout.log",
+    "stderr": "065-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "volume",
+      "inspect",
+      "sc-int-r02-b0286e94688d40f994fc3b46201c3471-vol-82"
+    ],
+    "exitCode": 0,
+    "stdout": "066-stdout.log",
+    "stderr": "066-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "volume",
+      "rm",
+      "sc-int-r02-b0286e94688d40f994fc3b46201c3471-vol-82"
+    ],
+    "exitCode": 0,
+    "stdout": "067-stdout.log",
+    "stderr": "067-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "ps",
+      "-aq",
+      "--filter",
+      "label=nl.shivacomputers.integration-verification=sc-int-r02-b0286e94688d40f994fc3b46201c3471"
+    ],
+    "exitCode": 0,
+    "stdout": "068-stdout.log",
+    "stderr": "068-stderr.log"
+  },
+  {
+    "command": [
+      "docker",
+      "volume",
+      "ls",
+      "-q",
+      "--filter",
+      "label=nl.shivacomputers.integration-verification=sc-int-r02-b0286e94688d40f994fc3b46201c3471"
+    ],
+    "exitCode": 0,
+    "stdout": "069-stdout.log",
+    "stderr": "069-stderr.log"
+  }
+]

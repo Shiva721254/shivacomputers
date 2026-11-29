@@ -1,0 +1,20 @@
+{
+  "date": "2026-11-29",
+  "source": "screencapture-strato-nl-apps-CustomerService-2026-11-29-07_18_29.pdf",
+  "sha256": "4e2ef50aa5921baf78b83ae2e97ff8a18942ed60853c2c6ce1c50a3cce3e934b",
+  "method": "Read-only visual review of user-supplied PDF",
+  "observations": {
+    "domain": "shivacomputers.nl",
+    "existing_forward_type": "internal",
+    "displayed_directory": "/Shivacomputers/shivacomputers-live/public",
+    "ssl_certificate_panel": "present",
+    "dnssec_panel": "active",
+    "subdomain_count": 2
+  },
+  "limitations": [
+    "Directory picker shows the displayed selection; screenshot alone cannot exclude an unsaved navigation change.",
+    "Live HTTP routing, certificate validation and www mapping not independently verified."
+  ],
+  "changes_performed": 0,
+  "next_step": "Inspect existing subdomains and www destination without saving changes."
+}

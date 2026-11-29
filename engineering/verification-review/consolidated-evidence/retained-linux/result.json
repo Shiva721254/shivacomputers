@@ -1,0 +1,89 @@
+{
+  "execution": "sc-int-r02-b0286e94688d40f994fc3b46201c3471",
+  "commit": "55dbdcb1a9cebf05ae709a38547fb32fce178f62",
+  "tree": "803de4832f810ed3de952721bb9212b7e344598e",
+  "runtimes": [
+    {
+      "version": "8.2",
+      "commit": "55dbdcb1a9cebf05ae709a38547fb32fce178f62",
+      "tree": "803de4832f810ed3de952721bb9212b7e344598e",
+      "passed": true,
+      "junit": {
+        "tests": 246,
+        "assertions": 1743,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "probe": {
+        "fifoAppKeyRejected": true,
+        "fifoRateLimitRejected": true,
+        "liveSymlinkKeyRejected": true,
+        "outsideTargetUntouched": true,
+        "danglingMailerDirRejected": true,
+        "stableLockInodePreserved": true,
+        "nativeDirMode0700": true,
+        "nativeKeyMode0600": true,
+        "nativeLockMode0600": true,
+        "runningUid": 33,
+        "runningAsUnprivileged": true
+      },
+      "cleanupPassed": true
+    },
+    {
+      "version": "8.3",
+      "commit": "55dbdcb1a9cebf05ae709a38547fb32fce178f62",
+      "tree": "803de4832f810ed3de952721bb9212b7e344598e",
+      "passed": true,
+      "junit": {
+        "tests": 246,
+        "assertions": 1743,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "probe": {
+        "fifoAppKeyRejected": true,
+        "fifoRateLimitRejected": true,
+        "liveSymlinkKeyRejected": true,
+        "outsideTargetUntouched": true,
+        "danglingMailerDirRejected": true,
+        "stableLockInodePreserved": true,
+        "nativeDirMode0700": true,
+        "nativeKeyMode0600": true,
+        "nativeLockMode0600": true,
+        "runningUid": 33,
+        "runningAsUnprivileged": true
+      },
+      "cleanupPassed": true
+    },
+    {
+      "version": "8.5",
+      "commit": "55dbdcb1a9cebf05ae709a38547fb32fce178f62",
+      "tree": "803de4832f810ed3de952721bb9212b7e344598e",
+      "passed": true,
+      "junit": {
+        "tests": 246,
+        "assertions": 1743,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "probe": {
+        "fifoAppKeyRejected": true,
+        "fifoRateLimitRejected": true,
+        "liveSymlinkKeyRejected": true,
+        "outsideTargetUntouched": true,
+        "danglingMailerDirRejected": true,
+        "stableLockInodePreserved": true,
+        "nativeDirMode0700": true,
+        "nativeKeyMode0600": true,
+        "nativeLockMode0600": true,
+        "runningUid": 33,
+        "runningAsUnprivileged": true
+      },
+      "cleanupPassed": true
+    }
+  ],
+  "exitCode": 0
+}

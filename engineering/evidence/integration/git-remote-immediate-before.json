@@ -1,0 +1,8 @@
+{
+  "origin": "https://github.com/ShivaComputers-nl/shivacomputers-web.git",
+  "references": {
+    "refs/heads/develop": "ff90aafe4af6da1db46dcf95e00f4b4504f2df34",
+    "refs/heads/main": "9e18f6ac194a3e43205b2c243c821d5430cdfba0"
+  },
+  "utc": "2026-11-29T05:25:16.180360+00:00"
+}

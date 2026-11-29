@@ -1,0 +1,111 @@
+=== IDENTITY ===
+uid=33(www-data) gid=33(www-data) groups=33(www-data)
+=== OS ===
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+VERSION_ID="13"
+=== FILESYSTEM ===
+Filesystem     Type     1K-blocks     Used Available Use% Mounted on
+/dev/sdf       ext4    1055762868 90731600 911327796  10% /work
+overlay        overlay 1055762868 90731600 911327796  10% /
+=== PHP VERSION ===
+PHP 8.2.36 (cli) (built: Nov 24 2026 04:28:48) (NTS)
+Copyright (c) The PHP Group
+Zend Engine v4.2.36, Copyright (c) Zend Technologies
+    with Zend OPcache v8.2.36, Copyright (c), by Zend Technologies
+=== PHP EXTENSIONS ===
+[PHP Modules] Core ctype curl date dom fileinfo filter hash iconv json libxml mbstring mysqlnd openssl pcre PDO pdo_sqlite Phar posix random readline Reflection session SimpleXML sodium SPL sqlite3 standard tokenizer xml xmlreader xmlwriter Zend OPcache zlib  [Zend Modules] Zend OPcache  
+=== COMPOSER VERSION ===
+Composer version 2.11.1 2026-10-30 14:52:10
+=== LINT ===
+108 /work/out/lint.log
+=== PHPUNIT ===
+PHPUnit 11.5.57 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.36
+Configuration: /work/app/phpunit.xml
+
+...............................................................  63 / 246 ( 25%)
+............................................................... 126 / 246 ( 51%)
+............................................................... 189 / 246 ( 76%)
+.........................................................       246 / 246 (100%)
+
+Time: 00:00.414, Memory: 16.00 MB
+
+OK (246 tests, 1743 assertions)
+=== POSIX EXTRA PROBE ===
+{
+    "fifoAppKeyRejected": true,
+    "fifoRateLimitRejected": true,
+    "liveSymlinkKeyRejected": true,
+    "outsideTargetUntouched": true,
+    "danglingMailerDirRejected": true,
+    "stableLockInodePreserved": true,
+    "nativeDirMode0700": true,
+    "nativeKeyMode0600": true,
+    "nativeLockMode0600": true,
+    "runningUid": 33,
+    "runningAsUnprivileged": true
+}
+
+PHP version 8.2.36 (/usr/local/bin/php)
+Run the "diagnose" command to get more detailed diagnostics output.
+Contact form rate limiter unavailable: corrupt_json
+Contact form rate limiter unavailable: empty_existing_file
+InvalidArgumentException: Missing or unsafe address for site "assist" in /work/app/shiva-nav/Navigation.php:39
+Stack trace:
+#0 /work/app/config/services.php(71): ShivaNav\Navigation->__construct(Array, 'main', true)
+#1 /work/app/src/Framework/Container.php(30): App\Tests\Feature\DivisionRoutesTest::{closure}(Object(App\Framework\Container))
+#2 /work/app/config/services.php(73): App\Framework\Container->get('ShivaNav\\Naviga...')
+#3 /work/app/src/Framework/Container.php(30): App\Tests\Feature\DivisionRoutesTest::{closure}(Object(App\Framework\Container))
+#4 /work/app/config/services.php(109): App\Framework\Container->get('App\\ViewModels\\...')
+#5 /work/app/config/services.php(81): App\Tests\Feature\DivisionRoutesTest::{closure}(Object(App\Framework\Container))
+#6 /work/app/src/Framework/Container.php(30): App\Tests\Feature\DivisionRoutesTest::{closure}(Object(App\Framework\Container))
+#7 /work/app/src/Framework/Application.php(70): App\Framework\Container->get('App\\Controllers...')
+#8 /work/app/src/Framework/Application.php(40): App\Framework\Application->callController(Object(App\Framework\RouteResult), Object(App\Framework\Request))
+#9 /work/app/src/Framework/Application.php(25): App\Framework\Application->dispatch(Object(App\Framework\Request))
+#10 /work/app/src/Middleware/SecurityHeadersMiddleware.php(22): App\Framework\Application->App\Framework\{closure}(Object(App\Framework\Request))
+#11 /work/app/src/Framework/Application.php(28): App\Middleware\SecurityHeadersMiddleware->process(Object(App\Framework\Request), Object(Closure))
+#12 /work/app/src/Framework/Application.php(31): App\Framework\Application::App\Framework\{closure}(Object(App\Framework\Request))
+#13 /work/app/tests/Feature/DivisionRoutesTest.php(47): App\Framework\Application->handle(Object(App\Framework\Request))
+#14 /work/app/tests/Feature/DivisionRoutesTest.php(162): App\Tests\Feature\DivisionRoutesTest->get('/en/computer-su...', Array)
+#15 /work/app/vendor/phpunit/phpunit/src/Framework/TestCase.php(1667): App\Tests\Feature\DivisionRoutesTest->testUnsafeProductOriginStopsTheIntroductionPage()
+#16 /work/app/vendor/phpunit/phpunit/src/Framework/TestCase.php(519): PHPUnit\Framework\TestCase->runTest()
+#17 /work/app/vendor/phpunit/phpunit/src/Framework/TestRunner/TestRunner.php(87): PHPUnit\Framework\TestCase->runBare()
+#18 /work/app/vendor/phpunit/phpunit/src/Framework/TestCase.php(365): PHPUnit\Framework\TestRunner->run(Object(App\Tests\Feature\DivisionRoutesTest))
+#19 /work/app/vendor/phpunit/phpunit/src/Framework/TestSuite.php(369): PHPUnit\Framework\TestCase->run()
+#20 /work/app/vendor/phpunit/phpunit/src/Framework/TestSuite.php(369): PHPUnit\Framework\TestSuite->run()
+#21 /work/app/vendor/phpunit/phpunit/src/Framework/TestSuite.php(369): PHPUnit\Framework\TestSuite->run()
+#22 /work/app/vendor/phpunit/phpunit/src/TextUI/TestRunner.php(64): PHPUnit\Framework\TestSuite->run()
+#23 /work/app/vendor/phpunit/phpunit/src/TextUI/Application.php(211): PHPUnit\TextUI\TestRunner->run(Object(PHPUnit\TextUI\Configuration\Configuration), Object(PHPUnit\Runner\ResultCache\DefaultResultCache), Object(PHPUnit\Framework\TestSuite))
+#24 /work/app/vendor/phpunit/phpunit/phpunit(104): PHPUnit\TextUI\Application->run(Array)
+#25 /work/app/vendor/bin/phpunit(122): include('/work/app/vendo...')
+#26 {main}
+InvalidArgumentException: Missing or unsafe address for site "rescue" in /work/app/shiva-nav/Navigation.php:39
+Stack trace:
+#0 /work/app/config/services.php(71): ShivaNav\Navigation->__construct(Array, 'main', true)
+#1 /work/app/src/Framework/Container.php(30): App\Tests\Feature\ProductsTest::{closure}(Object(App\Framework\Container))
+#2 /work/app/config/services.php(73): App\Framework\Container->get('ShivaNav\\Naviga...')
+#3 /work/app/src/Framework/Container.php(30): App\Tests\Feature\ProductsTest::{closure}(Object(App\Framework\Container))
+#4 /work/app/config/services.php(109): App\Framework\Container->get('App\\ViewModels\\...')
+#5 /work/app/config/services.php(78): App\Tests\Feature\ProductsTest::{closure}(Object(App\Framework\Container))
+#6 /work/app/src/Framework/Container.php(30): App\Tests\Feature\ProductsTest::{closure}(Object(App\Framework\Container))
+#7 /work/app/src/Framework/Application.php(70): App\Framework\Container->get('App\\Controllers...')
+#8 /work/app/src/Framework/Application.php(40): App\Framework\Application->callController(Object(App\Framework\RouteResult), Object(App\Framework\Request))
+#9 /work/app/src/Framework/Application.php(25): App\Framework\Application->dispatch(Object(App\Framework\Request))
+#10 /work/app/src/Middleware/SecurityHeadersMiddleware.php(22): App\Framework\Application->App\Framework\{closure}(Object(App\Framework\Request))
+#11 /work/app/src/Framework/Application.php(28): App\Middleware\SecurityHeadersMiddleware->process(Object(App\Framework\Request), Object(Closure))
+#12 /work/app/src/Framework/Application.php(31): App\Framework\Application::App\Framework\{closure}(Object(App\Framework\Request))
+#13 /work/app/tests/Feature/ProductsTest.php(36): App\Framework\Application->handle(Object(App\Framework\Request))
+#14 /work/app/tests/Feature/ProductsTest.php(246): App\Tests\Feature\ProductsTest->get('/en', Array)
+#15 /work/app/vendor/phpunit/phpunit/src/Framework/TestCase.php(1667): App\Tests\Feature\ProductsTest->testAnUnsafeSettingStopsTheSiteInsteadOfLinkingAnywhere()
+#16 /work/app/vendor/phpunit/phpunit/src/Framework/TestCase.php(519): PHPUnit\Framework\TestCase->runTest()
+#17 /work/app/vendor/phpunit/phpunit/src/Framework/TestRunner/TestRunner.php(87): PHPUnit\Framework\TestCase->runBare()
+#18 /work/app/vendor/phpunit/phpunit/src/Framework/TestCase.php(365): PHPUnit\Framework\TestRunner->run(Object(App\Tests\Feature\ProductsTest))
+#19 /work/app/vendor/phpunit/phpunit/src/Framework/TestSuite.php(369): PHPUnit\Framework\TestCase->run()
+#20 /work/app/vendor/phpunit/phpunit/src/Framework/TestSuite.php(369): PHPUnit\Framework\TestSuite->run()
+#21 /work/app/vendor/phpunit/phpunit/src/Framework/TestSuite.php(369): PHPUnit\Framework\TestSuite->run()
+#22 /work/app/vendor/phpunit/phpunit/src/TextUI/TestRunner.php(64): PHPUnit\Framework\TestSuite->run()
+#23 /work/app/vendor/phpunit/phpunit/src/TextUI/Application.php(211): PHPUnit\TextUI\TestRunner->run(Object(PHPUnit\TextUI\Configuration\Configuration), Object(PHPUnit\Runner\ResultCache\DefaultResultCache), Object(PHPUnit\Framework\TestSuite))
+#24 /work/app/vendor/phpunit/phpunit/phpunit(104): PHPUnit\TextUI\Application->run(Array)
+#25 /work/app/vendor/bin/phpunit(122): include('/work/app/vendo...')
+#26 {main}

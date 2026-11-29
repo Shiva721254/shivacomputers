@@ -1,0 +1,16 @@
+{
+  "status": "PASS",
+  "candidateOnlyCommits": 4,
+  "newlyReachableObjects": 116,
+  "contentObjectsReviewed": 71,
+  "newBlobs": 67,
+  "newBinaryBlobs": 0,
+  "scope": "All original candidate-only commits and their full new blob versions, including superseded versions; 45 tree objects covered by path/type/mode and object inventory.",
+  "method": "Complete byte-content automated screening, intermediate per-commit scope verification, identifier comparison against public baseline, and contextual review of historical documentation and source/test references.",
+  "credentialFindings": "No private-key, access-token, credential-URL, database-connection or private-network matches. Runtime secrets are generated, not embedded.",
+  "identities": "Business contacts and author institutional identity already present in approved baseline; new mail addresses are synthetic reserved test/invalid domains. No private customer records found.",
+  "operationalDetails": "Documentation covers source-visible security design, limitations and prospective deployment procedures. Existing public workflow host-key references and secret variable names are not credential values. No new confidential operational values identified.",
+  "sourceScope": "All four intermediate deltas limited to approved modify/create paths; no deletion, rename, special object or mode change.",
+  "rawHistoricalContentPackaged": false,
+  "limitation": "Review establishes no unsuitable content found; pattern scanning alone is not a proof of universal secret absence. Semantic context and retained owner publication attestations inform disposition."
+}

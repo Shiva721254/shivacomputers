@@ -1,0 +1,33 @@
+{
+  "assignment": "SC-WEB-INTEGRATION-001-R02 supplementary review",
+  "gates": {
+    "INT-V01": "PASS \u2014 offline implementation review and tests",
+    "INT-V02": "PASS \u2014 offline implementation review and tests",
+    "INT-V03": "PASS \u2014 offline implementation review and tests",
+    "INT-V04": "PASS \u2014 offline implementation review and tests",
+    "INT-V05": "PASS \u2014 offline implementation review and tests",
+    "INT-V06": "PASS \u2014 offline implementation review and tests"
+  },
+  "localTests": {
+    "tests": 23,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "exitCode": 0
+  },
+  "commit": "55dbdcb1a9cebf05ae709a38547fb32fce178f62",
+  "tree": "803de4832f810ed3de952721bb9212b7e344598e",
+  "retainedRuntimeExecution": "sc-int-r02-b0286e94688d40f994fc3b46201c3471",
+  "runtimeLimitation": "The revised verifier was not executed against Docker; new cleanup failure paths were tested using mocks. Historical Linux matrix was revalidated, not rerun.",
+  "externalActions": "None. No hosting, credential, GitHub, branch, workflow or production changes.",
+  "blockers": [
+    "Deployment readiness remains pending and is assigned separately to Antigravity."
+  ],
+  "remediation": [
+    "Persist launch failures as exit 127 with sanitized stderr.",
+    "Continue known-resource cleanup after discovery failure.",
+    "Reject null ownership labels.",
+    "Validate leaf assertion totals and exactly one root suite.",
+    "Redact common secret assignments."
+  ]
+}

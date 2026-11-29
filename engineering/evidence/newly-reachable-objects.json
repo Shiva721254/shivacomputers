@@ -1,0 +1,930 @@
+[
+  {
+    "object": "55dbdcb1a9cebf05ae709a38547fb32fce178f62",
+    "type": "commit",
+    "path": "",
+    "bytes": 340,
+    "sha256": "6081e312e2e740d9c8fc218979e3841a3759e6203f041c1410f7d5a313a9882f",
+    "binary": null
+  },
+  {
+    "object": "4d92cb045e04fbd7abe95b8bf7232248d86a9060",
+    "type": "commit",
+    "path": "",
+    "bytes": 419,
+    "sha256": "63ecc382c96dc54cd725d05ba4913f570b62c9f22087100b96eddbf06dcd40b9",
+    "binary": null
+  },
+  {
+    "object": "ede51a41ebeb0a081fd343215787e251ed99dff8",
+    "type": "commit",
+    "path": "",
+    "bytes": 413,
+    "sha256": "48539db41cf0418ce69ba3ac983dc45b0e9c5123490db3ac5f2da03f8b8d3540",
+    "binary": null
+  },
+  {
+    "object": "2e31db50942afbb44dd82680522702c8705d891a",
+    "type": "commit",
+    "path": "",
+    "bytes": 387,
+    "sha256": "c390439b9eee4027fa92e166d482b5d765a16c632c487dbf078a3c0f690a0514",
+    "binary": null
+  },
+  {
+    "object": "803de4832f810ed3de952721bb9212b7e344598e",
+    "type": "tree",
+    "path": "",
+    "bytes": 739,
+    "sha256": "2bf3dbe6f60a8afc9e3a5a7aa71bf542a07fc0c5eddc46e2161537f4254a066f",
+    "binary": null
+  },
+  {
+    "object": "a0be6a50cfa7b077d246705a681e5a4151c50e7c",
+    "type": "blob",
+    "path": "AGENTS.md",
+    "bytes": 8819,
+    "sha256": "6fe88640396d6102d98ca9d08aac349abf482b9a1dc5263f9f0e6544606ad2d5",
+    "binary": false
+  },
+  {
+    "object": "ae0272a7cc40b0e43e65c8c231a092a288ef7d4a",
+    "type": "blob",
+    "path": "HANDOFF.md",
+    "bytes": 10887,
+    "sha256": "5ce709f8c862788028acd08228e8e539648d7a897653acab6b36d01b6531f370",
+    "binary": false
+  },
+  {
+    "object": "f132687f40bbfce6093001669fd232d932e849c3",
+    "type": "blob",
+    "path": "README.md",
+    "bytes": 11037,
+    "sha256": "6b67cd86d533d49571dd4c19442a2531316aa3bd717caeb787320f7da4fd9521",
+    "binary": false
+  },
+  {
+    "object": "b8d5e48f6191db6465817de988a96a4ca8a2615b",
+    "type": "blob",
+    "path": "SPECIFICATION.md",
+    "bytes": 18596,
+    "sha256": "54166369e11056847ab09fb02cd01de80466d0b71d5176b77b228b739d2fd8f4",
+    "binary": false
+  },
+  {
+    "object": "edf66295a5aaad390d6128a4678286d6514429df",
+    "type": "tree",
+    "path": "config",
+    "bytes": 154,
+    "sha256": "91ea1bd7aa66a612d35e9e2b7fc3b75306fe05ffa2e4ce514d214028c77d55ab",
+    "binary": null
+  },
+  {
+    "object": "852d9d8b19a65c964c57d2e728170a3b54dbb7c7",
+    "type": "blob",
+    "path": "config/app.php",
+    "bytes": 2553,
+    "sha256": "c2f8d2b0524d78bd4cc4de397e008900ed759b24cd4256d5e63212d3a506b79f",
+    "binary": false
+  },
+  {
+    "object": "32e18c6824cb5a0677705827f3db3db774843b5a",
+    "type": "blob",
+    "path": "config/services.php",
+    "bytes": 7045,
+    "sha256": "5e680068d28d3e8f6b0e2527d59f3f8439ffbae9179405515f30bf33feb41dad",
+    "binary": false
+  },
+  {
+    "object": "5bb07916902f1b2e1863bfa4da5b7f7893269840",
+    "type": "tree",
+    "path": "data",
+    "bytes": 81,
+    "sha256": "f7a13ca729fd2905d966a200f91b7e129bf965a1be643f7987b7676fa6332e07",
+    "binary": null
+  },
+  {
+    "object": "2a38a95e3df8f296789897105d5874e166c8cf04",
+    "type": "blob",
+    "path": "data/projects.php",
+    "bytes": 5146,
+    "sha256": "8ba913d1427ced2af649c06b9e7424f722168b84fb1274736b3c6a6d5036bb2b",
+    "binary": false
+  },
+  {
+    "object": "0626161bc7bfe7e26f4ea8062ab3b86d7c55943a",
+    "type": "tree",
+    "path": "docs",
+    "bytes": 340,
+    "sha256": "ef03ab6c3ed700aefdbf10391a49ba39941b835b41f00dde0a2bd4b835662809",
+    "binary": null
+  },
+  {
+    "object": "09e7cab7bca187f8bd774182eb70783fcfe73072",
+    "type": "blob",
+    "path": "docs/ARCHITECTURE.md",
+    "bytes": 23491,
+    "sha256": "0a0a275b2cdaf647122f7f2f9094c83e2ef0f97bf78f648eccfea94616095ea2",
+    "binary": false
+  },
+  {
+    "object": "e11de86ed2c440cb2743968e100cc3631a4117be",
+    "type": "blob",
+    "path": "docs/CONTENT-APPROVAL.md",
+    "bytes": 14210,
+    "sha256": "82d231dd383125cf8e1d47ebd3416cdf1dea79f62f78ecc6c87e975014cca2d6",
+    "binary": false
+  },
+  {
+    "object": "44fa0b9f111ce8bf3f82d08414bbfbc3331259ad",
+    "type": "blob",
+    "path": "docs/RELEASE-READINESS.md",
+    "bytes": 11533,
+    "sha256": "f1cdcba5a4e7d66aa3afa668a0078b7df8135a3d70f099b89eec2bbb757c1088",
+    "binary": false
+  },
+  {
+    "object": "e9e57bb345270bbae36c32b648e6497bcf0659d1",
+    "type": "blob",
+    "path": "docs/STRATO-DEPLOYMENT-SAFETY.md",
+    "bytes": 10352,
+    "sha256": "9e8d3829a6d725e41302f995c2fb6ab526f53b5c61c96103b26f20a9368e7dc9",
+    "binary": false
+  },
+  {
+    "object": "d0924a79a0f2cb584f093dedcd10e508ec2c2f33",
+    "type": "blob",
+    "path": "docs/WEBSITE_ACCEPTANCE.md",
+    "bytes": 12889,
+    "sha256": "795d10ae9f0e4dea1f8da6598809ef6dfe20cb7fda1b80e4e67be1722df67094",
+    "binary": false
+  },
+  {
+    "object": "90b0dfb1653ea15ce7485cf3b26eb6186cfbcc51",
+    "type": "tree",
+    "path": "public",
+    "bytes": 107,
+    "sha256": "39a8359f712cc8beefb0e1b0ebeb6aacf4fa4438a6e372d474571e1336182869",
+    "binary": null
+  },
+  {
+    "object": "292b86cb58410a095684683258c9764224f5f6f6",
+    "type": "tree",
+    "path": "public/assets",
+    "bytes": 96,
+    "sha256": "027a26f8f8fc236fdda7d0eb28e058762e127d04cbf920063873ea105b8d4f7a",
+    "binary": null
+  },
+  {
+    "object": "8baf162e1bdeeee1a50ba4d81d79264293e5e799",
+    "type": "tree",
+    "path": "public/assets/css",
+    "bytes": 36,
+    "sha256": "373f99e357c048fa92798e5c348cb91d9ea9dc075edf408cdcb00c4f55ac8d64",
+    "binary": null
+  },
+  {
+    "object": "e1676e6ab46c855ae5eda1f3f76777556c812097",
+    "type": "blob",
+    "path": "public/assets/css/site.css",
+    "bytes": 18887,
+    "sha256": "50b24c47a7866c411fc5132ddd33ab85f4b00ab0301c57150b54930f2a4e2792",
+    "binary": false
+  },
+  {
+    "object": "845ca5f653f2d10d25db814c2cf4d72deb794b59",
+    "type": "tree",
+    "path": "shiva-nav",
+    "bytes": 153,
+    "sha256": "a53442279be7e4f094088b89fb0f648565485ecd269e73ebf42880732679bcae",
+    "binary": null
+  },
+  {
+    "object": "c150c5c63525cf10e1b2baecc437789cd61c8d8c",
+    "type": "blob",
+    "path": "shiva-nav/README.md",
+    "bytes": 6070,
+    "sha256": "b3db3ad4fd6dc7d27023647c07577055028daf55ce2c9a4d2888aa8a3ab3ea72",
+    "binary": false
+  },
+  {
+    "object": "b33faa60f9b71b6be38c81bd3d0db63b9cf2e319",
+    "type": "tree",
+    "path": "src",
+    "bytes": 358,
+    "sha256": "53f0335bc4079b782e8eb5d15573f179196328dd3d5f3c3c7e497f23f64d2551",
+    "binary": null
+  },
+  {
+    "object": "d24df2cd52e774a45b6c9691ce28541354ff25d4",
+    "type": "tree",
+    "path": "src/Controllers",
+    "bytes": 582,
+    "sha256": "2002171139c007262f673de690ea9c05348609f78ad93bf051e95d166773c170",
+    "binary": null
+  },
+  {
+    "object": "8db229fdf552044d01d409a4d2ce0df1bcde8caf",
+    "type": "blob",
+    "path": "src/Controllers/ContactController.php",
+    "bytes": 3927,
+    "sha256": "0e777f787b50a30887f1ffb0f2716bf42d4c2ed9d092bf53f48c2a61c2ffe408",
+    "binary": false
+  },
+  {
+    "object": "1337fa5b9212c21b78fd37416b24a4eb40892f5c",
+    "type": "tree",
+    "path": "src/Framework",
+    "bytes": 448,
+    "sha256": "5f657578320e174d4a32fa4d2e2a9c4185132e4f7555d61162546ecf6c92fdb6",
+    "binary": null
+  },
+  {
+    "object": "03eb23f2221876b78f08ba62be20d337ed82bfe1",
+    "type": "blob",
+    "path": "src/Framework/FormToken.php",
+    "bytes": 2045,
+    "sha256": "051290f7266c9d2bc1a8c536ea477d78b75704807b47bc14282b75033f622e08",
+    "binary": false
+  },
+  {
+    "object": "766ab70e28f0c0d83b214e9b651431e7811eff35",
+    "type": "blob",
+    "path": "src/Framework/Storage.php",
+    "bytes": 12187,
+    "sha256": "c7edeb43007918580d61143e446557d5f1b4f61e5906e2e7e449135d56e621bc",
+    "binary": false
+  },
+  {
+    "object": "023aca62da7f4b18b719591557996f60d71ca470",
+    "type": "tree",
+    "path": "src/Models",
+    "bytes": 217,
+    "sha256": "6fdf9539b57281765b21540bf2692ccee72463556ff539f45e961b6d506f17ec",
+    "binary": null
+  },
+  {
+    "object": "620c3ea79f9b449f0da48ac17e7137f0ae10a87f",
+    "type": "blob",
+    "path": "src/Models/ContactResult.php",
+    "bytes": 1100,
+    "sha256": "d021a3b3b53e37e818ec02b54c5d200b494e82fd4cb591be1cdc35c168c1f13a",
+    "binary": false
+  },
+  {
+    "object": "fc1007847dd0372214c1ba439e0fb77a05d6ea8a",
+    "type": "tree",
+    "path": "src/Services",
+    "bytes": 412,
+    "sha256": "61e24f9a6fdcac6851772ab03357e620fa3a80c7c77a1aab6fb445ce2b4fe8b3",
+    "binary": null
+  },
+  {
+    "object": "1b598176e3a9c4d993547a8dd26b2ba297c7e2c9",
+    "type": "blob",
+    "path": "src/Services/ContactFormService.php",
+    "bytes": 5424,
+    "sha256": "7c4992cf5d6f3edc60cbd5fb5b5d3ebc2e939a9e48165110b8ff23d6f249f896",
+    "binary": false
+  },
+  {
+    "object": "63a102af394dd72a41342723046c7ce0f073f39a",
+    "type": "blob",
+    "path": "src/Services/FileMailer.php",
+    "bytes": 7663,
+    "sha256": "4a38f07d04ddc6b69efc8b429578a69dcb0ff75b0f0452182071cb5d9dca8ef7",
+    "binary": false
+  },
+  {
+    "object": "b19b22692995b8c81e79aafe5a72d30b15066962",
+    "type": "blob",
+    "path": "src/Services/FileRateLimiter.php",
+    "bytes": 15895,
+    "sha256": "a62c3c12ed4ce8f4a477e1da8d80a0e30a66bed07e7f89649b68c9fe190539f8",
+    "binary": false
+  },
+  {
+    "object": "3e457b3ae1fdd9b8008fa5ab33f3041269ca79f1",
+    "type": "tree",
+    "path": "src/Services/Interfaces",
+    "bytes": 284,
+    "sha256": "c8bc9a9afd48d370e307d797f027f80bfebca2363069edd5dbad0c9ac2536d7d",
+    "binary": null
+  },
+  {
+    "object": "640af322a1fdeb756d1f26f3c77839aea11321db",
+    "type": "blob",
+    "path": "src/Services/Interfaces/IMailer.php",
+    "bytes": 560,
+    "sha256": "68e648f91069957cd22860f03210c732758a35ab87293e3189b6ffae4c636f78",
+    "binary": false
+  },
+  {
+    "object": "604a9d5a6223f1689e8e68061908ef69f8558722",
+    "type": "blob",
+    "path": "src/Services/Interfaces/IRateLimiter.php",
+    "bytes": 388,
+    "sha256": "7514100ae65e9e073e68c6f50794892c060fe8d9d25bd23700ac750b7aa8e529",
+    "binary": false
+  },
+  {
+    "object": "6237e2dcac656e7a999308b7aa6f10a6690d3d12",
+    "type": "blob",
+    "path": "src/Services/NativeMailer.php",
+    "bytes": 2738,
+    "sha256": "f8007738c4f6f76ee09e2ad7bf5fe2c774f2ce1f718241b460e9e9ebc61e1845",
+    "binary": false
+  },
+  {
+    "object": "11623fdbc63e087ff75784317095aa5e8da246b9",
+    "type": "tree",
+    "path": "src/Views",
+    "bytes": 416,
+    "sha256": "448fa95b3347ea997bbea2fc47bb9712a4c066d55f798ac8b74babc253b9aa35",
+    "binary": null
+  },
+  {
+    "object": "a796563cdf79d553a328881294a966779ea6fc0e",
+    "type": "tree",
+    "path": "src/Views/Contact",
+    "bytes": 37,
+    "sha256": "474db70c6d12e8762dbdc13287003c2e21c4af4a73bf71c70f8f607107c440a9",
+    "binary": null
+  },
+  {
+    "object": "0026b370218e617aa5b6a85b9579167bac298ccc",
+    "type": "blob",
+    "path": "src/Views/Contact/index.php",
+    "bytes": 5097,
+    "sha256": "8c0c4613668f5f03f213d87759043c5579dd4672f8d76c768423b48ad7e665c2",
+    "binary": false
+  },
+  {
+    "object": "1c3fe08d517ba525e8af5ed8fd90f092c155fd04",
+    "type": "tree",
+    "path": "src/Views/Layouts",
+    "bytes": 36,
+    "sha256": "c6487ac37e9c13f439269905714e3b0a87fe4c1a3fed69d523aaa4f91df47047",
+    "binary": null
+  },
+  {
+    "object": "761c87a08eea86d0dbc9ad3d0b163df710cc2f5a",
+    "type": "blob",
+    "path": "src/Views/Layouts/main.php",
+    "bytes": 2647,
+    "sha256": "e625995f12157c3779bd71ffe99affac68683ff9c93fab0f1639a3c0d5b4c4d0",
+    "binary": false
+  },
+  {
+    "object": "fb937f6b55d689b4c2125d43a05a1463598f8c3f",
+    "type": "tree",
+    "path": "tests",
+    "bytes": 65,
+    "sha256": "56e360be47d108015f99ec5f9a31a31bb74521448b4596264fd068eabc9b3032",
+    "binary": null
+  },
+  {
+    "object": "2cc55ce76857bc684900a94ea287b8a9ed263bf0",
+    "type": "tree",
+    "path": "tests/Feature",
+    "bytes": 446,
+    "sha256": "3a604885d5b5501eb0fc28fa8641ede0aadfe4028fb43c512883500af5ab45a7",
+    "binary": null
+  },
+  {
+    "object": "c6721cc8bfbbf2293abfbc9897fe5a7e87d8ca42",
+    "type": "blob",
+    "path": "tests/Feature/ContactFormTest.php",
+    "bytes": 3598,
+    "sha256": "1a9be3ff73e35bc7b7e1c7a4cfc8c0fef50c9a4b8bf320cd087e34d52923d5c9",
+    "binary": false
+  },
+  {
+    "object": "cd21e9a49957184d27dc853e9df56d70dfa1e7e9",
+    "type": "blob",
+    "path": "tests/Feature/ContactReliabilityTest.php",
+    "bytes": 7062,
+    "sha256": "1364f0f5619e80b6750b6b4f6568f445a0b772385fc9585f3c5e0586a19ab1d3",
+    "binary": false
+  },
+  {
+    "object": "cf71f09a10d0150375ef72ceb3de2b8da297cd92",
+    "type": "tree",
+    "path": "tests/Unit",
+    "bytes": 400,
+    "sha256": "08818db4a8071308e63425faf0817eee3f3e92a7f923b4d8f94df08a8c0025a3",
+    "binary": null
+  },
+  {
+    "object": "dd615c8cc2b70eca5e15bc1b53033005c337cd0e",
+    "type": "blob",
+    "path": "tests/Unit/ContactFormServiceTest.php",
+    "bytes": 6617,
+    "sha256": "cc674079623c911acf52fde22154c086b840f8106daca376b33155fb5143b43b",
+    "binary": false
+  },
+  {
+    "object": "07aa48e86ed70e02fdefc473b8a26904872acbd8",
+    "type": "blob",
+    "path": "tests/Unit/FileRateLimiterTest.php",
+    "bytes": 14633,
+    "sha256": "80c3f2fdb15a4d350c4026a5316052832ca02d0e69839dd158658b5a0aab1d23",
+    "binary": false
+  },
+  {
+    "object": "2e89d18b4784de7bb6b6ee52ae2699091ce7c162",
+    "type": "blob",
+    "path": "tests/Unit/FormTokenTest.php",
+    "bytes": 2129,
+    "sha256": "cc8d65b0768ad8f60ea28d074495f11f0a0c0717759c48f1d2558fea73fb7513",
+    "binary": false
+  },
+  {
+    "object": "85706bd7e81616554af798342bf45e3db6069af0",
+    "type": "blob",
+    "path": "tests/Unit/MailPersistenceTest.php",
+    "bytes": 14781,
+    "sha256": "a3c7e06e2e61459147159fb77f37be613a20f0660e56add36e7970b5277b7332",
+    "binary": false
+  },
+  {
+    "object": "583632b5d9619699ac1bfbb695e06f4846695511",
+    "type": "tree",
+    "path": "translations",
+    "bytes": 68,
+    "sha256": "d3f18c92c9f5e94fbea54e6f9d438656b8ac3c538ec0e9c8c8deb9a0d8a19e2e",
+    "binary": null
+  },
+  {
+    "object": "83a07a221b424e4c858989fac4f946601d109a6d",
+    "type": "blob",
+    "path": "translations/en.php",
+    "bytes": 28274,
+    "sha256": "2adc435e1987ca77406477e1c8b58d55d5175e0ac41ac62259f56bdac9f6465d",
+    "binary": false
+  },
+  {
+    "object": "e5d6dd96df159f797bc32406203322c8491cd337",
+    "type": "blob",
+    "path": "translations/nl.php",
+    "bytes": 29619,
+    "sha256": "ba5c648c65b92515cf8069ba6e3fda60c589d446500bdf8e810da105de2846ec",
+    "binary": false
+  },
+  {
+    "object": "68a5c9f3e8804053af7838a2167d870b3941de67",
+    "type": "tree",
+    "path": "",
+    "bytes": 739,
+    "sha256": "b22e84dab867b01ec0d9d74d44ca2150443ee64b24b08ade2922b17118c074b2",
+    "binary": null
+  },
+  {
+    "object": "9e6eeb81ed02387f7190e47d9d13aee3330dbd0e",
+    "type": "blob",
+    "path": "AGENTS.md",
+    "bytes": 8738,
+    "sha256": "84e2d2eb4dea49bd69d1309e53bae8b50018ee57b3671e27773fd9b9017fd79a",
+    "binary": false
+  },
+  {
+    "object": "e1e12e96c270c33551cb322be97a10d56dc72c72",
+    "type": "blob",
+    "path": "HANDOFF.md",
+    "bytes": 10292,
+    "sha256": "47a563374bf0b24bb4c19f32fc187279f2fec1024e6be01f77f4aa59c610bc2c",
+    "binary": false
+  },
+  {
+    "object": "40683b0df2a42b6ee42e182c39175b45e9b13285",
+    "type": "tree",
+    "path": "docs",
+    "bytes": 340,
+    "sha256": "4c79d9610110d56c20fbef3bd0e1effa35c8b10d4b93c0dcf7abbabb029b9b9e",
+    "binary": null
+  },
+  {
+    "object": "dbb0b066e0b3e6830f0d3ec99f31751efd489d80",
+    "type": "blob",
+    "path": "docs/RELEASE-READINESS.md",
+    "bytes": 9382,
+    "sha256": "bc55ae150cd13b0b3b922ccd159148d210b931e616d0d1f691c82bfb6b021c72",
+    "binary": false
+  },
+  {
+    "object": "682e68290e40dd18bd408c9671450f8d41f0d4cd",
+    "type": "tree",
+    "path": "src",
+    "bytes": 358,
+    "sha256": "a15b4052c2967a234f755c300f46fb761bf1a14b37553210f140f4980f3beed0",
+    "binary": null
+  },
+  {
+    "object": "d81ff3d8c8598ab90f10b9d4b7a10ab56bcb88d4",
+    "type": "tree",
+    "path": "src/Framework",
+    "bytes": 448,
+    "sha256": "5eb75646b37a633ee92e550001325a1c20de3192f311f552a0155876fd74bcc8",
+    "binary": null
+  },
+  {
+    "object": "ec92d276fa69ce365eab2c177cac10f0491b697a",
+    "type": "blob",
+    "path": "src/Framework/Storage.php",
+    "bytes": 7630,
+    "sha256": "1d41174f8a22f117f222e830e933cc1947361cfb2999534e436bf7b4f7e43320",
+    "binary": false
+  },
+  {
+    "object": "a73d05ae18b70ea4589024c4490e0121605eaccf",
+    "type": "tree",
+    "path": "src/Services",
+    "bytes": 412,
+    "sha256": "1325abdf3dee3fb39646512aa93e940676ec078251ce761927dfb793d141c442",
+    "binary": null
+  },
+  {
+    "object": "b53781936ddfc4cf89f1cf2a1e217e3f4313218d",
+    "type": "blob",
+    "path": "src/Services/FileMailer.php",
+    "bytes": 5905,
+    "sha256": "5579002bd9cd6d0249bc28438b390e298fdf3746d07b7c8abf32c060e8a97d57",
+    "binary": false
+  },
+  {
+    "object": "707dff17dbe7c90324a403798fa9a9bf9dd09a94",
+    "type": "blob",
+    "path": "src/Services/FileRateLimiter.php",
+    "bytes": 11884,
+    "sha256": "457e9c460388f75d4fae8b1934e315b29705a3a17ae5b85957151379265e9689",
+    "binary": false
+  },
+  {
+    "object": "fdc0a8a0557c8c8810a446d7c7b5fac0e01fe069",
+    "type": "tree",
+    "path": "tests",
+    "bytes": 65,
+    "sha256": "30ef373507b5d35c5264ec594e0468fab7f8a902534bb7b805b5d3b4280be3d1",
+    "binary": null
+  },
+  {
+    "object": "2caeed16742e3bb71ef47f91e9caf1d28c5f1e21",
+    "type": "tree",
+    "path": "tests/Feature",
+    "bytes": 446,
+    "sha256": "b7121910e0f7db2477c4a9ed9847a68a0b541b42ce84dff826ed19b73deba1f3",
+    "binary": null
+  },
+  {
+    "object": "bceb0ef464469c244713e0f690958cb400900080",
+    "type": "blob",
+    "path": "tests/Feature/ContactReliabilityTest.php",
+    "bytes": 6945,
+    "sha256": "24394dd5be6e0a3cfec2dce7ce1436a243128f5204faf69e5ebada3210434380",
+    "binary": false
+  },
+  {
+    "object": "3e375bbf82d15fb03eb23bf5d9ac33ca35144221",
+    "type": "tree",
+    "path": "tests/Unit",
+    "bytes": 400,
+    "sha256": "72bf08e3151354fb1a52b86604bc98bf3711e2f2537332c76d3fef9e6872ff18",
+    "binary": null
+  },
+  {
+    "object": "f6a3046f044ccb3222038449bbeee8b664020e35",
+    "type": "blob",
+    "path": "tests/Unit/FileRateLimiterTest.php",
+    "bytes": 11068,
+    "sha256": "b6e4f3f1bc8b658c2a8d8f844b9055d77829ad244737a82b4a9483ae8bca085a",
+    "binary": false
+  },
+  {
+    "object": "254b99ea80aa4981a98626616eb14e8983b38229",
+    "type": "blob",
+    "path": "tests/Unit/MailPersistenceTest.php",
+    "bytes": 10771,
+    "sha256": "883bdedf5f667004c20e2602ce54a16c8a7a86c4bb4bb02362b593b25f1ea85e",
+    "binary": false
+  },
+  {
+    "object": "c63a38d70d120a5fd3fea91f6ddcf9a28a8275d4",
+    "type": "tree",
+    "path": "",
+    "bytes": 739,
+    "sha256": "753d3e9c6e7c40928536717171bb2d50449c73827c359d66b56c8eb04791f2b9",
+    "binary": null
+  },
+  {
+    "object": "0e3ce2972031213eaeecd78e75f0b829c9106bd3",
+    "type": "blob",
+    "path": "HANDOFF.md",
+    "bytes": 10677,
+    "sha256": "537096f816f3a719466e451a2813515b5465cfdd11b7be144d16e2da3f677d95",
+    "binary": false
+  },
+  {
+    "object": "e873cec302affabee0c4756f425cfb7f734823fa",
+    "type": "tree",
+    "path": "docs",
+    "bytes": 340,
+    "sha256": "0cecc85799e6a0aa400064e4cb33baa71e9de793bbe7e36a8f7c08a4d3caf275",
+    "binary": null
+  },
+  {
+    "object": "42c745bc0e480a4bed2f183c98c6496b090720ec",
+    "type": "blob",
+    "path": "docs/ARCHITECTURE.md",
+    "bytes": 22316,
+    "sha256": "46906083c393e5050ee16ae9d1d1f159873e56dc5c466f1fcd4db788a13d3450",
+    "binary": false
+  },
+  {
+    "object": "eb5830930305693faa1a12a909c9bc80c5d3a9f4",
+    "type": "blob",
+    "path": "docs/RELEASE-READINESS.md",
+    "bytes": 9279,
+    "sha256": "eb0f032f57255fdb8e9e2b9200995e3436aa95fad1ca406ca2b1d4d1c768f1c4",
+    "binary": false
+  },
+  {
+    "object": "a16f73e752c3f471a181af5535b456dd5a3b0bc2",
+    "type": "blob",
+    "path": "docs/WEBSITE_ACCEPTANCE.md",
+    "bytes": 12792,
+    "sha256": "639dda662935c7d06eea4ae60b105258cdcdd62514a7d0dc2356513d265b1205",
+    "binary": false
+  },
+  {
+    "object": "712fd56f60f5eb861912938c81284e69e88366de",
+    "type": "tree",
+    "path": "src",
+    "bytes": 358,
+    "sha256": "ee5974e2b10520aaa198f5d981c58d5b65546846f690aa4a0f1c6cb565108723",
+    "binary": null
+  },
+  {
+    "object": "18c3a6a13f9a9a20857a0649c1531f84819e26e0",
+    "type": "tree",
+    "path": "src/Framework",
+    "bytes": 448,
+    "sha256": "4ed7d0651df2d6099b4d63c37fc5e5a4583c7c2bbf1e7337737c77251880d3aa",
+    "binary": null
+  },
+  {
+    "object": "074987935b92b8f94efc080d58f95c0ffdc43b85",
+    "type": "blob",
+    "path": "src/Framework/Storage.php",
+    "bytes": 5459,
+    "sha256": "e5dd434bd2e978e7f925fc8def17c1c065d3dda18065c545609e8947929e002f",
+    "binary": false
+  },
+  {
+    "object": "fd7d71b73af6aaa926d5b421b32fbcdcac3b7de6",
+    "type": "tree",
+    "path": "src/Services",
+    "bytes": 412,
+    "sha256": "589f152c81ecd5334743d3ef8732184068c98363438a4956d901c1fb26724282",
+    "binary": null
+  },
+  {
+    "object": "a2bcbe42a004eaf11818cec0f5246c01d2bada5f",
+    "type": "blob",
+    "path": "src/Services/FileMailer.php",
+    "bytes": 4375,
+    "sha256": "95bb2c5156c469c7aeed8b5b615434d412e749f90257abc654db323b6f862086",
+    "binary": false
+  },
+  {
+    "object": "9c86160f56b34d6e49539cad0377f190fe85847f",
+    "type": "blob",
+    "path": "src/Services/FileRateLimiter.php",
+    "bytes": 9473,
+    "sha256": "b0dfaaa2951e609adb6a36c210fe541a955d87ffb3718c2a1b1b27ab49779e09",
+    "binary": false
+  },
+  {
+    "object": "0f8861b5bf9040d5df1296db5e36a14f411bf9d7",
+    "type": "tree",
+    "path": "tests",
+    "bytes": 65,
+    "sha256": "ede303199820d213dcc6b283118d505704d41483d4d499ab7d13bd430393140a",
+    "binary": null
+  },
+  {
+    "object": "4fd5037ff7755db13eb77729f7ea94b5ac0c62f1",
+    "type": "tree",
+    "path": "tests/Unit",
+    "bytes": 400,
+    "sha256": "6fd58d7dd3caaf5b2a769596458c88da364b89b90cd78ace7aba4cfeb8ec8023",
+    "binary": null
+  },
+  {
+    "object": "1cc8178a8b952e425a8b9387a19eefa8cc637259",
+    "type": "blob",
+    "path": "tests/Unit/FileRateLimiterTest.php",
+    "bytes": 9241,
+    "sha256": "fe082f1245a75519ae8b142255fc4e780a1c344bd053d8412ec70923cb528f38",
+    "binary": false
+  },
+  {
+    "object": "db189a0c2aa6fdd981215989816183b5f230cf68",
+    "type": "blob",
+    "path": "tests/Unit/MailPersistenceTest.php",
+    "bytes": 8517,
+    "sha256": "06542fd22493c647340efd10897f5fe28488d9e38d7a62cd7e89e4b0ee3a8fa7",
+    "binary": false
+  },
+  {
+    "object": "72921fbf48169bbc502995b5728e7e0ab92cdd05",
+    "type": "tree",
+    "path": "",
+    "bytes": 739,
+    "sha256": "c81da971f76ed7d360e11f354f903330f10d8e6b3eae67fc6b87e8a70e30065c",
+    "binary": null
+  },
+  {
+    "object": "3e0113398b6c4e78d59577bad7ef42f0db00ad2d",
+    "type": "blob",
+    "path": "HANDOFF.md",
+    "bytes": 9751,
+    "sha256": "52afb7d0cfe28bf36c6705aedcb4fa48e5ee1d9cab24ed18e8e5634a1cc749ec",
+    "binary": false
+  },
+  {
+    "object": "32255008131246c8a4c3383a25296aee08bc65ba",
+    "type": "tree",
+    "path": "docs",
+    "bytes": 340,
+    "sha256": "e46c11b4f0920aa645f7029355c20e9e1d89efa25e89dddeff004f52163dba5e",
+    "binary": null
+  },
+  {
+    "object": "9160441cb74040b4add993765af6b45418b961e2",
+    "type": "blob",
+    "path": "docs/ARCHITECTURE.md",
+    "bytes": 21940,
+    "sha256": "6d22d10dee0d995c8f44caaf05f94891ce60148c32a2aff28c77e4eac1301055",
+    "binary": false
+  },
+  {
+    "object": "0c184c4f39132ae9e58f075cadd61c12d92af0af",
+    "type": "blob",
+    "path": "docs/CONTENT-APPROVAL.md",
+    "bytes": 12311,
+    "sha256": "7263603e1c1efe64fe2ba99496e7977136d688504a2efe6abb224b7e27303d8a",
+    "binary": false
+  },
+  {
+    "object": "bdfe66b115c6189ffd5ca05918239faa2c1a5ca2",
+    "type": "blob",
+    "path": "docs/RELEASE-READINESS.md",
+    "bytes": 16252,
+    "sha256": "d170e310804194cf5c4e18c8ec05e7fe701953caa7b6c1c5637f0d75770627e5",
+    "binary": false
+  },
+  {
+    "object": "ed77ca274cbc6c25017e020d0d07c358816411f5",
+    "type": "blob",
+    "path": "docs/STRATO-DEPLOYMENT-SAFETY.md",
+    "bytes": 11550,
+    "sha256": "15a8e6407d4a4e085422c99dbb35bbb7592acd1274c5ced791c46f7f4ce86971",
+    "binary": false
+  },
+  {
+    "object": "956f97597027c11cfe07a90ccc1ec3c344845f15",
+    "type": "blob",
+    "path": "docs/WEBSITE_ACCEPTANCE.md",
+    "bytes": 13056,
+    "sha256": "3b992789a03dc43d67ba4b7358f58bd23286e03a89d8bae312858de5e2ee215d",
+    "binary": false
+  },
+  {
+    "object": "4a42196ffb6f668d4bdbcc8654f8837f00cd088e",
+    "type": "tree",
+    "path": "src",
+    "bytes": 358,
+    "sha256": "980a7723e2efc17e76e48ad1c1b73549a2c3dfd503279c5ccfe00e2bf93505bb",
+    "binary": null
+  },
+  {
+    "object": "163732172188a5975c8f2c736572df929344cf41",
+    "type": "tree",
+    "path": "src/Framework",
+    "bytes": 448,
+    "sha256": "74e59a484ecd31d4ac1495ff0a2547d63693112b5c4739b509e88a228288d90a",
+    "binary": null
+  },
+  {
+    "object": "62bac5793abf4bb8597b886a9492b154d724d301",
+    "type": "blob",
+    "path": "src/Framework/Storage.php",
+    "bytes": 2948,
+    "sha256": "55b33325af9d9ce2f7e307a9e5eacbdc769ce1240d65595e1f25f5af9da34033",
+    "binary": false
+  },
+  {
+    "object": "a06cf3d37eb20c07477748dd23c3929018550534",
+    "type": "tree",
+    "path": "src/Services",
+    "bytes": 412,
+    "sha256": "23850c227844afe8dc7e56fcca4fc48fe41cdbcd7c373eda7ddcaf6691145075",
+    "binary": null
+  },
+  {
+    "object": "97c0f7ef192d366db7e1d178dfe7abe2a172a392",
+    "type": "blob",
+    "path": "src/Services/FileMailer.php",
+    "bytes": 4038,
+    "sha256": "0e2a4c8dea2e92d7350ba906f8ed2210e1faf6631d650daccbfd864603576733",
+    "binary": false
+  },
+  {
+    "object": "99cc7dcf6608604a36422d84d589231f0a3ef728",
+    "type": "blob",
+    "path": "src/Services/FileRateLimiter.php",
+    "bytes": 7353,
+    "sha256": "06669b659b6efdbb08ddd8618fcaf56c20cce263529fde7e87ff6cdc21c017e8",
+    "binary": false
+  },
+  {
+    "object": "747184c9d9e73d207c7dcf1c584cf1adf7ec51b0",
+    "type": "tree",
+    "path": "tests",
+    "bytes": 65,
+    "sha256": "8ba10b9c6b881259fed23511d758d4157c8941109444b390f4989a125848d5e0",
+    "binary": null
+  },
+  {
+    "object": "57f20a5b36ed2d8cdf31e5566e4367e65b2b9699",
+    "type": "tree",
+    "path": "tests/Feature",
+    "bytes": 446,
+    "sha256": "f706650299f774f1e12df41b1c73fb31f01d3bbb09b9921fe08c189f9f22cc9f",
+    "binary": null
+  },
+  {
+    "object": "47a98de1f6e6d802667e9aaa4eac9609852b733e",
+    "type": "blob",
+    "path": "tests/Feature/ContactFormTest.php",
+    "bytes": 3581,
+    "sha256": "f099d64d4bace0ade16835364d4b1f6327ceeb7a506174beb343b421a05abafb",
+    "binary": false
+  },
+  {
+    "object": "fa8b2401806b454f66d37d2ee3828c0a510a9fbf",
+    "type": "blob",
+    "path": "tests/Feature/ContactReliabilityTest.php",
+    "bytes": 6172,
+    "sha256": "b10d000dc6acc9155f14cc2f6f0131409da781270d4c85c22c4d3dfde6a7982b",
+    "binary": false
+  },
+  {
+    "object": "52662cd5b5bb20993a670039f65e2a52c404c3c0",
+    "type": "tree",
+    "path": "tests/Unit",
+    "bytes": 400,
+    "sha256": "a8f653d4b8de4940971c825b6e73500265f1d94f893b5e6b85d8d338a3fb4b50",
+    "binary": null
+  },
+  {
+    "object": "3ba77b51080a53ffe638c8c965de482bd4ff8cda",
+    "type": "blob",
+    "path": "tests/Unit/FileRateLimiterTest.php",
+    "bytes": 7734,
+    "sha256": "55a6a61fb7d3f18ee9c815b711dfede4cd8b1d5e591e1a986d740d0a7ab9966e",
+    "binary": false
+  },
+  {
+    "object": "1f911d429a219180ba3505963e3cab90363976ff",
+    "type": "blob",
+    "path": "tests/Unit/MailPersistenceTest.php",
+    "bytes": 5440,
+    "sha256": "a0e01d6f0fd120f969024f23c62466df0b5957726d0f7140ee0798abf901300b",
+    "binary": false
+  },
+  {
+    "object": "dbbaa5fc92a3e74edc0e49982d3c10a2c1324acc",
+    "type": "tree",
+    "path": "translations",
+    "bytes": 68,
+    "sha256": "f8f8786f2a47da7487cc1de55f313c07269e4891b81fcbebede30e49b3e3b9da",
+    "binary": null
+  },
+  {
+    "object": "fa27a25e8630abd90cd74ed363a398ebdecf1f37",
+    "type": "blob",
+    "path": "translations/en.php",
+    "bytes": 26408,
+    "sha256": "5070c6ff49d67809536de90819e5a49b41322d6159bb9ec5a5932f6b45774747",
+    "binary": false
+  },
+  {
+    "object": "cecc519281c5527f8d85282eb6d54feca18c79d5",
+    "type": "blob",
+    "path": "translations/nl.php",
+    "bytes": 27325,
+    "sha256": "91759cc2d7c1b2d1145761f7c49edf1083c380090cfa48bc7969ab8f20974def",
+    "binary": false
+  }
+]

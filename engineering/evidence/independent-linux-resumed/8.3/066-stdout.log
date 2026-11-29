@@ -1,0 +1,13 @@
+[
+    {
+        "CreatedAt": "2026-11-29T04:07:22Z",
+        "Driver": "local",
+        "Labels": {
+            "nl.shivacomputers.integration-verification": "sc-int-r02-b0286e94688d40f994fc3b46201c3471"
+        },
+        "Mountpoint": "/var/lib/docker/volumes/sc-int-r02-b0286e94688d40f994fc3b46201c3471-vol-83/_data",
+        "Name": "sc-int-r02-b0286e94688d40f994fc3b46201c3471-vol-83",
+        "Options": null,
+        "Scope": "local"
+    }
+]

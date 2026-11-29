@@ -1,0 +1,293 @@
+﻿2026-11-29T05:25:23.6024465Z Current runner version: '2.338.2'
+2026-11-29T05:25:23.6052018Z ##[group]Runner Image Provisioner
+2026-11-29T05:25:23.6052957Z Hosted Compute Agent
+2026-11-29T05:25:23.6053621Z Version: 20261111.635
+2026-11-29T05:25:23.6054290Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-11-29T05:25:23.6055032Z Build Date: 2026-11-11T01:49:01Z
+2026-11-29T05:25:23.6055820Z Worker ID: {488b6d4e-f801-4067-8aad-38e078c743fe}
+2026-11-29T05:25:23.6056602Z Region: eastus
+2026-11-29T05:25:23.6057143Z Cloud: Azure
+2026-11-29T05:25:23.6057753Z ##[endgroup]
+2026-11-29T05:25:23.6060266Z ##[group]Operating System
+2026-11-29T05:25:23.6061355Z Ubuntu
+2026-11-29T05:25:23.6062291Z 26.04.1
+2026-11-29T05:25:23.6063031Z LTS
+2026-11-29T05:25:23.6064920Z ##[endgroup]
+2026-11-29T05:25:23.6065533Z ##[group]Runner Image
+2026-11-29T05:25:23.6066207Z Image: ubuntu-26.04
+2026-11-29T05:25:23.6066839Z Version: 20261122.9.1
+2026-11-29T05:25:23.6068261Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261122.9/images/ubuntu/Ubuntu2604-Readme.md
+2026-11-29T05:25:23.6070986Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261122.9
+2026-11-29T05:25:23.6072816Z ##[endgroup]
+2026-11-29T05:25:23.6074673Z ##[group]GITHUB_TOKEN Permissions
+2026-11-29T05:25:23.6077283Z Contents: read
+2026-11-29T05:25:23.6077935Z Metadata: read
+2026-11-29T05:25:23.6078510Z ##[endgroup]
+2026-11-29T05:25:23.6081098Z Secret source: Actions
+2026-11-29T05:25:23.6082518Z Cache mode: write
+2026-11-29T05:25:23.6084150Z Prepare workflow directory
+2026-11-29T05:25:23.6586530Z Prepare all required actions
+2026-11-29T05:25:23.6660600Z Getting action download info
+2026-11-29T05:25:23.8589845Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-11-29T05:25:23.9557721Z Download action repository 'shivammathur/setup-php@v2' (SHA:eb7c497e18156a6bbabfef1d3a82760b9eda3962)
+2026-11-29T05:25:24.1977558Z Complete job name: phpunit
+2026-11-29T05:25:24.2927976Z ##[group]Run actions/checkout@v4
+2026-11-29T05:25:24.2929120Z with:
+2026-11-29T05:25:24.2929850Z   repository: ShivaComputers-nl/shivacomputers-web
+2026-11-29T05:25:24.2933717Z   token: ***
+2026-11-29T05:25:24.2934166Z   ssh-strict: true
+2026-11-29T05:25:24.2934616Z   ssh-user: git
+2026-11-29T05:25:24.2935085Z   persist-credentials: true
+2026-11-29T05:25:24.2935581Z   clean: true
+2026-11-29T05:25:24.2936047Z   sparse-checkout-cone-mode: true
+2026-11-29T05:25:24.2936586Z   fetch-depth: 1
+2026-11-29T05:25:24.2937026Z   fetch-tags: false
+2026-11-29T05:25:24.2937484Z   show-progress: true
+2026-11-29T05:25:24.2937946Z   lfs: false
+2026-11-29T05:25:24.2938381Z   submodules: false
+2026-11-29T05:25:24.2938844Z   set-safe-directory: true
+2026-11-29T05:25:24.2939490Z   allow-unsafe-pr-checkout: false
+2026-11-29T05:25:24.2940394Z ##[endgroup]
+2026-11-29T05:25:24.5960795Z Syncing repository: ShivaComputers-nl/shivacomputers-web
+2026-11-29T05:25:24.5964470Z ##[group]Getting Git version info
+2026-11-29T05:25:24.5966418Z Working directory is '/home/runner/work/shivacomputers-web/shivacomputers-web'
+2026-11-29T05:25:24.5969438Z [command]/usr/bin/git version
+2026-11-29T05:25:24.5970774Z git version 2.56.1
+2026-11-29T05:25:24.5986607Z ##[endgroup]
+2026-11-29T05:25:24.6004666Z Temporarily overriding HOME='/home/runner/work/_temp/a428dbaa-6bdc-4d68-b421-5a575193853c' before making global git config changes
+2026-11-29T05:25:24.6008129Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-29T05:25:24.6012213Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/shivacomputers-web/shivacomputers-web
+2026-11-29T05:25:24.6102771Z Deleting the contents of '/home/runner/work/shivacomputers-web/shivacomputers-web'
+2026-11-29T05:25:24.6114297Z ##[group]Initializing the repository
+2026-11-29T05:25:24.6119707Z [command]/usr/bin/git init /home/runner/work/shivacomputers-web/shivacomputers-web
+2026-11-29T05:25:24.6250857Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-11-29T05:25:24.6252972Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-11-29T05:25:24.6254158Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-11-29T05:25:24.6255459Z hint: call:
+2026-11-29T05:25:24.6256353Z hint:
+2026-11-29T05:25:24.6257435Z hint: 	git config --global init.defaultBranch <name>
+2026-11-29T05:25:24.6258534Z hint:
+2026-11-29T05:25:24.6260005Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-11-29T05:25:24.6261618Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-11-29T05:25:24.6262897Z hint:
+2026-11-29T05:25:24.6264392Z hint: 	git branch -m <name>
+2026-11-29T05:25:24.6265366Z hint:
+2026-11-29T05:25:24.6266507Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-11-29T05:25:24.6283436Z Initialized empty Git repository in /home/runner/work/shivacomputers-web/shivacomputers-web/.git/
+2026-11-29T05:25:24.6325411Z [command]/usr/bin/git remote add origin https://github.com/ShivaComputers-nl/shivacomputers-web
+2026-11-29T05:25:24.6373375Z ##[endgroup]
+2026-11-29T05:25:24.6375306Z ##[group]Disabling automatic garbage collection
+2026-11-29T05:25:24.6380134Z [command]/usr/bin/git config --local gc.auto 0
+2026-11-29T05:25:24.6421026Z ##[endgroup]
+2026-11-29T05:25:24.6423045Z ##[group]Setting up auth
+2026-11-29T05:25:24.6431569Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-29T05:25:24.6471595Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-29T05:25:24.7071557Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-29T05:25:24.7093371Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-29T05:25:24.7402712Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-29T05:25:24.7440363Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-29T05:25:24.7716518Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-11-29T05:25:24.7756229Z ##[endgroup]
+2026-11-29T05:25:24.7757165Z ##[group]Fetching the repository
+2026-11-29T05:25:24.7765930Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +55dbdcb1a9cebf05ae709a38547fb32fce178f62:refs/remotes/origin/develop
+2026-11-29T05:25:25.0061480Z From https://github.com/ShivaComputers-nl/shivacomputers-web
+2026-11-29T05:25:25.0063417Z  * [new ref]         55dbdcb1a9cebf05ae709a38547fb32fce178f62 -> origin/develop
+2026-11-29T05:25:25.0067419Z ##[endgroup]
+2026-11-29T05:25:25.0069098Z ##[group]Determining the checkout info
+2026-11-29T05:25:25.0070707Z ##[endgroup]
+2026-11-29T05:25:25.0075695Z [command]/usr/bin/git sparse-checkout disable
+2026-11-29T05:25:25.0131983Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-11-29T05:25:25.0166769Z ##[group]Checking out the ref
+2026-11-29T05:25:25.0171415Z [command]/usr/bin/git checkout --progress --force -B develop refs/remotes/origin/develop
+2026-11-29T05:25:25.0341034Z Switched to a new branch 'develop'
+2026-11-29T05:25:25.0346490Z branch 'develop' set up to track 'origin/develop'.
+2026-11-29T05:25:25.0354345Z ##[endgroup]
+2026-11-29T05:25:25.0399626Z [command]/usr/bin/git log -1 --format=%H
+2026-11-29T05:25:25.0425665Z 55dbdcb1a9cebf05ae709a38547fb32fce178f62
+2026-11-29T05:25:25.0783073Z ##[group]Run shivammathur/setup-php@v2
+2026-11-29T05:25:25.0784546Z with:
+2026-11-29T05:25:25.0785513Z   php-version: 8.2
+2026-11-29T05:25:25.0786568Z   coverage: none
+2026-11-29T05:25:25.0787601Z   ini-file: production
+2026-11-29T05:25:25.0798813Z   github-token: ***
+2026-11-29T05:25:25.0799992Z ##[endgroup]
+2026-11-29T05:25:25.1220823Z [command]/usr/bin/bash /home/runner/work/_actions/shivammathur/setup-php/v2/src/scripts/run.sh
+2026-11-29T05:25:25.1740330Z 
+2026-11-29T05:25:25.1741708Z [90;1m==> [0m[37;1mSetup PHP[0m
+2026-11-29T05:25:26.9775084Z [32;1m✓ [0m[34;1mPHP [0m[90;1mInstalled PHP 8.2.36[0m
+2026-11-29T05:25:26.9780108Z 
+2026-11-29T05:25:26.9780574Z [90;1m==> [0m[37;1mSetup Tools[0m
+2026-11-29T05:25:27.2239761Z [32;1m✓ [0m[34;1mcomposer [0m[90;1mAdded composer 2.11.3[0m
+2026-11-29T05:25:27.2240798Z 
+2026-11-29T05:25:27.2241780Z [90;1m==> [0m[37;1mSetup Coverage[0m
+2026-11-29T05:25:27.5101190Z [32;1m✓ [0m[34;1mnone [0m[90;1mDisabled Xdebug and PCOV[0m
+2026-11-29T05:25:27.5102208Z 
+2026-11-29T05:25:27.5102611Z [90;1m==> [0m[37;1mSponsor setup-php[0m
+2026-11-29T05:25:27.5103939Z [32;1m✓ [0m[34;1msetup-php [0m[90;1mhttps://setup-php.com/sponsor[0m
+2026-11-29T05:25:27.5315450Z ##[group]Run composer install --no-interaction --no-progress
+2026-11-29T05:25:27.5316062Z [36;1mcomposer install --no-interaction --no-progress[0m
+2026-11-29T05:25:27.5355526Z shell: /usr/bin/bash -e {0}
+2026-11-29T05:25:27.5355871Z env:
+2026-11-29T05:25:27.5431507Z   COMPOSER_PROCESS_TIMEOUT: 0
+2026-11-29T05:25:27.5431938Z   COMPOSER_NO_INTERACTION: 1
+2026-11-29T05:25:27.5432307Z   COMPOSER_NO_AUDIT: 1
+2026-11-29T05:25:27.5432634Z ##[endgroup]
+2026-11-29T05:25:27.7091854Z Installing dependencies from lock file (including require-dev)
+2026-11-29T05:25:27.7100987Z Verifying lock file contents can be installed on current platform.
+2026-11-29T05:25:28.1527667Z Package operations: 28 installs, 0 updates, 0 removals
+2026-11-29T05:25:28.1538019Z   - Downloading nikic/fast-route (1.3.1)
+2026-11-29T05:25:28.1543161Z   - Downloading staabm/side-effects-detector (1.0.5)
+2026-11-29T05:25:28.1547376Z   - Downloading sebastian/version (5.0.2)
+2026-11-29T05:25:28.1551074Z   - Downloading sebastian/type (5.1.3)
+2026-11-29T05:25:28.1554423Z   - Downloading sebastian/recursion-context (6.0.3)
+2026-11-29T05:25:28.1557746Z   - Downloading sebastian/object-reflector (4.0.1)
+2026-11-29T05:25:28.1561565Z   - Downloading sebastian/object-enumerator (6.0.1)
+2026-11-29T05:25:28.1564953Z   - Downloading sebastian/global-state (7.0.2)
+2026-11-29T05:25:28.1568516Z   - Downloading sebastian/exporter (6.3.2)
+2026-11-29T05:25:28.1572633Z   - Downloading sebastian/environment (7.2.1)
+2026-11-29T05:25:28.1576094Z   - Downloading sebastian/diff (6.0.2)
+2026-11-29T05:25:28.1580204Z   - Downloading sebastian/comparator (6.3.3)
+2026-11-29T05:25:28.1583798Z   - Downloading sebastian/code-unit (3.0.3)
+2026-11-29T05:25:28.1585784Z   - Downloading sebastian/cli-parser (3.0.2)
+2026-11-29T05:25:28.1588463Z   - Downloading phpunit/php-timer (7.0.1)
+2026-11-29T05:25:28.1590832Z   - Downloading phpunit/php-text-template (4.0.1)
+2026-11-29T05:25:28.1592951Z   - Downloading phpunit/php-invoker (5.0.1)
+2026-11-29T05:25:28.1595211Z   - Downloading phpunit/php-file-iterator (5.1.1)
+2026-11-29T05:25:28.1597492Z   - Downloading theseer/tokenizer (1.3.1)
+2026-11-29T05:25:28.1600007Z   - Downloading nikic/php-parser (v5.9.0)
+2026-11-29T05:25:28.1602197Z   - Downloading sebastian/lines-of-code (3.0.1)
+2026-11-29T05:25:28.1604384Z   - Downloading sebastian/complexity (4.0.1)
+2026-11-29T05:25:28.1606589Z   - Downloading sebastian/code-unit-reverse-lookup (4.0.1)
+2026-11-29T05:25:28.1608539Z   - Downloading phpunit/php-code-coverage (11.0.12)
+2026-11-29T05:25:28.1611308Z   - Downloading phar-io/version (3.2.1)
+2026-11-29T05:25:28.1613239Z   - Downloading phar-io/manifest (2.0.4)
+2026-11-29T05:25:28.1616190Z   - Downloading myclabs/deep-copy (1.14.0)
+2026-11-29T05:25:28.1618417Z   - Downloading phpunit/phpunit (11.5.57)
+2026-11-29T05:25:28.8156492Z   - Installing nikic/fast-route (1.3.1): Extracting archive
+2026-11-29T05:25:28.8201801Z   - Installing staabm/side-effects-detector (1.0.5): Extracting archive
+2026-11-29T05:25:28.8235931Z   - Installing sebastian/version (5.0.2): Extracting archive
+2026-11-29T05:25:28.8290067Z   - Installing sebastian/type (5.1.3): Extracting archive
+2026-11-29T05:25:28.8313733Z   - Installing sebastian/recursion-context (6.0.3): Extracting archive
+2026-11-29T05:25:28.8354307Z   - Installing sebastian/object-reflector (4.0.1): Extracting archive
+2026-11-29T05:25:28.8396268Z   - Installing sebastian/object-enumerator (6.0.1): Extracting archive
+2026-11-29T05:25:28.8437057Z   - Installing sebastian/global-state (7.0.2): Extracting archive
+2026-11-29T05:25:28.8477755Z   - Installing sebastian/exporter (6.3.2): Extracting archive
+2026-11-29T05:25:28.8520419Z   - Installing sebastian/environment (7.2.1): Extracting archive
+2026-11-29T05:25:28.8562072Z   - Installing sebastian/diff (6.0.2): Extracting archive
+2026-11-29T05:25:28.8568029Z   - Installing sebastian/comparator (6.3.3): Extracting archive
+2026-11-29T05:25:28.8570847Z   - Installing sebastian/code-unit (3.0.3): Extracting archive
+2026-11-29T05:25:28.8573739Z   - Installing sebastian/cli-parser (3.0.2): Extracting archive
+2026-11-29T05:25:28.8575879Z   - Installing phpunit/php-timer (7.0.1): Extracting archive
+2026-11-29T05:25:28.8578744Z   - Installing phpunit/php-text-template (4.0.1): Extracting archive
+2026-11-29T05:25:28.8581457Z   - Installing phpunit/php-invoker (5.0.1): Extracting archive
+2026-11-29T05:25:28.8584129Z   - Installing phpunit/php-file-iterator (5.1.1): Extracting archive
+2026-11-29T05:25:28.8586801Z   - Installing theseer/tokenizer (1.3.1): Extracting archive
+2026-11-29T05:25:28.8589891Z   - Installing nikic/php-parser (v5.9.0): Extracting archive
+2026-11-29T05:25:28.8592375Z   - Installing sebastian/lines-of-code (3.0.1): Extracting archive
+2026-11-29T05:25:28.8594805Z   - Installing sebastian/complexity (4.0.1): Extracting archive
+2026-11-29T05:25:28.8597583Z   - Installing sebastian/code-unit-reverse-lookup (4.0.1): Extracting archive
+2026-11-29T05:25:28.8600440Z   - Installing phpunit/php-code-coverage (11.0.12): Extracting archive
+2026-11-29T05:25:28.8602911Z   - Installing phar-io/version (3.2.1): Extracting archive
+2026-11-29T05:25:28.8605418Z   - Installing phar-io/manifest (2.0.4): Extracting archive
+2026-11-29T05:25:28.8607961Z   - Installing myclabs/deep-copy (1.14.0): Extracting archive
+2026-11-29T05:25:28.8610516Z   - Installing phpunit/phpunit (11.5.57): Extracting archive
+2026-11-29T05:25:29.3237751Z Generating autoload files
+2026-11-29T05:25:29.4976768Z 25 packages you are using are looking for funding.
+2026-11-29T05:25:29.4977772Z Use the `composer fund` command to find out more!
+2026-11-29T05:25:29.5274280Z ##[group]Run vendor/bin/phpunit
+2026-11-29T05:25:29.5274603Z [36;1mvendor/bin/phpunit[0m
+2026-11-29T05:25:29.5308764Z shell: /usr/bin/bash -e {0}
+2026-11-29T05:25:29.5309224Z env:
+2026-11-29T05:25:29.5309425Z   COMPOSER_PROCESS_TIMEOUT: 0
+2026-11-29T05:25:29.5309673Z   COMPOSER_NO_INTERACTION: 1
+2026-11-29T05:25:29.5309900Z   COMPOSER_NO_AUDIT: 1
+2026-11-29T05:25:29.5310103Z ##[endgroup]
+2026-11-29T05:25:29.6279798Z PHPUnit 11.5.57 by Sebastian Bergmann and contributors.
+2026-11-29T05:25:29.6280424Z 
+2026-11-29T05:25:29.6280619Z Runtime:       PHP 8.2.36
+2026-11-29T05:25:29.6281468Z Configuration: /home/runner/work/shivacomputers-web/shivacomputers-web/phpunit.xml
+2026-11-29T05:25:29.6282227Z 
+2026-11-29T05:25:29.7359196Z Contact form rate limiter unavailable: corrupt_json
+2026-11-29T05:25:29.7374681Z Contact form rate limiter unavailable: empty_existing_file
+2026-11-29T05:25:29.7574085Z ...............................................................  63 / 246 ( 25%)
+2026-11-29T05:25:29.8426542Z InvalidArgumentException: Missing or unsafe address for site "assist" in /home/runner/work/shivacomputers-web/shivacomputers-web/shiva-nav/Navigation.php:39
+2026-11-29T05:25:29.8428036Z Stack trace:
+2026-11-29T05:25:29.8429225Z #0 /home/runner/work/shivacomputers-web/shivacomputers-web/config/services.php(71): ShivaNav\Navigation->__construct()
+2026-11-29T05:25:29.8435343Z #1 /home/runner/work/shivacomputers-web/shivacomputers-web/src/Framework/Container.php(30): App\Tests\Feature\DivisionRoutesTest::{closure}()
+2026-11-29T05:25:29.8437553Z #2 /home/runner/work/shivacomputers-web/shivacomputers-web/config/services.php(73): App\Framework\Container->get()
+2026-11-29T05:25:29.8438860Z #3 /home/runner/work/shivacomputers-web/shivacomputers-web/src/Framework/Container.php(30): App\Tests\Feature\DivisionRoutesTest::{closure}()
+2026-11-29T05:25:29.8440026Z #4 /home/runner/work/shivacomputers-web/shivacomputers-web/config/services.php(109): App\Framework\Container->get()
+2026-11-29T05:25:29.8440902Z #5 /home/runner/work/shivacomputers-web/shivacomputers-web/config/services.php(81): App\Tests\Feature\DivisionRoutesTest::{closure}()
+2026-11-29T05:25:29.8441849Z #6 /home/runner/work/shivacomputers-web/shivacomputers-web/src/Framework/Container.php(30): App\Tests\Feature\DivisionRoutesTest::{closure}()
+2026-11-29T05:25:29.8442790Z #7 /home/runner/work/shivacomputers-web/shivacomputers-web/src/Framework/Application.php(70): App\Framework\Container->get()
+2026-11-29T05:25:29.8443688Z #8 /home/runner/work/shivacomputers-web/shivacomputers-web/src/Framework/Application.php(40): App\Framework\Application->callController()
+2026-11-29T05:25:29.8444618Z #9 /home/runner/work/shivacomputers-web/shivacomputers-web/src/Framework/Application.php(25): App\Framework\Application->dispatch()
+2026-11-29T05:25:29.8445655Z #10 /home/runner/work/shivacomputers-web/shivacomputers-web/src/Middleware/SecurityHeadersMiddleware.php(22): App\Framework\Application->App\Framework\{closure}()
+2026-11-29T05:25:29.8446739Z #11 /home/runner/work/shivacomputers-web/shivacomputers-web/src/Framework/Application.php(28): App\Middleware\SecurityHeadersMiddleware->process()
+2026-11-29T05:25:29.8447746Z #12 /home/runner/work/shivacomputers-web/shivacomputers-web/src/Framework/Application.php(31): App\Framework\Application::App\Framework\{closure}()
+2026-11-29T05:25:29.8448718Z #13 /home/runner/work/shivacomputers-web/shivacomputers-web/tests/Feature/DivisionRoutesTest.php(47): App\Framework\Application->handle()
+2026-11-29T05:25:29.8449990Z #14 /home/runner/work/shivacomputers-web/shivacomputers-web/tests/Feature/DivisionRoutesTest.php(162): App\Tests\Feature\DivisionRoutesTest->get()
+2026-11-29T05:25:29.8451334Z #15 /home/runner/work/shivacomputers-web/shivacomputers-web/vendor/phpunit/phpunit/src/Framework/TestCase.php(1667): App\Tests\Feature\DivisionRoutesTest->testUnsafeProductOriginStopsTheIntroductionPage()
+2026-11-29T05:25:29.8453099Z #16 /home/runner/work/shivacomputers-web/shivacomputers-web/vendor/phpunit/phpunit/src/Framework/TestCase.php(519): PHPUnit\Framework\TestCase->runTest()
+2026-11-29T05:25:29.8454249Z #17 /home/runner/work/shivacomputers-web/shivacomputers-web/vendor/phpunit/phpunit/src/Framework/TestRunner/TestRunner.php(87): PHPUnit\Framework\TestCase->runBare()
+2026-11-29T05:25:29.8455379Z #18 /home/runner/work/shivacomputers-web/shivacomputers-web/vendor/phpunit/phpunit/src/Framework/TestCase.php(365): PHPUnit\Framework\TestRunner->run()
+2026-11-29T05:25:29.8456433Z #19 /home/runner/work/shivacomputers-web/shivacomputers-web/vendor/phpunit/phpunit/src/Framework/TestSuite.php(369): PHPUnit\Framework\TestCase->run()
+2026-11-29T05:25:29.8457624Z #20 /home/runner/work/shivacomputers-web/shivacomputers-web/vendor/phpunit/phpunit/src/Framework/TestSuite.php(369): PHPUnit\Framework\TestSuite->run()
+2026-11-29T05:25:29.8458699Z #21 /home/runner/work/shivacomputers-web/shivacomputers-web/vendor/phpunit/phpunit/src/Framework/TestSuite.php(369): PHPUnit\Framework\TestSuite->run()
+2026-11-29T05:25:29.8460016Z #22 /home/runner/work/shivacomputers-web/shivacomputers-web/vendor/phpunit/phpunit/src/TextUI/TestRunner.php(64): PHPUnit\Framework\TestSuite->run()
+2026-11-29T05:25:29.8461053Z #23 /home/runner/work/shivacomputers-web/shivacomputers-web/vendor/phpunit/phpunit/src/TextUI/Application.php(211): PHPUnit\TextUI\TestRunner->run()
+2026-11-29T05:25:29.8462016Z #24 /home/runner/work/shivacomputers-web/shivacomputers-web/vendor/phpunit/phpunit/phpunit(104): PHPUnit\TextUI\Application->run()
+2026-11-29T05:25:29.8462930Z #25 /home/runner/work/shivacomputers-web/shivacomputers-web/vendor/bin/phpunit(122): include('...')
+2026-11-29T05:25:29.8463609Z #26 {main}
+2026-11-29T05:25:29.8843196Z ............................................................... 126 / 246 ( 51%)
+2026-11-29T05:25:29.9227259Z InvalidArgumentException: Missing or unsafe address for site "rescue" in /home/runner/work/shivacomputers-web/shivacomputers-web/shiva-nav/Navigation.php:39
+2026-11-29T05:25:29.9228310Z Stack trace:
+2026-11-29T05:25:29.9229342Z #0 /home/runner/work/shivacomputers-web/shivacomputers-web/config/services.php(71): ShivaNav\Navigation->__construct()
+2026-11-29T05:25:29.9230772Z #1 /home/runner/work/shivacomputers-web/shivacomputers-web/src/Framework/Container.php(30): App\Tests\Feature\ProductsTest::{closure}()
+2026-11-29T05:25:29.9232201Z #2 /home/runner/work/shivacomputers-web/shivacomputers-web/config/services.php(73): App\Framework\Container->get()
+2026-11-29T05:25:29.9233514Z #3 /home/runner/work/shivacomputers-web/shivacomputers-web/src/Framework/Container.php(30): App\Tests\Feature\ProductsTest::{closure}()
+2026-11-29T05:25:29.9234827Z #4 /home/runner/work/shivacomputers-web/shivacomputers-web/config/services.php(109): App\Framework\Container->get()
+2026-11-29T05:25:29.9236100Z #5 /home/runner/work/shivacomputers-web/shivacomputers-web/config/services.php(78): App\Tests\Feature\ProductsTest::{closure}()
+2026-11-29T05:25:29.9237504Z #6 /home/runner/work/shivacomputers-web/shivacomputers-web/src/Framework/Container.php(30): App\Tests\Feature\ProductsTest::{closure}()
+2026-11-29T05:25:29.9238864Z #7 /home/runner/work/shivacomputers-web/shivacomputers-web/src/Framework/Application.php(70): App\Framework\Container->get()
+2026-11-29T05:25:29.9240487Z #8 /home/runner/work/shivacomputers-web/shivacomputers-web/src/Framework/Application.php(40): App\Framework\Application->callController()
+2026-11-29T05:25:29.9242025Z #9 /home/runner/work/shivacomputers-web/shivacomputers-web/src/Framework/Application.php(25): App\Framework\Application->dispatch()
+2026-11-29T05:25:29.9243611Z #10 /home/runner/work/shivacomputers-web/shivacomputers-web/src/Middleware/SecurityHeadersMiddleware.php(22): App\Framework\Application->App\Framework\{closure}()
+2026-11-29T05:25:29.9244761Z #11 /home/runner/work/shivacomputers-web/shivacomputers-web/src/Framework/Application.php(28): App\Middleware\SecurityHeadersMiddleware->process()
+2026-11-29T05:25:29.9246107Z #12 /home/runner/work/shivacomputers-web/shivacomputers-web/src/Framework/Application.php(31): App\Framework\Application::App\Framework\{closure}()
+2026-11-29T05:25:29.9247370Z #13 /home/runner/work/shivacomputers-web/shivacomputers-web/tests/Feature/ProductsTest.php(36): App\Framework\Application->handle()
+2026-11-29T05:25:29.9248593Z #14 /home/runner/work/shivacomputers-web/shivacomputers-web/tests/Feature/ProductsTest.php(246): App\Tests\Feature\ProductsTest->get()
+2026-11-29T05:25:29.9250212Z #15 /home/runner/work/shivacomputers-web/shivacomputers-web/vendor/phpunit/phpunit/src/Framework/TestCase.php(1667): App\Tests\Feature\ProductsTest->testAnUnsafeSettingStopsTheSiteInsteadOfLinkingAnywhere()
+2026-11-29T05:25:29.9251781Z #16 /home/runner/work/shivacomputers-web/shivacomputers-web/vendor/phpunit/phpunit/src/Framework/TestCase.php(519): PHPUnit\Framework\TestCase->runTest()
+2026-11-29T05:25:29.9253063Z #17 /home/runner/work/shivacomputers-web/shivacomputers-web/vendor/phpunit/phpunit/src/Framework/TestRunner/TestRunner.php(87): PHPUnit\Framework\TestCase->runBare()
+2026-11-29T05:25:29.9254453Z #18 /home/runner/work/shivacomputers-web/shivacomputers-web/vendor/phpunit/phpunit/src/Framework/TestCase.php(365): PHPUnit\Framework\TestRunner->run()
+2026-11-29T05:25:29.9255756Z #19 /home/runner/work/shivacomputers-web/shivacomputers-web/vendor/phpunit/phpunit/src/Framework/TestSuite.php(369): PHPUnit\Framework\TestCase->run()
+2026-11-29T05:25:29.9256957Z #20 /home/runner/work/shivacomputers-web/shivacomputers-web/vendor/phpunit/phpunit/src/Framework/TestSuite.php(369): PHPUnit\Framework\TestSuite->run()
+2026-11-29T05:25:29.9258216Z #21 /home/runner/work/shivacomputers-web/shivacomputers-web/vendor/phpunit/phpunit/src/Framework/TestSuite.php(369): PHPUnit\Framework\TestSuite->run()
+2026-11-29T05:25:29.9260031Z #22 /home/runner/work/shivacomputers-web/shivacomputers-web/vendor/phpunit/phpunit/src/TextUI/TestRunner.php(64): PHPUnit\Framework\TestSuite->run()
+2026-11-29T05:25:29.9261332Z #23 /home/runner/work/shivacomputers-web/shivacomputers-web/vendor/phpunit/phpunit/src/TextUI/Application.php(211): PHPUnit\TextUI\TestRunner->run()
+2026-11-29T05:25:29.9262451Z #24 /home/runner/work/shivacomputers-web/shivacomputers-web/vendor/phpunit/phpunit/phpunit(104): PHPUnit\TextUI\Application->run()
+2026-11-29T05:25:29.9263494Z #25 /home/runner/work/shivacomputers-web/shivacomputers-web/vendor/bin/phpunit(122): include('...')
+2026-11-29T05:25:29.9264041Z #26 {main}
+2026-11-29T05:25:29.9766310Z ............................................................... 189 / 246 ( 76%)
+2026-11-29T05:25:30.3090387Z .........................................................       246 / 246 (100%)
+2026-11-29T05:25:30.3090988Z 
+2026-11-29T05:25:30.3091151Z Time: 00:00.680, Memory: 16.00 MB
+2026-11-29T05:25:30.3091460Z 
+2026-11-29T05:25:30.3091629Z OK (246 tests, 1743 assertions)
+2026-11-29T05:25:30.3347887Z Post job cleanup.
+2026-11-29T05:25:30.4221999Z [command]/usr/bin/git version
+2026-11-29T05:25:30.4269309Z git version 2.56.1
+2026-11-29T05:25:30.4311095Z Temporarily overriding HOME='/home/runner/work/_temp/8f2c5e17-0d4b-4cc4-8981-9b7ca12960c8' before making global git config changes
+2026-11-29T05:25:30.4313022Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-29T05:25:30.4316786Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/shivacomputers-web/shivacomputers-web
+2026-11-29T05:25:30.4358561Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-29T05:25:30.4396958Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-29T05:25:30.4710605Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-29T05:25:30.4733998Z http.https://github.com/.extraheader
+2026-11-29T05:25:30.4746274Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-11-29T05:25:30.4793208Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-29T05:25:30.5114434Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-29T05:25:30.5155163Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-29T05:25:30.5654818Z Cleaning up orphan processes
+2026-11-29T05:25:30.6111850Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
