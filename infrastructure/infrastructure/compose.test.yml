@@ -1,0 +1,47 @@
+# Isolated PostgreSQL 18.7 for automated tests. Synthetic data only. Never production.
+#
+# Ownership model (see docs/OPERATIONS.md, "Isolated test database"):
+#   * Every execution supplies a unique SDM_TEST_RUN_ID; the Compose project is "sdm-test-<run id>".
+#   * The data volume has no fixed name, so Compose scopes it to that project ("sdm-test-<run id>_pgdata").
+#   * The published port is chosen per execution (SDM_TEST_PG_PORT) and bound to 127.0.0.1 only; check that it is
+#     free before "up" (the documented procedure refuses to continue if it is in use).
+#   * All resources carry the label nl.shivacomputers.sdm.test-run=<run id>.
+#   * Cleanup is "down -v" for the same project name only; it never touches other runs or unlabelled resources.
+#
+# Usage (from the repository root; passwords are generated per run and never stored):
+#   export SDM_TEST_RUN_ID=$(date -u +%Y%m%d%H%M%S)-$(openssl rand -hex 4)
+#   export SDM_TEST_PG_PORT=<free loopback port, e.g. 55433>
+#   export SDM_TEST_PG_SUPERUSER_PASSWORD=... SDM_MIGRATOR_PASSWORD=... SDM_APP_PASSWORD=... SDM_BACKUP_PASSWORD=...
+#   docker compose -f infrastructure/compose.test.yml up -d --wait
+#   ... run tests ...
+#   docker compose -f infrastructure/compose.test.yml down -v --remove-orphans
+name: sdm-test-${SDM_TEST_RUN_ID:?set a unique SDM_TEST_RUN_ID for this execution}
+services:
+  postgres:
+    image: postgres:18.7
+    restart: "no"
+    labels:
+      nl.shivacomputers.sdm.test-run: ${SDM_TEST_RUN_ID}
+      nl.shivacomputers.sdm.purpose: synthetic-test-database
+    environment:
+      POSTGRES_USER: sdm_test_admin
+      POSTGRES_PASSWORD: ${SDM_TEST_PG_SUPERUSER_PASSWORD:?set SDM_TEST_PG_SUPERUSER_PASSWORD}
+      POSTGRES_DB: postgres
+      SDM_TEST_DB: sdm_test
+      SDM_MIGRATOR_PASSWORD: ${SDM_MIGRATOR_PASSWORD:?set SDM_MIGRATOR_PASSWORD}
+      SDM_APP_PASSWORD: ${SDM_APP_PASSWORD:?set SDM_APP_PASSWORD}
+      SDM_BACKUP_PASSWORD: ${SDM_BACKUP_PASSWORD:?set SDM_BACKUP_PASSWORD}
+    ports:
+      - "127.0.0.1:${SDM_TEST_PG_PORT:?set a free loopback port in SDM_TEST_PG_PORT}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./postgres/init-test.sql:/docker-entrypoint-initdb.d/10-init-test.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sdm_test_admin -d postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  pgdata:
+    labels:
+      nl.shivacomputers.sdm.test-run: ${SDM_TEST_RUN_ID}

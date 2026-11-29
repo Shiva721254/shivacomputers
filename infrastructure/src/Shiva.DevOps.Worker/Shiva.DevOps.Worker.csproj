@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+  <PropertyGroup>
+    <RootNamespace>Shiva.DevOps.Worker</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Shiva.DevOps.Infrastructure\Shiva.DevOps.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

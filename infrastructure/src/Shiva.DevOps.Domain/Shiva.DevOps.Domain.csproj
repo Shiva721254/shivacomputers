@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Shiva.DevOps.Domain</RootNamespace>
+  </PropertyGroup>
+</Project>

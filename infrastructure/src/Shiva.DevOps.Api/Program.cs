@@ -1,0 +1,153 @@
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.FileProviders;
+using Shiva.DevOps.Application;
+using Shiva.DevOps.Infrastructure;
+
+namespace Shiva.DevOps.Api;
+
+/// <summary>
+/// API composition root. Commands (run once, then exit):
+///   migrate                       apply migrations with ConnectionStrings:SdmMigrations (schema-owner role)
+///   seed-synthetic                create the synthetic GitHub account and installation
+///   provision-user EMAIL ROLE     create a user; password from SDM_PROVISION_PASSWORD (never a default)
+/// Without a command the web server starts. There is no public registration.
+/// </summary>
+#pragma warning disable CA1052 // WebApplicationFactory<Program> needs an instantiable type argument
+public class Program
+#pragma warning restore CA1052
+{
+    protected Program()
+    {
+    }
+
+    public static async Task<int> Main(string[] args)
+    {
+        var builder = WebApplication.CreateBuilder(args.Where(a => !IsCommand(a)).ToArray());
+        if (args.Length > 0 && IsCommand(args[0]))
+        {
+            return await RunCommandAsync(builder, args);
+        }
+
+        var app = Build(builder);
+        await app.RunAsync();
+        return 0;
+    }
+
+    private static bool IsCommand(string arg) => arg is "migrate" or "seed-synthetic" or "provision-user";
+
+    public static WebApplication Build(WebApplicationBuilder builder)
+    {
+        builder.Services.AddSdmInfrastructure(builder.Configuration);
+        builder.Services.AddSdmIdentity();
+        builder.Services.AddSdmProblemDetails();
+        builder.Services.AddControllers().ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = ctx =>
+            new Microsoft.AspNetCore.Mvc.ObjectResult(new Microsoft.AspNetCore.Mvc.ProblemDetails
+            {
+                Status = 422,
+                Title = "Validation failed",
+                Detail = "The request body is invalid.",
+                Extensions = { ["code"] = "validation_failed", ["retryable"] = false, ["correlationId"] = ctx.HttpContext.CorrelationId() },
+            }) { StatusCode = 422 });
+        builder.Services.AddRateLimiter(o =>
+        {
+            o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            o.AddPolicy(IdentityEndpoints.AuthRateLimit, context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = builder.Configuration.GetValue("Security:AuthAttemptsPerMinute", 10), Window = TimeSpan.FromMinutes(1) }));
+            o.OnRejected = (ctx, _) => new ValueTask(ProblemDetailsConfiguration.Write(ctx.HttpContext, 429, "rate_limited", "Too many attempts; wait a minute."));
+        });
+        builder.Services.AddHsts(o => o.MaxAge = TimeSpan.FromDays(180));
+
+        var app = builder.Build();
+        app.UseCorrelationId();
+        app.UseSdmExceptionHandling();
+        app.UseStatusCodePages(async ctx =>
+        {
+            if (ctx.HttpContext.Request.Path.StartsWithSegments("/api") && !ctx.HttpContext.Response.HasStarted && ctx.HttpContext.Response.ContentLength is null)
+            {
+                var status = ctx.HttpContext.Response.StatusCode;
+                await ProblemDetailsConfiguration.Write(ctx.HttpContext, status, ProblemDetailsConfiguration.CodeFor(status), "See status code.");
+            }
+        });
+        if (!app.Environment.IsDevelopment())
+        {
+            app.UseHsts();
+        }
+
+        app.Use(async (context, next) =>
+        {
+            var h = context.Response.Headers;
+            h.ContentSecurityPolicy = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+            h.XContentTypeOptions = "nosniff";
+            h.XFrameOptions = "DENY";
+            h["Referrer-Policy"] = "no-referrer";
+            h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+            if (context.Request.Path.StartsWithSegments("/api"))
+            {
+                h.CacheControl = "no-store";
+            }
+
+            await next();
+        });
+
+        var webRoot = Path.Combine(app.Environment.ContentRootPath, "wwwroot");
+        if (Directory.Exists(webRoot))
+        {
+            app.UseDefaultFiles();
+            app.UseStaticFiles();
+        }
+
+        app.UseRouting();
+        app.UseRateLimiter();
+        app.UseAuthentication();
+        app.UseCsrfProtection();
+        app.UseAuthorization();
+        app.MapSdmIdentityEndpoints();
+        app.MapControllers();
+        app.Map("/api/{**rest}", (HttpContext ctx) => ProblemDetailsConfiguration.Write(ctx, 404, "not_found", "Unknown API route.")).AllowAnonymous();
+        if (File.Exists(Path.Combine(webRoot, "index.html")))
+        {
+            app.MapFallbackToFile("index.html", new StaticFileOptions { FileProvider = new PhysicalFileProvider(webRoot) }).AllowAnonymous();
+        }
+
+        return app;
+    }
+
+    private static async Task<int> RunCommandAsync(WebApplicationBuilder builder, string[] args)
+    {
+        if (args[0] == "migrate")
+        {
+            var migrations = builder.Configuration.GetConnectionString("SdmMigrations")
+                ?? throw new InvalidOperationException("ConnectionStrings:SdmMigrations (schema owner role) is required for migrate.");
+            await DependencyInjection.MigrateAsync(migrations, CancellationToken.None);
+            Console.WriteLine("Migrations applied.");
+            return 0;
+        }
+
+        builder.Services.AddSdmInfrastructure(builder.Configuration);
+        builder.Services.AddSdmIdentity();
+        await using var provider = builder.Services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var setup = scope.ServiceProvider.GetRequiredService<SdmSetup>();
+        await setup.EnsureRolesAsync(CancellationToken.None);
+
+        if (args[0] == "seed-synthetic")
+        {
+            var installation = await setup.EnsureSyntheticInstallationAsync(CancellationToken.None);
+            Console.WriteLine($"Synthetic installation ready: {installation.Id}");
+            return 0;
+        }
+
+        if (args.Length < 3 || !Roles.All.Contains(args[2]) || args[2] == Roles.SyncService)
+        {
+            Console.Error.WriteLine("Usage: provision-user EMAIL Owner|Member   (password from SDM_PROVISION_PASSWORD)");
+            return 2;
+        }
+
+        var user = await setup.ProvisionUserAsync(args[1], Environment.GetEnvironmentVariable("SDM_PROVISION_PASSWORD") ?? string.Empty, args[2], CancellationToken.None);
+        Console.WriteLine($"Provisioned {args[2]} {user.Id}. Sign in and enrol MFA before owner operations.");
+        _ = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+        return 0;
+    }
+}

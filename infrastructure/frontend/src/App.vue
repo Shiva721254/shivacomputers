@@ -1,0 +1,65 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
+import { useSession } from './stores/session'
+
+const session = useSession()
+const route = useRoute()
+const router = useRouter()
+const menuOpen = ref(false)
+const signedIn = computed(() => session.me !== null && !route.meta.public)
+
+const links = [
+  { to: '/', label: 'Overview' },
+  { to: '/projects', label: 'Projects' },
+  { to: '/repositories', label: 'Repositories' },
+  { to: '/synchronization', label: 'Synchronization' },
+  { to: '/milestones', label: 'Milestones' },
+  { to: '/tasks', label: 'Tasks' },
+  { to: '/approvals', label: 'Approvals' },
+  { to: '/governance', label: 'Governance' },
+  { to: '/knowledge', label: 'Knowledge' },
+  { to: '/audit', label: 'Audit' },
+  { to: '/account', label: 'Account' },
+]
+
+watch(() => route.fullPath, () => { menuOpen.value = false })
+
+async function signOut(): Promise<void> {
+  await session.signOut()
+  await router.push({ name: 'sign-in' })
+}
+</script>
+
+<template>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="synthetic-banner" role="note">
+    <strong>Synthetic data</strong> — Phase 2 governance planning. No live GitHub connection, no repository writes, no AI services, no execution: approvals are records and previews only.
+  </div>
+  <div :class="['shell', { 'shell--public': !signedIn }]">
+    <header v-if="signedIn" class="topbar">
+      <span class="brand">Shiva DevOps Manager</span>
+      <button class="menu-toggle" type="button" :aria-expanded="menuOpen" aria-controls="primary-nav" @click="menuOpen = !menuOpen">
+        Menu
+      </button>
+    </header>
+    <nav v-if="signedIn" id="primary-nav" :class="['sidebar', { open: menuOpen }]" aria-label="Primary">
+      <span class="brand brand--sidebar">Shiva DevOps Manager</span>
+      <ul>
+        <li v-for="link in links" :key="link.to">
+          <RouterLink :to="link.to" active-class="" exact-active-class="active">{{ link.label }}</RouterLink>
+        </li>
+      </ul>
+      <div class="sidebar-footer">
+        <span class="muted small">{{ session.me?.email }}</span>
+        <span v-if="session.isOwner" class="badge" :class="session.canAdminister ? 'badge--ok' : 'badge--warn'">
+          {{ session.canAdminister ? 'Owner · MFA' : 'Owner · MFA needed' }}
+        </span>
+        <button type="button" class="button button--ghost" @click="signOut">Sign out</button>
+      </div>
+    </nav>
+    <main id="main" tabindex="-1" class="content">
+      <RouterView />
+    </main>
+  </div>
+</template>

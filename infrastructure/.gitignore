@@ -1,0 +1,17 @@
+bin/
+obj/
+*.user
+.vs/
+.idea/
+TestResults/
+node_modules/
+frontend/dist/
+src/Shiva.DevOps.Api/wwwroot/
+*.log
+.env
+.env.*
+appsettings.*.local.json
+pgdata/
+backups/
+*.dump
+evidence/
