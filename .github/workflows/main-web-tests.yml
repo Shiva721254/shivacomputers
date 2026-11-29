@@ -21,6 +21,10 @@ defaults:
 permissions:
   contents: read
 
+concurrency:
+  group: main-web-tests-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   phpunit:
     runs-on: ubuntu-latest

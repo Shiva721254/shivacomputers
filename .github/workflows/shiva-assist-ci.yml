@@ -1,4 +1,8 @@
 # Copied from products/shiva-assist/.github/workflows/ci.yml for the monorepo. Runs only when products/shiva-assist/ changes.
+#
+# Two modes, to save Actions minutes (Windows runners count double):
+#   push / pull request -> quick: translations, build, tests
+#   Actions -> "shiva-assist · CI" -> Run workflow -> full: also installer lab, publish x64/ARM64, smoke scan, artifacts
 name: shiva-assist · CI
 
 on:
@@ -12,6 +16,11 @@ on:
       - 'products/shiva-assist/**'
       - '.github/workflows/shiva-assist-ci.yml'
   workflow_dispatch:
+    inputs:
+      full:
+        description: Full run (installer lab, publish x64/ARM64, smoke scan). Uses many more minutes.
+        type: boolean
+        default: true
 
 defaults:
   run:
@@ -19,6 +28,11 @@ defaults:
 
 permissions:
   contents: read
+
+# Saves Actions minutes: a newer push cancels the older run on the same branch.
+concurrency:
+  group: shiva-assist-ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -41,6 +55,7 @@ jobs:
         run: dotnet test tests/ShivaAssist.Tests --configuration Release --no-build --logger "trx;LogFileName=results.trx" --results-directory test-results
 
       - name: Windows uninstaller integration (disposable fixture only)
+        if: github.event_name == 'workflow_dispatch' && inputs.full
         shell: pwsh
         run: |
           dotnet publish tools/test-vm/UninstallerFixture -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o fixture-publish
@@ -49,10 +64,12 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
       - name: WPF workspace navigation and bindings (read-only)
+        if: github.event_name == 'workflow_dispatch' && inputs.full
         shell: pwsh
         run: dotnet run --project tools/test-vm/WorkspaceChecks -c Release -- --technician
 
       - name: Publish for x64 and ARM64 (self-contained, single file)
+        if: github.event_name == 'workflow_dispatch' && inputs.full
         shell: pwsh
         run: |
           foreach ($rid in 'win-x64', 'win-arm64') {
@@ -66,10 +83,12 @@ jobs:
           }
 
       - name: Build Windows Installer packages
+        if: github.event_name == 'workflow_dispatch' && inputs.full
         shell: pwsh
         run: ./tools/installer/Build-Packages.ps1
 
       - name: Bootstrapper self-test and window smoke test
+        if: github.event_name == 'workflow_dispatch' && inputs.full
         shell: pwsh
         run: |
           $setup = "$PWD/src/ShivaAssist.Setup/bin/Release/net48/ShivaAssistSetup.exe"
@@ -81,10 +100,12 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
       - name: Install, repair, upgrade and uninstall (disposable runner only)
+        if: github.event_name == 'workflow_dispatch' && inputs.full
         shell: pwsh
         run: ./tools/installer/Test-Install.ps1
 
       - uses: actions/upload-artifact@v5
+        if: github.event_name == 'workflow_dispatch' && inputs.full
         with:
           name: shiva-assist-installer-lab
           path: |
@@ -94,6 +115,7 @@ jobs:
             products/shiva-assist/tools/installer/README.md
 
       - name: Smoke test on the runner (read-only scan, report must validate)
+        if: github.event_name == 'workflow_dispatch' && inputs.full
         shell: pwsh
         run: |
           # Results and errors are written as annotations, which are readable without signing in.
@@ -117,6 +139,7 @@ jobs:
           exit 0
 
       - name: SHA-256 for the release manifest on assist.shivacomputers.nl
+        if: github.event_name == 'workflow_dispatch' && inputs.full
         shell: pwsh
         run: |
           foreach ($rid in 'win-x64', 'win-arm64') {
@@ -128,6 +151,7 @@ jobs:
           }
 
       - uses: actions/upload-artifact@v5
+        if: github.event_name == 'workflow_dispatch' && inputs.full
         with:
           name: shiva-assist-win-x64
           path: |
@@ -138,6 +162,7 @@ jobs:
             products/shiva-assist/scan.json
 
       - uses: actions/upload-artifact@v5
+        if: github.event_name == 'workflow_dispatch' && inputs.full
         with:
           name: shiva-assist-win-arm64
           path: |
