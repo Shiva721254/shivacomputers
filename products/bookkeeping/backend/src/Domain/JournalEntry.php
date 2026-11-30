@@ -14,13 +14,13 @@ final readonly class JournalEntry
 {
     /** @param list<JournalLine> $lines */
     public function __construct(
-        public string $companyId,
+        public int $companyId,
         public DateTimeImmutable $date,
         public string $description,
         public array $lines,
         public ?string $reference = null,
     ) {
-        if ($companyId === '') {
+        if ($companyId < 1) {
             throw new InvalidArgumentException('An entry belongs to a company.');
         }
         if (count($lines) < 2) {

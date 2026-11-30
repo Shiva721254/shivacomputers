@@ -17,7 +17,7 @@ use ScBms\Domain\Money;
 final class PostingService
 {
     /** @param list<DocumentLine> $lines */
-    public function salesInvoice(string $companyId, DateTimeImmutable $date, string $number, array $lines): JournalEntry
+    public function salesInvoice(int $companyId, DateTimeImmutable $date, string $number, array $lines): JournalEntry
     {
         $this->assertKind($lines, sale: true);
         $journal = [];
@@ -35,7 +35,7 @@ final class PostingService
     }
 
     /** @param list<DocumentLine> $lines */
-    public function purchase(string $companyId, DateTimeImmutable $date, string $reference, array $lines, bool $paidFromBank = false): JournalEntry
+    public function purchase(int $companyId, DateTimeImmutable $date, string $reference, array $lines, bool $paidFromBank = false): JournalEntry
     {
         $this->assertKind($lines, sale: false);
         $journal = [];
@@ -43,19 +43,31 @@ final class PostingService
         foreach ($lines as $l) {
             $journal[] = JournalLine::debit($l->accountCode, $l->net, $l->vatCode, $l->net);
             $toPay = $toPay->add($l->net);
+            array_push($journal, ...$this->purchaseVatLines($l));
             if ($l->vatCode->vatOnInvoice()) {
-                $journal[] = JournalLine::debit(C::VAT_RECLAIMABLE, $l->vat(), $l->vatCode);
                 $toPay = $toPay->add($l->vat());
-            } elseif ($l->vatCode->isSelfAssessed()) {
-                $journal[] = JournalLine::debit(C::VAT_RECLAIMABLE, $l->vat(), $l->vatCode);
-                $journal[] = JournalLine::credit(C::VAT_SELF_ASSESSED, $l->vat(), $l->vatCode);
             }
         }
         $journal[] = JournalLine::credit($paidFromBank ? C::BANK : C::PAYABLES, $toPay);
         return new JournalEntry($companyId, $date, "Inkoop {$reference}", $journal, $reference);
     }
 
-    public function customerPayment(string $companyId, DateTimeImmutable $date, string $invoiceNumber, Money $amount): JournalEntry
+    /** @return list<JournalLine> */
+    private function purchaseVatLines(DocumentLine $line): array
+    {
+        if ($line->vatCode->vatOnInvoice()) {
+            return [JournalLine::debit(C::VAT_RECLAIMABLE, $line->vat(), $line->vatCode)];
+        }
+        if ($line->vatCode->isSelfAssessed()) {
+            return [
+                JournalLine::debit(C::VAT_RECLAIMABLE, $line->vat(), $line->vatCode),
+                JournalLine::credit(C::VAT_SELF_ASSESSED, $line->vat(), $line->vatCode),
+            ];
+        }
+        return [];
+    }
+
+    public function customerPayment(int $companyId, DateTimeImmutable $date, string $invoiceNumber, Money $amount): JournalEntry
     {
         return new JournalEntry($companyId, $date, "Betaling factuur {$invoiceNumber}", [
             JournalLine::debit(C::BANK, $amount),
