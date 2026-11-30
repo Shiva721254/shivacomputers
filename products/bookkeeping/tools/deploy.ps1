@@ -35,10 +35,11 @@ docker build --target release --output dist .
 tar -czf dist\scbms.tgz -C dist\scbms .
 
 $first = $First.IsPresent
-if ($first) { New-EnvFile } else { "" | Set-Content $envFile }
+if ($first) { New-EnvFile }
+$uploads = @("dist\scbms.tgz") + $(if ($first) { @($envFile) } else { @() })
 
 Write-Host "2/4 Uploading (SSH password)..."
-scp dist\scbms.tgz $envFile "${User}@${Server}:"
+scp $uploads "${User}@${Server}:"
 if ($LASTEXITCODE -ne 0) { throw "Upload failed." }
 
 Write-Host "3/4 Installing on the server (SSH password)..."
@@ -46,16 +47,16 @@ $remote = @(
     "set -e",
     "mkdir -p scbms/releases/$stamp scbms/shared",
     "tar -xzf scbms.tgz -C scbms/releases/$stamp",
-    "if [ -s .env.production ]; then mv .env.production scbms/shared/.env; chmod 600 scbms/shared/.env; fi",
+    "if [ -f .env.production ] && grep -q DB_DSN .env.production; then mv .env.production scbms/shared/.env; chmod 600 scbms/shared/.env; fi",
     "rm -f .env.production scbms.tgz",
     "ln -sfn ../../shared/.env scbms/releases/$stamp/.env",
-    "cd scbms/releases/$stamp && $Php bin/console.php migrate && cd ~",
+    "cd scbms/releases/$stamp && $Php -d display_errors=stderr bin/console.php migrate && cd ~",
     "ln -sfn releases/$stamp scbms/current",
-    $(if ($CreateUser) { "cd scbms/releases/$stamp && $Php bin/console.php create-user $CreateUser && cd ~" } else { "true" }),
+    $(if ($CreateUser) { "cd scbms/releases/$stamp && stty -echo && $Php -d display_errors=stderr bin/console.php create-user $CreateUser; stty echo; cd ~" } else { "true" }),
     "echo Deployed $stamp"
 ) -join " && "
 ssh -t "$User@$Server" $remote
 if ($LASTEXITCODE -ne 0) { throw "Install on the server failed - nothing was switched. Send the output above to Claude." }
 
-Remove-Item -Force $envFile
+if (Test-Path $envFile) { Remove-Item -Force $envFile }
 Write-Host "4/4 Done. Release $stamp is uploaded. Tell Claude: it switches boekhouding.shivacomputers.nl to scbms/releases/$stamp/public."

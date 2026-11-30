@@ -35,13 +35,11 @@ function createUser(ScBms\Framework\Database $db, string $email): void
     echo "User {$id} created. 2FA is set up at the first login.\n";
 }
 
-/** Reads a line without showing it; works in php-cli and php-cgi (as on STRATO). */
+/** Reads one line; the deploy script hides the typing with stty. Works in php-cli and php-cgi. */
 function askHidden(string $prompt): string
 {
     fwrite(fopen('php://stderr', 'w'), $prompt);
-    @shell_exec('stty -echo 2>/dev/null');
     $line = trim((string) fgets(fopen('php://stdin', 'r')));
-    @shell_exec('stty echo 2>/dev/null');
     fwrite(fopen('php://stderr', 'w'), "\n");
     return $line;
 }
