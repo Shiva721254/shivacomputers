@@ -39,6 +39,40 @@ final class PdoInvoiceRepository implements IInvoiceRepository
         return $stmt->fetchAll();
     }
 
+    public function findDetail(int $companyId, int $invoiceId): ?array
+    {
+        $stmt = $this->db->pdo()->prepare(
+            'SELECT i.id, i.invoice_number, i.invoice_date, i.supply_date, i.due_date, i.notes, i.total_cents, i.status,
+                    c.name AS customer_name, c.address AS customer_address, c.vat_number AS customer_vat_number, c.country AS customer_country
+             FROM invoices i JOIN contacts c ON c.id = i.contact_id WHERE i.company_id = ? AND i.id = ?'
+        );
+        $stmt->execute([$companyId, $invoiceId]);
+        $invoice = $stmt->fetch();
+        return $invoice === false ? null : $invoice + ['lines' => $this->findLines($invoiceId)];
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function findLines(int $invoiceId): array
+    {
+        $stmt = $this->db->pdo()->prepare(
+            'SELECT line_no, description, net_cents, vat_code, vat_cents FROM invoice_lines WHERE invoice_id = ? ORDER BY line_no'
+        );
+        $stmt->execute([$invoiceId]);
+        return $stmt->fetchAll();
+    }
+
+    public function openInvoices(int $companyId): array
+    {
+        $stmt = $this->db->pdo()->prepare("SELECT id, invoice_number, total_cents FROM invoices WHERE company_id = ? AND status = 'issued'");
+        $stmt->execute([$companyId]);
+        return array_map(static fn (array $r): array => ['id' => (int) $r['id'], 'invoice_number' => $r['invoice_number'], 'total_cents' => (int) $r['total_cents']], $stmt->fetchAll());
+    }
+
+    public function markPaid(int $companyId, int $invoiceId): void
+    {
+        $this->db->pdo()->prepare("UPDATE invoices SET status = 'paid' WHERE company_id = ? AND id = ?")->execute([$companyId, $invoiceId]);
+    }
+
     public function openTotals(int $companyId): array
     {
         $stmt = $this->db->pdo()->prepare(

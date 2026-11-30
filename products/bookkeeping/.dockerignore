@@ -1,0 +1,7 @@
+frontend/node_modules
+backend/vendor
+backend/.env
+backend/public/app.html
+backend/public/assets
+backend/tests
+backend/phpunit.xml

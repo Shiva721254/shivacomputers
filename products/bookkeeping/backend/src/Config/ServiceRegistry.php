@@ -48,6 +48,7 @@ final class ServiceRegistry
             I\IInvoiceRepository::class => Pdo\PdoInvoiceRepository::class,
             I\IPurchaseRepository::class => Pdo\PdoPurchaseRepository::class,
             I\ILoginAttemptRepository::class => Pdo\PdoLoginAttemptRepository::class,
+            I\IBankTransactionRepository::class => Pdo\PdoBankTransactionRepository::class,
         ];
     }
 
@@ -64,6 +65,7 @@ final class ServiceRegistry
             $c->get(I\IUserRepository::class), $c->get(I\ILoginAttemptRepository::class), new Totp(), static fn (): int => time(),
         ));
         self::registerBookkeepingServices($c, $db);
+        self::registerBank($c, $db);
     }
 
     private static function registerBookkeepingServices(Container $c, Database $db): void
@@ -91,9 +93,23 @@ final class ServiceRegistry
         $c->set(Controllers\AuthController::class, fn (Container $c) => new Controllers\AuthController($c->get(Services\AuthService::class)));
         $c->set(Controllers\CompanyController::class, fn (Container $c) => new Controllers\CompanyController($c->get(Services\Interfaces\ICompanyService::class), $c->get(I\ICompanyUserRepository::class)));
         $c->set(Controllers\ContactController::class, fn (Container $c) => new Controllers\ContactController($c->get(Services\ContactService::class), $c->get(I\IContactRepository::class)));
-        $c->set(Controllers\InvoiceController::class, fn (Container $c) => new Controllers\InvoiceController($c->get(Services\InvoiceService::class), $c->get(I\IInvoiceRepository::class)));
+        $c->set(Controllers\InvoiceController::class, fn (Container $c) => new Controllers\InvoiceController($c->get(Services\InvoiceService::class), $c->get(I\IInvoiceRepository::class), $c->get(I\ICompanyRepository::class)));
         $c->set(Controllers\PurchaseController::class, fn (Container $c) => new Controllers\PurchaseController($c->get(Services\PurchaseService::class), $c->get(I\IPurchaseRepository::class)));
         $c->set(Controllers\VatController::class, fn (Container $c) => new Controllers\VatController($c->get(Services\VatService::class)));
         $c->set(Controllers\DashboardController::class, fn (Container $c) => new Controllers\DashboardController($c->get(Services\DashboardService::class)));
+    }
+
+    private static function registerBank(Container $c, Database $db): void
+    {
+        $c->set(Services\BankService::class, fn (Container $c) => new Services\BankService(
+            $db, $c->get(I\IBankTransactionRepository::class), $c->get(I\IInvoiceRepository::class), $c->get(Services\Interfaces\IJournalService::class),
+        ));
+        $c->set(Services\BankLineService::class, fn (Container $c) => new Services\BankLineService(
+            $db, $c->get(I\IBankTransactionRepository::class), $c->get(I\IInvoiceRepository::class),
+            $c->get(I\IPurchaseRepository::class), $c->get(Services\Interfaces\IJournalService::class),
+        ));
+        $c->set(Controllers\BankController::class, fn (Container $c) => new Controllers\BankController(
+            $c->get(Services\BankService::class), $c->get(Services\BankLineService::class), $c->get(I\IBankTransactionRepository::class),
+        ));
     }
 }

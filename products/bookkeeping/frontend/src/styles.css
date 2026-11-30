@@ -60,3 +60,21 @@ button, a.primary, a.secondary { font: inherit; cursor: pointer; border-radius: 
   .shell--nav { grid-template-columns: 1fr; } .nav { flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 1px solid var(--line); }
   .nav__bottom { margin: 0; flex-direction: row; } .main { padding: 18px; } .lines__row { grid-template-columns: 1fr 1fr; }
 }
+.qr { display: block; margin: 8px auto; border-radius: 8px; background: #fff; padding: 6px; }
+.secret { font-size: 1rem; letter-spacing: .08em; }
+.invoice-doc { display: flex; flex-direction: column; gap: 20px; max-width: 800px; }
+.invoice-doc__head { display: flex; justify-content: space-between; align-items: flex-start; }
+.invoice-doc__head h2 { margin: 0 0 4px; } .invoice-doc__head p { margin: 2px 0; color: var(--muted); }
+.invoice-doc__meta { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.invoice-doc__meta p { margin: 2px 0; } .invoice-doc__meta dl { display: grid; grid-template-columns: auto auto; gap: 2px 14px; margin: 0; }
+.invoice-doc__meta dt { color: var(--muted); } .invoice-doc__meta dd { margin: 0; }
+.invoice-doc__notes { border-left: 3px solid var(--accent); padding-left: 10px; }
+@media print {
+  .nav, .no-print { display: none !important; }
+  .shell--nav { display: block; } .main { padding: 0; } body, :root { background: #fff; color: #000; }
+  .card { border: none; padding: 0; }
+}
+.file-button { cursor: pointer; } .negative { color: var(--error); }
+.badge--unmatched { background: var(--warn-soft); color: var(--warn); }
+.line-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .line-actions select, .line-actions input { min-width: 140px; }
+.badge--ignored { background: var(--line); color: var(--muted); }

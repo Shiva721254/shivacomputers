@@ -54,6 +54,63 @@ final class BookkeepingApiTest extends ApiTestCase
         );
     }
 
+    public function testInvoiceDetailForPrinting(): void
+    {
+        $company = $this->createCompany('Shiva Computers');
+        $id = $this->call('POST', "/api/companies/{$company}/invoices", $this->invoiceBody($this->createCustomer($company), 'sales_21'))->body['id'];
+        $body = $this->call('GET', "/api/companies/{$company}/invoices/{$id}")->body;
+        self::assertSame('2027-0001', $body['invoice']['invoice_number']);
+        self::assertCount(1, $body['invoice']['lines']);
+        self::assertSame('Shiva Computers', $body['seller']['name']);
+        self::assertSame(404, $this->call('GET', "/api/companies/{$company}/invoices/9999")->status);
+    }
+
+    public function testFirstVatDeadlineFollowsBookkeepingStart(): void
+    {
+        $company = $this->createCompany('Shiva Computers', 'yearly');
+        self::assertSame('2028-03-31', $this->call('GET', "/api/companies/{$company}/dashboard")->body['nextVatDeadline']);
+    }
+
+    public function testBankImportMatchesPaymentAndSkipsDuplicates(): void
+    {
+        $company = $this->createCompany('Shiva Computers');
+        $this->call('POST', "/api/companies/{$company}/invoices", $this->invoiceBody($this->createCustomer($company), 'sales_21'));
+        $xml = (string) file_get_contents(dirname(__DIR__) . '/fixtures/camt053-sample.xml');
+        $first = $this->call('POST', "/api/companies/{$company}/bank/import", ['xml' => $xml])->body;
+        self::assertSame(['imported' => 2, 'duplicates' => 0, 'matched' => 1], $first);
+        $again = $this->call('POST', "/api/companies/{$company}/bank/import", ['xml' => $xml])->body;
+        self::assertSame(['imported' => 0, 'duplicates' => 2, 'matched' => 0], $again);
+        $dashboard = $this->call('GET', "/api/companies/{$company}/dashboard")->body;
+        self::assertSame(0, $dashboard['receivableCents']);
+        self::assertSame(12100, $dashboard['bankCents']);
+        self::assertSame(422, $this->call('POST', "/api/companies/{$company}/bank/import", ['xml' => 'nope'])->status);
+    }
+
+    public function testUnmatchedBankLinesCanBeBookedOrIgnored(): void
+    {
+        $company = $this->createCompany('Shiva Computers');
+        $xml = (string) file_get_contents(dirname(__DIR__) . '/fixtures/camt053-sample.xml');
+        $this->call('POST', "/api/companies/{$company}/bank/import", ['xml' => $xml]);
+        [$out, $in] = $this->bankLineIds($company);
+        $expense = ['vatCode' => 'purchase_21', 'accountCode' => '4100', 'description' => 'Hosting'];
+        self::assertSame(200, $this->call('POST', "/api/companies/{$company}/bank/{$out}/expense", $expense)->status);
+        self::assertSame(409, $this->call('POST', "/api/companies/{$company}/bank/{$out}/expense", $expense)->status);
+        self::assertSame(409, $this->call('POST', "/api/companies/{$company}/bank/{$in}/expense", $expense)->status);
+        self::assertSame(200, $this->call('POST', "/api/companies/{$company}/bank/{$in}/ignore")->status);
+        $dashboard = $this->call('GET', "/api/companies/{$company}/dashboard")->body;
+        self::assertSame(-5000, $dashboard['bankCents']);
+        self::assertSame(-868, $dashboard['vatToReserveCents']);
+    }
+
+    /** @return array{0: int, 1: int} ids of the money-out and money-in lines */
+    private function bankLineIds(int $company): array
+    {
+        $lines = $this->call('GET', "/api/companies/{$company}/bank")->body['transactions'];
+        $out = current(array_filter($lines, static fn (array $l): bool => (int) $l['amount_cents'] < 0));
+        $in = current(array_filter($lines, static fn (array $l): bool => (int) $l['amount_cents'] > 0));
+        return [(int) $out['id'], (int) $in['id']];
+    }
+
     public function testOtherCompaniesAreInvisible(): void
     {
         $this->createCompany('Shiva Computers');

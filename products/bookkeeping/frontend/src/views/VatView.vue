@@ -4,6 +4,7 @@ import { api } from '../api/client'
 import type { VatReturn } from '../api/types'
 import ErrorBanner from '../components/ErrorBanner.vue'
 import { useAction } from '../components/useAction'
+import { formatDate } from '../dates'
 import { t } from '../i18n'
 import { formatCents } from '../money'
 import { companyPath } from '../stores/session'
@@ -40,7 +41,7 @@ onMounted(load)
     </header>
     <ErrorBanner :message="error" />
     <div v-if="result" class="card">
-      <p class="lead">{{ result.period }} · {{ t('deadline') }}: <strong>{{ result.deadline }}</strong></p>
+      <p class="lead">{{ result.period }} · {{ t('deadline') }}: <strong>{{ formatDate(result.deadline) }}</strong></p>
       <table class="table">
         <thead><tr><th>{{ t('rubriek') }}</th><th class="num">{{ t('turnover') }}</th><th class="num">{{ t('vatAmount') }}</th></tr></thead>
         <tbody>

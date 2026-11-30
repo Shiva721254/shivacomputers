@@ -1,0 +1,38 @@
+# Local test environment: http://localhost:8080
+#   docker compose up -d --build
+#   docker compose exec app php bin/console.php create-user you@example.com
+services:
+  app:
+    build: .
+    ports:
+      - "8080:80"
+    environment:
+      APP_ENV: development
+      DB_DSN: mysql:host=db;dbname=scbms;charset=utf8mb4
+      DB_USER: scbms
+      DB_PASSWORD: scbms_local_pw
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: mariadb:11
+    environment:
+      MARIADB_DATABASE: scbms
+      MARIADB_USER: scbms
+      MARIADB_PASSWORD: scbms_local_pw
+      MARIADB_ROOT_PASSWORD: scbms_local_root
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      retries: 30
+    volumes:
+      - scbms-data:/var/lib/mysql
+volumes:
+  scbms-data:
+# A fixed, rarely used subnet: Docker's automatic address pools can run out
+# when many projects have created networks on the same machine.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 10.250.50.0/24
