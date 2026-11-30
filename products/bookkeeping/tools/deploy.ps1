@@ -12,6 +12,7 @@ param(
     [string]$User = "stu45915271",
     [string]$Php = "php",
     [switch]$First,
+    [string]$CreateUser = "",
     [string]$DbHost = "database-5022031213.webspace-host.com",
     [string]$DbName = "dbs16400708",
     [string]$DbUser = "dbu4264136"
@@ -50,13 +51,11 @@ $remote = @(
     "ln -sfn ../../shared/.env scbms/releases/$stamp/.env",
     "cd scbms/releases/$stamp && $Php bin/console.php migrate && cd ~",
     "ln -sfn releases/$stamp scbms/current",
+    $(if ($CreateUser) { "cd scbms/releases/$stamp && $Php bin/console.php create-user $CreateUser && cd ~" } else { "true" }),
     "echo Deployed $stamp"
 ) -join " && "
-ssh "$User@$Server" $remote
+ssh -t "$User@$Server" $remote
 if ($LASTEXITCODE -ne 0) { throw "Install on the server failed - nothing was switched. Send the output above to Claude." }
 
 Remove-Item -Force $envFile
-Write-Host "4/4 Done. Release $stamp is live at https://boekhouding.shivacomputers.nl"
-if ($first) {
-    Write-Host "Create your login once:  ssh -t $User@$Server `"cd scbms/current && $Php bin/console.php create-user shiva.almere@gmail.com`""
-}
+Write-Host "4/4 Done. Release $stamp is uploaded. Tell Claude: it switches boekhouding.shivacomputers.nl to scbms/releases/$stamp/public."
