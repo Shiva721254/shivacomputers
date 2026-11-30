@@ -1,0 +1,62 @@
+<?php
+
+declare(strict_types=1);
+
+namespace ScBms\Config;
+
+use FastRoute\RouteCollector;
+use ScBms\Controllers\AuthController;
+use ScBms\Controllers\CompanyController;
+use ScBms\Controllers\ContactController;
+use ScBms\Controllers\DashboardController;
+use ScBms\Controllers\InvoiceController;
+use ScBms\Controllers\PurchaseController;
+use ScBms\Controllers\BankController;
+use ScBms\Controllers\VatController;
+use ScBms\Framework\Route;
+use ScBms\Middleware\AuthenticatedMiddleware;
+use ScBms\Middleware\CompanyAccessMiddleware;
+use ScBms\Middleware\CsrfMiddleware;
+
+/** All API routes. Routes below /api/companies/{companyId} need login (password + 2FA), a CSRF token on changes and company membership. */
+final class RouteTable
+{
+    public static function register(RouteCollector $r): void
+    {
+        $user = [AuthenticatedMiddleware::class, CsrfMiddleware::class];
+        $company = [...$user, CompanyAccessMiddleware::class];
+
+        $r->addRoute('POST', '/api/auth/login', new Route(AuthController::class, 'login'));
+        $r->addRoute('POST', '/api/auth/totp', new Route(AuthController::class, 'verifyTotp'));
+        $r->addRoute('POST', '/api/auth/logout', new Route(AuthController::class, 'logout', $user));
+        $r->addRoute('GET', '/api/companies', new Route(CompanyController::class, 'listMine', $user));
+        $r->addRoute('POST', '/api/companies', new Route(CompanyController::class, 'create', $user));
+        $r->addGroup('/api/companies/{companyId:\d+}', static fn (RouteCollector $r) => self::companyRoutes($r, $company));
+        $r->addGroup('/api/companies/{companyId:\d+}/bank', static fn (RouteCollector $r) => self::bankRoutes($r, $company));
+    }
+
+    /** @param list<class-string> $company */
+    private static function companyRoutes(RouteCollector $r, array $company): void
+    {
+        $r->addRoute('GET', '/dashboard', new Route(DashboardController::class, 'show', $company));
+        $r->addRoute('GET', '/contacts', new Route(ContactController::class, 'index', $company));
+        $r->addRoute('POST', '/contacts', new Route(ContactController::class, 'create', $company));
+        $r->addRoute('GET', '/invoices', new Route(InvoiceController::class, 'index', $company));
+        $r->addRoute('GET', '/invoices/{invoiceId:\\d+}', new Route(InvoiceController::class, 'show', $company));
+        $r->addRoute('POST', '/invoices', new Route(InvoiceController::class, 'issue', $company));
+        $r->addRoute('GET', '/purchases', new Route(PurchaseController::class, 'index', $company));
+        $r->addRoute('POST', '/purchases', new Route(PurchaseController::class, 'book', $company));
+        $r->addRoute('GET', '/vat', new Route(VatController::class, 'show', $company));
+        $r->addRoute('POST', '/vat/filed', new Route(VatController::class, 'markFiled', $company));
+    }
+
+    /** @param list<class-string> $company */
+    private static function bankRoutes(RouteCollector $r, array $company): void
+    {
+        $r->addRoute('GET', '', new Route(BankController::class, 'index', $company));
+        $r->addRoute('POST', '/import', new Route(BankController::class, 'import', $company));
+        $r->addRoute('POST', '/{lineId:\d+}/expense', new Route(BankController::class, 'bookExpense', $company));
+        $r->addRoute('POST', '/{lineId:\d+}/match', new Route(BankController::class, 'matchInvoice', $company));
+        $r->addRoute('POST', '/{lineId:\d+}/ignore', new Route(BankController::class, 'ignore', $company));
+    }
+}

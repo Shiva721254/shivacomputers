@@ -1,0 +1,6 @@
+frontend/node_modules/
+backend/vendor/
+backend/public/app.html
+backend/public/assets/
+backend/.env
+dist/

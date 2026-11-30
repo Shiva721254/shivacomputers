@@ -1,0 +1,115 @@
+<?php
+
+declare(strict_types=1);
+
+namespace ScBms\Config;
+
+use ScBms\Controllers;
+use ScBms\Framework\Container;
+use ScBms\Framework\Database;
+use ScBms\Middleware;
+use ScBms\Repositories\Interfaces as I;
+use ScBms\Repositories\Pdo;
+use ScBms\Security\Totp;
+use ScBms\Services;
+
+/** Wires every class to its dependencies. One place to swap an implementation. */
+final class ServiceRegistry
+{
+    public static function register(Container $c, Database $db): void
+    {
+        $c->set(Database::class, fn () => $db);
+        self::registerRepositories($c);
+        self::registerServices($c, $db);
+        self::registerMiddleware($c);
+        self::registerControllers($c);
+    }
+
+    private static function registerRepositories(Container $c): void
+    {
+        foreach (self::repositoryMap() as $interface => $class) {
+            $c->set($interface, fn (Container $c) => new $class($c->get(Database::class)));
+        }
+    }
+
+    /** @return array<class-string, class-string> interface => PDO implementation */
+    private static function repositoryMap(): array
+    {
+        return [
+            I\ICompanyRepository::class => Pdo\PdoCompanyRepository::class,
+            I\IAccountRepository::class => Pdo\PdoAccountRepository::class,
+            I\IJournalRepository::class => Pdo\PdoJournalRepository::class,
+            I\INumberSequenceRepository::class => Pdo\PdoNumberSequenceRepository::class,
+            I\IPeriodLockRepository::class => Pdo\PdoPeriodLockRepository::class,
+            I\IAuditLogRepository::class => Pdo\PdoAuditLogRepository::class,
+            I\IUserRepository::class => Pdo\PdoUserRepository::class,
+            I\ICompanyUserRepository::class => Pdo\PdoCompanyUserRepository::class,
+            I\IContactRepository::class => Pdo\PdoContactRepository::class,
+            I\IInvoiceRepository::class => Pdo\PdoInvoiceRepository::class,
+            I\IPurchaseRepository::class => Pdo\PdoPurchaseRepository::class,
+            I\ILoginAttemptRepository::class => Pdo\PdoLoginAttemptRepository::class,
+            I\IBankTransactionRepository::class => Pdo\PdoBankTransactionRepository::class,
+        ];
+    }
+
+    private static function registerServices(Container $c, Database $db): void
+    {
+        $c->set(Services\Interfaces\IJournalService::class, fn (Container $c) => new Services\JournalService(
+            $db, $c->get(I\IJournalRepository::class), $c->get(I\IAccountRepository::class),
+            $c->get(I\INumberSequenceRepository::class), $c->get(I\IPeriodLockRepository::class), $c->get(I\IAuditLogRepository::class),
+        ));
+        $c->set(Services\Interfaces\ICompanyService::class, fn (Container $c) => new Services\CompanyService(
+            $db, $c->get(I\ICompanyRepository::class), $c->get(I\IAccountRepository::class), $c->get(I\IAuditLogRepository::class), $c->get(I\ICompanyUserRepository::class),
+        ));
+        $c->set(Services\AuthService::class, fn (Container $c) => new Services\AuthService(
+            $c->get(I\IUserRepository::class), $c->get(I\ILoginAttemptRepository::class), new Totp(), static fn (): int => time(),
+        ));
+        self::registerBookkeepingServices($c, $db);
+        self::registerBank($c, $db);
+    }
+
+    private static function registerBookkeepingServices(Container $c, Database $db): void
+    {
+        $journal = fn (Container $c) => $c->get(Services\Interfaces\IJournalService::class);
+        $c->set(Services\ContactService::class, fn (Container $c) => new Services\ContactService($c->get(I\IContactRepository::class), $c->get(I\IAuditLogRepository::class)));
+        $c->set(Services\InvoiceService::class, fn (Container $c) => new Services\InvoiceService(
+            $db, $c->get(I\ICompanyRepository::class), $c->get(I\IContactRepository::class), $c->get(I\IInvoiceRepository::class),
+            $c->get(I\INumberSequenceRepository::class), $journal($c),
+        ));
+        $c->set(Services\PurchaseService::class, fn (Container $c) => new Services\PurchaseService($db, $c->get(I\IPurchaseRepository::class), $journal($c)));
+        $c->set(Services\VatService::class, fn (Container $c) => new Services\VatService($c->get(I\ICompanyRepository::class), $c->get(I\IJournalRepository::class), $journal($c)));
+        $c->set(Services\DashboardService::class, fn (Container $c) => new Services\DashboardService($c->get(I\ICompanyRepository::class), $c->get(I\IJournalRepository::class), $c->get(I\IInvoiceRepository::class)));
+    }
+
+    private static function registerMiddleware(Container $c): void
+    {
+        $c->set(Middleware\AuthenticatedMiddleware::class, fn () => new Middleware\AuthenticatedMiddleware());
+        $c->set(Middleware\CsrfMiddleware::class, fn () => new Middleware\CsrfMiddleware());
+        $c->set(Middleware\CompanyAccessMiddleware::class, fn (Container $c) => new Middleware\CompanyAccessMiddleware($c->get(I\ICompanyUserRepository::class)));
+    }
+
+    private static function registerControllers(Container $c): void
+    {
+        $c->set(Controllers\AuthController::class, fn (Container $c) => new Controllers\AuthController($c->get(Services\AuthService::class)));
+        $c->set(Controllers\CompanyController::class, fn (Container $c) => new Controllers\CompanyController($c->get(Services\Interfaces\ICompanyService::class), $c->get(I\ICompanyUserRepository::class)));
+        $c->set(Controllers\ContactController::class, fn (Container $c) => new Controllers\ContactController($c->get(Services\ContactService::class), $c->get(I\IContactRepository::class)));
+        $c->set(Controllers\InvoiceController::class, fn (Container $c) => new Controllers\InvoiceController($c->get(Services\InvoiceService::class), $c->get(I\IInvoiceRepository::class), $c->get(I\ICompanyRepository::class)));
+        $c->set(Controllers\PurchaseController::class, fn (Container $c) => new Controllers\PurchaseController($c->get(Services\PurchaseService::class), $c->get(I\IPurchaseRepository::class)));
+        $c->set(Controllers\VatController::class, fn (Container $c) => new Controllers\VatController($c->get(Services\VatService::class)));
+        $c->set(Controllers\DashboardController::class, fn (Container $c) => new Controllers\DashboardController($c->get(Services\DashboardService::class)));
+    }
+
+    private static function registerBank(Container $c, Database $db): void
+    {
+        $c->set(Services\BankService::class, fn (Container $c) => new Services\BankService(
+            $db, $c->get(I\IBankTransactionRepository::class), $c->get(I\IInvoiceRepository::class), $c->get(Services\Interfaces\IJournalService::class),
+        ));
+        $c->set(Services\BankLineService::class, fn (Container $c) => new Services\BankLineService(
+            $db, $c->get(I\IBankTransactionRepository::class), $c->get(I\IInvoiceRepository::class),
+            $c->get(I\IPurchaseRepository::class), $c->get(Services\Interfaces\IJournalService::class),
+        ));
+        $c->set(Controllers\BankController::class, fn (Container $c) => new Controllers\BankController(
+            $c->get(Services\BankService::class), $c->get(Services\BankLineService::class), $c->get(I\IBankTransactionRepository::class),
+        ));
+    }
+}
