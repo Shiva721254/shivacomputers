@@ -24,3 +24,10 @@ services:
       - scbms-data:/var/lib/mysql
 volumes:
   scbms-data:
+# A fixed, rarely used subnet: Docker's automatic address pools can run out
+# when many projects have created networks on the same machine.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 10.250.50.0/24
