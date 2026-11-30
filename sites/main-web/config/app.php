@@ -13,8 +13,8 @@ return [
     // of redesigned SC-WEB-RELEASE-001 public copy; see 'redesign_content_approval' and docs/CONTENT-APPROVAL.md.
     'content_approved' => filter_var(getenv('CONTENT_APPROVED') ?: 'true', FILTER_VALIDATE_BOOLEAN),
     'redesign_content_approval' => [
-        'status' => 'pending_owner_approval',
-        'approved_commit' => null,
+        'status' => 'owner_approved',
+        'approved_commit' => 'a4e7374',
         'register' => 'docs/CONTENT-APPROVAL.md',
     ],
     // Remote support portal (separate app on the VPS). Leave null until the portal passes its
@@ -22,7 +22,12 @@ return [
     // Example: 'https://remote.shivacomputers.nl'. The REMOTE_SUPPORT_URL environment variable overrides it.
     'remote_support_url' => getenv('REMOTE_SUPPORT_URL') ?: null,
     // Private folder for the form's secret key, rate limits and unsent messages. Never inside public/.
-    'storage' => getenv('STORAGE_PATH') ?: dirname(__DIR__) . '/storage',
+    // Private storage. STORAGE_PATH wins; otherwise a shared sibling folder 'shivacomputers-storage'
+    // next to the release folder is used when it exists (production on STRATO, so app.key and unsent
+    // messages survive every release); otherwise the local storage/ folder (development and tests).
+    'storage' => getenv('STORAGE_PATH') ?: (is_dir(dirname(__DIR__, 2) . '/shivacomputers-storage')
+        ? dirname(__DIR__, 2) . '/shivacomputers-storage'
+        : dirname(__DIR__) . '/storage'),
     // Contact form email. 'mail' sends with PHP mail() on STRATO; 'file' only saves messages in storage.
     'mail' => [
         'transport' => getenv('MAIL_TRANSPORT') ?: ((getenv('APP_ENV') ?: 'production') === 'development' ? 'file' : 'mail'),

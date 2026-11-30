@@ -1,10 +1,18 @@
 # Shiva Computers Website — Candidate Bilingual Content & Legal Approval Register
 
 **Assignment:** `SC-WEB-RELEASE-001` revision 1.1 / R02 remediation
-**Approval status:** **`pending_owner_approval`** (owner policy attestations OD-01 through OD-07 recorded on 28 November 2026; candidate-specific final sign-off on the revised R02 copy, independent legal review, and release authorization remain pending)
+**Approval status:** **`owner_approved`** on 30 November 2026 for commit `a4e7374` (see §0). Earlier status: `pending_owner_approval` (owner policy attestations OD-01 through OD-07 recorded on 28 November 2026; candidate-specific final sign-off on the revised R02 copy, independent legal review, and release authorization remain pending)
 **Scope binding:** Applies strictly to the `SC-WEB-RELEASE-001` R02 candidate built atop `develop` `ff90aafe4af6da1db46dcf95e00f4b4504f2df34`.
 
 ---
+
+## 0. Owner sign-off (30 November 2026)
+
+The owner approved the redesign content of commit `a4e7374` (PR #2) for launch:
+
+- Business details (name, est. 2019, KVK, VAT, address, email, phone, hours, response time): correct and approved for public display.
+- Services wording: approved as is (development available; repair on request; Assist, Recovery, Rescue OS in development; Remote enquiries only; no prices shown).
+- Portfolio (5 projects) and the privacy statement: approved for launch. The privacy statement is an owner-approved draft; an independent legal review is still recommended after launch.
 
 ## 1. Configuration Contract (`F05` — `config/app.php`)
 
