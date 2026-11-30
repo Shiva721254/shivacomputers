@@ -18,9 +18,12 @@ exists next to the release folder; otherwise it uses the release's own `storage/
 ## Steps
 
 1. **Backup reference:** note the latest BackupControl snapshot time.
-2. **Shared storage:** create `/Shivacomputers/shivacomputers-storage/`. Upload
-   `shared-storage.htaccess` (below) into it as `.htaccess`. Copy everything from
-   `shivacomputers-live/storage/` into it (including `app.key` and `unsent/`).
+2. **Shared storage (first release only):** the folder must be **created by PHP**,
+   not in the file manager or by SFTP (a folder made there has another owner and
+   PHP cannot write in it: Contact gives HTTP 500). Let the release run once so it
+   creates its own `storage/`, then **move** that folder to `/Shivacomputers/` and
+   rename it `shivacomputers-storage`. Upload `shared-storage.htaccess` into it as
+   `.htaccess`. Later releases find the folder automatically. (Done 30 Nov 2026.)
 3. **Upload:** unpack the release package and upload its contents to
    `/Shivacomputers/shivacomputers-release-YYYYMMDD/` (contains `.htaccess`,
    `public/`, `src/`, `vendor/` …).
