@@ -159,7 +159,7 @@ final class ContactReliabilityTest extends TestCase
 
         self::assertNotFalse($publicRoot);
         self::assertStringNotContainsString($publicRoot, (string) realpath($this->isolatedStorage));
-        self::assertSame('pending_owner_approval', $config['redesign_content_approval']['status']);
-        self::assertNull($config['redesign_content_approval']['approved_commit']);
+        self::assertSame('owner_approved', $config['redesign_content_approval']['status']);
+        self::assertSame('a4e7374', $config['redesign_content_approval']['approved_commit']);
     }
 }
