@@ -13,6 +13,7 @@ use ScBms\Models\Company;
 use ScBms\Repositories\Pdo\PdoAccountRepository;
 use ScBms\Repositories\Pdo\PdoAuditLogRepository;
 use ScBms\Repositories\Pdo\PdoCompanyRepository;
+use ScBms\Repositories\Pdo\PdoCompanyUserRepository;
 use ScBms\Repositories\Pdo\PdoJournalRepository;
 use ScBms\Repositories\Pdo\PdoNumberSequenceRepository;
 use ScBms\Repositories\Pdo\PdoPeriodLockRepository;
@@ -47,7 +48,7 @@ abstract class DatabaseTestCase extends TestCase
 
     protected function registerCompany(string $name): int
     {
-        $service = new CompanyService($this->db, new PdoCompanyRepository($this->db), new PdoAccountRepository($this->db), new PdoAuditLogRepository($this->db));
+        $service = new CompanyService($this->db, new PdoCompanyRepository($this->db), new PdoAccountRepository($this->db), new PdoAuditLogRepository($this->db), new PdoCompanyUserRepository($this->db));
         return $service->register(new Company(null, $name, 'Almere', '74760378', 'NL002498444B35', FilingFrequency::Yearly, new DateTimeImmutable('2027-01-01')));
     }
 

@@ -1,0 +1,53 @@
+// All UI texts. English is the default; Dutch is selectable (same choice as the website).
+
+export const messages = {
+  en: {
+    appName: 'Bookkeeping', login: 'Log in', email: 'E-mail', password: 'Password', code: '6-digit code',
+    verify: 'Verify', logout: 'Log out', setupTitle: 'Set up two-factor authentication',
+    setupText: 'Add this account to an authenticator app (Microsoft or Google Authenticator), then enter the code it shows.',
+    secret: 'Secret key', openInApp: 'Open in authenticator app',
+    dashboard: 'Dashboard', invoices: 'Invoices', purchases: 'Receipts', contacts: 'Contacts', vat: 'VAT return',
+    companies: 'Companies', chooseCompany: 'Choose a company', newCompany: 'New company', name: 'Name',
+    address: 'Address', kvk: 'KVK number', vatNumber: 'VAT number', filingFrequency: 'VAT filing',
+    monthly: 'Monthly', quarterly: 'Quarterly', yearly: 'Yearly', startDate: 'Bookkeeping starts on', save: 'Save',
+    bank: 'Cash at the bank', receivable: 'Still to receive', vatReserve: 'VAT to reserve', profit: 'Profit this year',
+    nextDeadline: 'Next VAT deadline', openInvoices: 'open invoices',
+    newInvoice: 'New invoice', customer: 'Customer', invoiceDate: 'Invoice date', supplyDate: 'Delivery date',
+    description: 'Description', amount: 'Amount excl. VAT', vatCode: 'VAT', addLine: 'Add line', remove: 'Remove',
+    notes: 'Notes', total: 'Total', subtotal: 'Subtotal', issue: 'Issue invoice', number: 'Number', date: 'Date',
+    dueDate: 'Due', status: 'Status', newPurchase: 'New receipt', reference: 'Reference / supplier',
+    paidFromBank: 'Already paid from the bank', book: 'Book', newContact: 'New contact', kind: 'Type',
+    customerKind: 'Customer', supplierKind: 'Supplier', bothKind: 'Both', country: 'Country',
+    period: 'Period', deadline: 'Deadline', rubriek: 'Section', turnover: 'Turnover', vatAmount: 'VAT',
+    owed: 'VAT owed (5a)', reclaimable: 'Input VAT (5b)', toPay: 'To pay (5g)', markFiled: 'Mark as filed',
+    filedConfirm: 'This locks the period. Corrections are then booked in a later period. Continue?',
+    empty: 'Nothing here yet.', saved: 'Saved.', errorGeneric: 'Something went wrong. Nothing was saved.',
+    language: 'Nederlands', cancel: 'Cancel', choose: 'Choose…',
+  },
+  nl: {
+    appName: 'Boekhouding', login: 'Inloggen', email: 'E-mail', password: 'Wachtwoord', code: '6-cijferige code',
+    verify: 'Controleren', logout: 'Uitloggen', setupTitle: 'Tweestapsverificatie instellen',
+    setupText: 'Voeg dit account toe aan een authenticator-app (Microsoft of Google Authenticator) en vul de code in.',
+    secret: 'Geheime sleutel', openInApp: 'Openen in authenticator-app',
+    dashboard: 'Overzicht', invoices: 'Facturen', purchases: 'Bonnen', contacts: 'Relaties', vat: 'Btw-aangifte',
+    companies: 'Bedrijven', chooseCompany: 'Kies een bedrijf', newCompany: 'Nieuw bedrijf', name: 'Naam',
+    address: 'Adres', kvk: 'KVK-nummer', vatNumber: 'Btw-nummer', filingFrequency: 'Btw-aangifte',
+    monthly: 'Per maand', quarterly: 'Per kwartaal', yearly: 'Per jaar', startDate: 'Boekhouding start op', save: 'Opslaan',
+    bank: 'Saldo bank', receivable: 'Nog te ontvangen', vatReserve: 'Btw te reserveren', profit: 'Winst dit jaar',
+    nextDeadline: 'Volgende btw-deadline', openInvoices: 'openstaande facturen',
+    newInvoice: 'Nieuwe factuur', customer: 'Klant', invoiceDate: 'Factuurdatum', supplyDate: 'Leverdatum',
+    description: 'Omschrijving', amount: 'Bedrag excl. btw', vatCode: 'Btw', addLine: 'Regel toevoegen', remove: 'Verwijderen',
+    notes: 'Opmerkingen', total: 'Totaal', subtotal: 'Subtotaal', issue: 'Factuur maken', number: 'Nummer', date: 'Datum',
+    dueDate: 'Vervalt', status: 'Status', newPurchase: 'Nieuwe bon', reference: 'Kenmerk / leverancier',
+    paidFromBank: 'Al betaald van de bank', book: 'Boeken', newContact: 'Nieuwe relatie', kind: 'Soort',
+    customerKind: 'Klant', supplierKind: 'Leverancier', bothKind: 'Beide', country: 'Land',
+    period: 'Periode', deadline: 'Uiterste datum', rubriek: 'Rubriek', turnover: 'Omzet', vatAmount: 'Btw',
+    owed: 'Verschuldigde btw (5a)', reclaimable: 'Voorbelasting (5b)', toPay: 'Te betalen (5g)', markFiled: 'Markeren als ingediend',
+    filedConfirm: 'Dit sluit de periode af. Correcties boek je daarna in een latere periode. Doorgaan?',
+    empty: 'Nog niets hier.', saved: 'Opgeslagen.', errorGeneric: 'Er ging iets mis. Er is niets opgeslagen.',
+    language: 'English', cancel: 'Annuleren', choose: 'Kies…',
+  },
+} as const
+
+export type Language = keyof typeof messages
+export type MessageKey = keyof typeof messages.en

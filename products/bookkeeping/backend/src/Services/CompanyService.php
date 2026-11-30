@@ -10,6 +10,7 @@ use ScBms\Models\Company;
 use ScBms\Repositories\Interfaces\IAccountRepository;
 use ScBms\Repositories\Interfaces\IAuditLogRepository;
 use ScBms\Repositories\Interfaces\ICompanyRepository;
+use ScBms\Repositories\Interfaces\ICompanyUserRepository;
 use ScBms\Services\Interfaces\ICompanyService;
 
 final class CompanyService implements ICompanyService
@@ -19,7 +20,17 @@ final class CompanyService implements ICompanyService
         private readonly ICompanyRepository $companies,
         private readonly IAccountRepository $accounts,
         private readonly IAuditLogRepository $audit,
+        private readonly ICompanyUserRepository $members,
     ) {
+    }
+
+    public function registerForUser(Company $company, int $userId): int
+    {
+        return $this->db->transaction(function () use ($company, $userId): int {
+            $id = $this->register($company);
+            $this->members->add($id, $userId, 'owner');
+            return $id;
+        });
     }
 
     public function register(Company $company): int
