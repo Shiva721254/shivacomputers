@@ -29,11 +29,22 @@ final readonly class TaxYearRules
 
     public static function forYear(int $year, ?string $dataDir = null): self
     {
-        $file = ($dataDir ?? __DIR__ . '/data') . "/{$year}.php";
+        return self::fromArray(self::loadData($year, $dataDir ?? __DIR__ . '/data'));
+    }
+
+    /** @return array<string, mixed> */
+    private static function loadData(int $year, string $dataDir): array
+    {
+        $file = "{$dataDir}/{$year}.php";
         if (!is_file($file)) {
             throw new InvalidArgumentException("No tax rules for {$year}. Add Rules/data/{$year}.php.");
         }
-        $d = require $file;
+        return require $file;
+    }
+
+    /** @param array<string, mixed> $d */
+    private static function fromArray(array $d): self
+    {
         return new self(
             $d['year'],
             $d['vat_rates_bp'],
