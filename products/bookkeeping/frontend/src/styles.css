@@ -60,3 +60,5 @@ button, a.primary, a.secondary { font: inherit; cursor: pointer; border-radius: 
   .shell--nav { grid-template-columns: 1fr; } .nav { flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 1px solid var(--line); }
   .nav__bottom { margin: 0; flex-direction: row; } .main { padding: 18px; } .lines__row { grid-template-columns: 1fr 1fr; }
 }
+.qr { display: block; margin: 8px auto; border-radius: 8px; background: #fff; padding: 6px; }
+.secret { font-size: 1rem; letter-spacing: .08em; }

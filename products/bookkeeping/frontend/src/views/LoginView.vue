@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import QRCode from 'qrcode'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../api/client'
@@ -14,11 +15,18 @@ const { busy, error, run } = useAction()
 const step = ref<'password' | 'code'>('password')
 const form = ref({ email: '', password: '', code: '' })
 const setup = ref<LoginResult | null>(null)
+const qrDataUrl = ref('')
+
+// Readable groups of 4 for typing; authenticator apps ignore the spaces.
+function grouped(secret = ''): string {
+  return secret.replace(/(.{4})/g, '$1 ').trim()
+}
 
 async function submitPassword(): Promise<void> {
   const result = await run(() => api<LoginResult>('POST', '/auth/login', { email: form.value.email, password: form.value.password }))
   if (result) {
     setup.value = result.next === 'totp_setup' ? result : null
+    qrDataUrl.value = setup.value?.otpauthUri ? await QRCode.toDataURL(setup.value.otpauthUri, { margin: 1, width: 200 }) : ''
     step.value = 'code'
   }
 }
@@ -45,7 +53,9 @@ async function submitCode(): Promise<void> {
         <div v-if="setup" class="setup">
           <h2>{{ t('setupTitle') }}</h2>
           <p>{{ t('setupText') }}</p>
-          <p>{{ t('secret') }}: <code>{{ setup.secret }}</code></p>
+          <img v-if="qrDataUrl" :src="qrDataUrl" :alt="t('scanQr')" class="qr" />
+          <p class="muted">{{ t('orTypeKey') }}</p>
+          <p><code class="secret">{{ grouped(setup.secret) }}</code></p>
           <a :href="setup.otpauthUri">{{ t('openInApp') }}</a>
         </div>
         <label>{{ t('code') }}<input v-model="form.code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required /></label>
