@@ -1,0 +1,12 @@
+# SC-WEB-DEPLOY-001: block web access to this site folder.
+# Only public/ may be reachable. public/.htaccess has its own RewriteEngine,
+# which replaces these rules there, so the live site keeps working.
+# Everything else (config/, src/, vendor/, data/, storage/ ...) gets 403.
+Options -Indexes
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^ - [F]
+</IfModule>
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>
