@@ -12,6 +12,7 @@ use ScBms\Controllers\DashboardController;
 use ScBms\Controllers\InvoiceController;
 use ScBms\Controllers\PurchaseController;
 use ScBms\Controllers\BankController;
+use ScBms\Controllers\ReportController;
 use ScBms\Controllers\VatController;
 use ScBms\Framework\Route;
 use ScBms\Middleware\AuthenticatedMiddleware;
@@ -33,6 +34,7 @@ final class RouteTable
         $r->addRoute('POST', '/api/companies', new Route(CompanyController::class, 'create', $user));
         $r->addGroup('/api/companies/{companyId:\d+}', static fn (RouteCollector $r) => self::companyRoutes($r, $company));
         $r->addGroup('/api/companies/{companyId:\d+}/bank', static fn (RouteCollector $r) => self::bankRoutes($r, $company));
+        $r->addGroup('/api/companies/{companyId:\d+}/reports', static fn (RouteCollector $r) => self::reportRoutes($r, $company));
     }
 
     /** @param list<class-string> $company */
@@ -58,5 +60,13 @@ final class RouteTable
         $r->addRoute('POST', '/{lineId:\d+}/expense', new Route(BankController::class, 'bookExpense', $company));
         $r->addRoute('POST', '/{lineId:\d+}/match', new Route(BankController::class, 'matchInvoice', $company));
         $r->addRoute('POST', '/{lineId:\d+}/ignore', new Route(BankController::class, 'ignore', $company));
+    }
+
+    /** @param list<class-string> $company */
+    private static function reportRoutes(RouteCollector $r, array $company): void
+    {
+        $r->addRoute('GET', '/profit-loss', new Route(ReportController::class, 'profitAndLoss', $company));
+        $r->addRoute('GET', '/balance-sheet', new Route(ReportController::class, 'balanceSheet', $company));
+        $r->addRoute('GET', '/income-tax', new Route(ReportController::class, 'incomeTax', $company));
     }
 }

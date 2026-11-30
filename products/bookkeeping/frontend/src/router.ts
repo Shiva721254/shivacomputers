@@ -12,6 +12,7 @@ export const router = createRouter({
     { path: '/purchases', component: () => import('./views/PurchasesView.vue'), meta: { company: true } },
     { path: '/bank', component: () => import('./views/BankView.vue'), meta: { company: true } },
     { path: '/contacts', component: () => import('./views/ContactsView.vue'), meta: { company: true } },
+    { path: '/reports', component: () => import('./views/ReportsView.vue'), meta: { company: true } },
     { path: '/vat', component: () => import('./views/VatView.vue'), meta: { company: true } },
   ],
 })
