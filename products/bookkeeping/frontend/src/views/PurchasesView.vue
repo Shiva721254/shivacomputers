@@ -6,6 +6,7 @@ import type { DocumentLineInput, PurchaseRow } from '../api/types'
 import ErrorBanner from '../components/ErrorBanner.vue'
 import LineEditor from '../components/LineEditor.vue'
 import { useAction } from '../components/useAction'
+import { formatDate } from '../dates'
 import { t } from '../i18n'
 import { formatCents } from '../money'
 import { companyPath } from '../stores/session'
@@ -56,7 +57,7 @@ onMounted(() => run(load))
       <thead><tr><th>{{ t('date') }}</th><th>{{ t('reference') }}</th><th class="num">{{ t('total') }}</th></tr></thead>
       <tbody>
         <tr v-for="p in purchases" :key="p.id">
-          <td>{{ p.purchase_date }}</td><td>{{ p.reference }}</td><td class="num">{{ formatCents(p.total_cents) }}</td>
+          <td>{{ formatDate(p.purchase_date) }}</td><td>{{ p.reference }}</td><td class="num">{{ formatCents(p.total_cents) }}</td>
         </tr>
       </tbody>
     </table>

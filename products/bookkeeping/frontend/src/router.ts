@@ -8,6 +8,7 @@ export const router = createRouter({
     { path: '/companies', component: () => import('./views/CompaniesView.vue') },
     { path: '/', component: () => import('./views/DashboardView.vue'), meta: { company: true } },
     { path: '/invoices', component: () => import('./views/InvoicesView.vue'), meta: { company: true } },
+    { path: '/invoices/:id', component: () => import('./views/InvoiceView.vue'), meta: { company: true } },
     { path: '/purchases', component: () => import('./views/PurchasesView.vue'), meta: { company: true } },
     { path: '/contacts', component: () => import('./views/ContactsView.vue'), meta: { company: true } },
     { path: '/vat', component: () => import('./views/VatView.vue'), meta: { company: true } },

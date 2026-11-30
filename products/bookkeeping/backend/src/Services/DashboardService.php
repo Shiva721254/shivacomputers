@@ -53,7 +53,8 @@ final class DashboardService
 
     private function nextVatDeadline(int $companyId, DateTimeImmutable $today): string
     {
-        $frequency = $this->companies->findById($companyId)->filingFrequency;
-        return $frequency->deadline($frequency->periodContaining($today))->format('Y-m-d');
+        $company = $this->companies->findById($companyId);
+        $from = max($today, $company->bookkeepingStart);
+        return $company->filingFrequency->deadline($company->filingFrequency->periodContaining($from))->format('Y-m-d');
     }
 }

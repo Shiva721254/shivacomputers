@@ -5,6 +5,7 @@ import type { Dashboard } from '../api/types'
 import ErrorBanner from '../components/ErrorBanner.vue'
 import StatTile from '../components/StatTile.vue'
 import { useAction } from '../components/useAction'
+import { formatDate } from '../dates'
 import { t } from '../i18n'
 import { formatCents } from '../money'
 import { companyPath } from '../stores/session'
@@ -30,7 +31,7 @@ onMounted(async () => {
     <div v-if="data" class="tiles">
       <StatTile :label="t('bank')" :value="formatCents(data.bankCents)" />
       <StatTile :label="t('receivable')" :value="formatCents(data.receivableCents)" :hint="`${data.openInvoices} ${t('openInvoices')}`" />
-      <StatTile :label="t('vatReserve')" :value="formatCents(data.vatToReserveCents)" :hint="`${t('nextDeadline')}: ${data.nextVatDeadline}`" tone="warn" />
+      <StatTile :label="t('vatReserve')" :value="formatCents(data.vatToReserveCents)" :hint="`${t('nextDeadline')}: ${formatDate(data.nextVatDeadline)}`" tone="warn" />
       <StatTile :label="t('profit')" :value="formatCents(data.profitYearToDateCents)" tone="good" />
     </div>
   </section>

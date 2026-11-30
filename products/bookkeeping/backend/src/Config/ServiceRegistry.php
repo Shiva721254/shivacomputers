@@ -91,7 +91,7 @@ final class ServiceRegistry
         $c->set(Controllers\AuthController::class, fn (Container $c) => new Controllers\AuthController($c->get(Services\AuthService::class)));
         $c->set(Controllers\CompanyController::class, fn (Container $c) => new Controllers\CompanyController($c->get(Services\Interfaces\ICompanyService::class), $c->get(I\ICompanyUserRepository::class)));
         $c->set(Controllers\ContactController::class, fn (Container $c) => new Controllers\ContactController($c->get(Services\ContactService::class), $c->get(I\IContactRepository::class)));
-        $c->set(Controllers\InvoiceController::class, fn (Container $c) => new Controllers\InvoiceController($c->get(Services\InvoiceService::class), $c->get(I\IInvoiceRepository::class)));
+        $c->set(Controllers\InvoiceController::class, fn (Container $c) => new Controllers\InvoiceController($c->get(Services\InvoiceService::class), $c->get(I\IInvoiceRepository::class), $c->get(I\ICompanyRepository::class)));
         $c->set(Controllers\PurchaseController::class, fn (Container $c) => new Controllers\PurchaseController($c->get(Services\PurchaseService::class), $c->get(I\IPurchaseRepository::class)));
         $c->set(Controllers\VatController::class, fn (Container $c) => new Controllers\VatController($c->get(Services\VatService::class)));
         $c->set(Controllers\DashboardController::class, fn (Container $c) => new Controllers\DashboardController($c->get(Services\DashboardService::class)));

@@ -54,6 +54,23 @@ final class BookkeepingApiTest extends ApiTestCase
         );
     }
 
+    public function testInvoiceDetailForPrinting(): void
+    {
+        $company = $this->createCompany('Shiva Computers');
+        $id = $this->call('POST', "/api/companies/{$company}/invoices", $this->invoiceBody($this->createCustomer($company), 'sales_21'))->body['id'];
+        $body = $this->call('GET', "/api/companies/{$company}/invoices/{$id}")->body;
+        self::assertSame('2027-0001', $body['invoice']['invoice_number']);
+        self::assertCount(1, $body['invoice']['lines']);
+        self::assertSame('Shiva Computers', $body['seller']['name']);
+        self::assertSame(404, $this->call('GET', "/api/companies/{$company}/invoices/9999")->status);
+    }
+
+    public function testFirstVatDeadlineFollowsBookkeepingStart(): void
+    {
+        $company = $this->createCompany('Shiva Computers', 'yearly');
+        self::assertSame('2028-03-31', $this->call('GET', "/api/companies/{$company}/dashboard")->body['nextVatDeadline']);
+    }
+
     public function testOtherCompaniesAreInvisible(): void
     {
         $this->createCompany('Shiva Computers');

@@ -6,6 +6,7 @@ import type { Contact, DocumentLineInput, InvoiceRow } from '../api/types'
 import ErrorBanner from '../components/ErrorBanner.vue'
 import LineEditor from '../components/LineEditor.vue'
 import { useAction } from '../components/useAction'
+import { formatDate } from '../dates'
 import { t } from '../i18n'
 import { formatCents } from '../money'
 import { companyPath } from '../stores/session'
@@ -65,8 +66,8 @@ onMounted(() => run(load))
       <thead><tr><th>{{ t('number') }}</th><th>{{ t('customer') }}</th><th>{{ t('date') }}</th><th>{{ t('dueDate') }}</th><th class="num">{{ t('total') }}</th><th>{{ t('status') }}</th></tr></thead>
       <tbody>
         <tr v-for="inv in invoices" :key="inv.id">
-          <td>{{ inv.invoice_number }}</td><td>{{ inv.customer }}</td><td>{{ inv.invoice_date }}</td>
-          <td>{{ inv.due_date }}</td><td class="num">{{ formatCents(inv.total_cents) }}</td><td><span class="badge">{{ inv.status }}</span></td>
+          <td><RouterLink :to="`/invoices/${inv.id}`">{{ inv.invoice_number }}</RouterLink></td><td>{{ inv.customer }}</td><td>{{ formatDate(inv.invoice_date) }}</td>
+          <td>{{ formatDate(inv.due_date) }}</td><td class="num">{{ formatCents(inv.total_cents) }}</td><td><span class="badge">{{ inv.status }}</span></td>
         </tr>
       </tbody>
     </table>
