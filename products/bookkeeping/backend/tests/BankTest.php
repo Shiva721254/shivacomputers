@@ -9,8 +9,10 @@ use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use ScBms\Bank\BankTransaction;
 use ScBms\Bank\Camt053Parser;
+use ScBms\Bank\GrossAmountSplitter;
 use ScBms\Bank\PaymentMatcher;
 use ScBms\Domain\Money;
+use ScBms\Vat\VatCode;
 
 final class BankTest extends TestCase
 {
@@ -41,6 +43,17 @@ final class BankTest extends TestCase
         self::assertNull($matcher->match($this->tx(12000, 'betaling 2027-0001'), $open));
         self::assertNull($matcher->match($this->tx(12100, 'betaling'), $open));
         self::assertNull($matcher->match($this->tx(-12100, '2027-0001'), $open));
+    }
+
+    public function testGrossSplitAddsUpExactly(): void
+    {
+        $splitter = new GrossAmountSplitter();
+        foreach ([5000, 121, 1, 99999, 12100] as $gross) {
+            $net = $splitter->net(Money::cents($gross), VatCode::PurchaseHigh);
+            self::assertSame($gross, $net->cents + $net->percentage(2100)->cents);
+        }
+        self::assertSame(4132, $splitter->net(Money::cents(5000), VatCode::PurchaseHigh)->cents);
+        self::assertSame(5000, $splitter->net(Money::cents(5000), VatCode::PurchaseNoVat)->cents);
     }
 
     private function tx(int $cents, string $description): BankTransaction

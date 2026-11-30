@@ -86,6 +86,31 @@ final class BookkeepingApiTest extends ApiTestCase
         self::assertSame(422, $this->call('POST', "/api/companies/{$company}/bank/import", ['xml' => 'nope'])->status);
     }
 
+    public function testUnmatchedBankLinesCanBeBookedOrIgnored(): void
+    {
+        $company = $this->createCompany('Shiva Computers');
+        $xml = (string) file_get_contents(dirname(__DIR__) . '/fixtures/camt053-sample.xml');
+        $this->call('POST', "/api/companies/{$company}/bank/import", ['xml' => $xml]);
+        [$out, $in] = $this->bankLineIds($company);
+        $expense = ['vatCode' => 'purchase_21', 'accountCode' => '4100', 'description' => 'Hosting'];
+        self::assertSame(200, $this->call('POST', "/api/companies/{$company}/bank/{$out}/expense", $expense)->status);
+        self::assertSame(409, $this->call('POST', "/api/companies/{$company}/bank/{$out}/expense", $expense)->status);
+        self::assertSame(409, $this->call('POST', "/api/companies/{$company}/bank/{$in}/expense", $expense)->status);
+        self::assertSame(200, $this->call('POST', "/api/companies/{$company}/bank/{$in}/ignore")->status);
+        $dashboard = $this->call('GET', "/api/companies/{$company}/dashboard")->body;
+        self::assertSame(-5000, $dashboard['bankCents']);
+        self::assertSame(-868, $dashboard['vatToReserveCents']);
+    }
+
+    /** @return array{0: int, 1: int} ids of the money-out and money-in lines */
+    private function bankLineIds(int $company): array
+    {
+        $lines = $this->call('GET', "/api/companies/{$company}/bank")->body['transactions'];
+        $out = current(array_filter($lines, static fn (array $l): bool => (int) $l['amount_cents'] < 0));
+        $in = current(array_filter($lines, static fn (array $l): bool => (int) $l['amount_cents'] > 0));
+        return [(int) $out['id'], (int) $in['id']];
+    }
+
     public function testOtherCompaniesAreInvisible(): void
     {
         $this->createCompany('Shiva Computers');

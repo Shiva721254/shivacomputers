@@ -104,8 +104,12 @@ final class ServiceRegistry
         $c->set(Services\BankService::class, fn (Container $c) => new Services\BankService(
             $db, $c->get(I\IBankTransactionRepository::class), $c->get(I\IInvoiceRepository::class), $c->get(Services\Interfaces\IJournalService::class),
         ));
+        $c->set(Services\BankLineService::class, fn (Container $c) => new Services\BankLineService(
+            $db, $c->get(I\IBankTransactionRepository::class), $c->get(I\IInvoiceRepository::class),
+            $c->get(I\IPurchaseRepository::class), $c->get(Services\Interfaces\IJournalService::class),
+        ));
         $c->set(Controllers\BankController::class, fn (Container $c) => new Controllers\BankController(
-            $c->get(Services\BankService::class), $c->get(I\IBankTransactionRepository::class),
+            $c->get(Services\BankService::class), $c->get(Services\BankLineService::class), $c->get(I\IBankTransactionRepository::class),
         ));
     }
 }

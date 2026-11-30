@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { api } from '../api/client'
+import BankLineActions from '../components/BankLineActions.vue'
 import ErrorBanner from '../components/ErrorBanner.vue'
 import { useAction } from '../components/useAction'
 import { formatDate } from '../dates'
@@ -17,9 +18,11 @@ interface ImportResult { imported: number; duplicates: number; matched: number }
 const { busy, error, fieldErrors, run } = useAction()
 const lines = ref<BankLine[]>([])
 const result = ref<ImportResult | null>(null)
+const invoices = ref([])
 
 async function load(): Promise<void> {
   lines.value = (await api<{ transactions: BankLine[] }>('GET', companyPath('/bank'))).transactions
+  invoices.value = (await api<{ invoices: never[] }>('GET', companyPath('/invoices'))).invoices
 }
 
 async function upload(event: Event): Promise<void> {
@@ -30,6 +33,13 @@ async function upload(event: Event): Promise<void> {
   result.value = (await run(async () => api<ImportResult>('POST', companyPath('/bank/import'), { xml: await file.text() }))) ?? null
   ;(event.target as HTMLInputElement).value = ''
   await run(load)
+}
+
+function statusText(l: BankLine): string {
+  if (l.status === 'ignored') {
+    return t('ignored')
+  }
+  return l.invoice_number ? `${t('paid')} ${l.invoice_number}` : t('booked')
 }
 
 onMounted(() => run(load))
@@ -52,7 +62,10 @@ onMounted(() => run(load))
         <tr v-for="l in lines" :key="l.id">
           <td>{{ formatDate(l.booking_date) }}</td><td>{{ l.counterparty }}</td><td>{{ l.description }}</td>
           <td class="num" :class="{ negative: l.amount_cents < 0 }">{{ formatCents(Number(l.amount_cents)) }}</td>
-          <td><span class="badge" :class="`badge--${l.status}`">{{ l.status === 'matched' ? `${t('paid')} ${l.invoice_number}` : t('toHandle') }}</span></td>
+          <td>
+            <BankLineActions v-if="l.status === 'unmatched'" :line-id="l.id" :amount-cents="Number(l.amount_cents)" :invoices="invoices" @done="run(load)" />
+            <span v-else class="badge" :class="`badge--${l.status}`">{{ statusText(l) }}</span>
+          </td>
         </tr>
       </tbody>
     </table>

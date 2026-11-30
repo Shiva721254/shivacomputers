@@ -27,7 +27,20 @@ final class PdoBankTransactionRepository implements IBankTransactionRepository
         return $stmt->rowCount() === 1 ? (int) $this->db->pdo()->lastInsertId() : null;
     }
 
-    public function markMatched(int $id, int $invoiceId, int $entryNumber): void
+    public function find(int $companyId, int $id): ?array
+    {
+        $stmt = $this->db->pdo()->prepare('SELECT * FROM bank_transactions WHERE company_id = ? AND id = ?');
+        $stmt->execute([$companyId, $id]);
+        $row = $stmt->fetch();
+        return $row === false ? null : $row;
+    }
+
+    public function markIgnored(int $id): void
+    {
+        $this->db->pdo()->prepare("UPDATE bank_transactions SET status = 'ignored' WHERE id = ?")->execute([$id]);
+    }
+
+    public function markMatched(int $id, ?int $invoiceId, int $entryNumber): void
     {
         $this->db->pdo()->prepare(
             "UPDATE bank_transactions SET status = 'matched', invoice_id = ?, journal_entry_number = ? WHERE id = ?"
