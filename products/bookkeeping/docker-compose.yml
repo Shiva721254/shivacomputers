@@ -1,0 +1,26 @@
+# Local test environment: http://localhost:8080
+#   docker compose up -d --build
+#   docker compose exec app php bin/console.php create-user you@example.com
+services:
+  app:
+    build: .
+    ports:
+      - "8080:80"
+    environment:
+      APP_ENV: development
+      DB_DSN: mysql:host=db;dbname=scbms;charset=utf8mb4
+      DB_USER: scbms
+      DB_PASSWORD: scbms_local_pw
+    depends_on:
+      - db
+  db:
+    image: mariadb:11
+    environment:
+      MARIADB_DATABASE: scbms
+      MARIADB_USER: scbms
+      MARIADB_PASSWORD: scbms_local_pw
+      MARIADB_ROOT_PASSWORD: scbms_local_root
+    volumes:
+      - scbms-data:/var/lib/mysql
+volumes:
+  scbms-data:
