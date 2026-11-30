@@ -22,15 +22,7 @@ final class RemoteSupportTest extends TestCase
     /** Builds the real application with a chosen portal URL, the same way config/bootstrap.php does. */
     private function application(?string $portalUrl, string $env = 'production'): Application
     {
-        $config = [
-            'base_url' => 'https://shivacomputers.nl',
-            'remote_support_url' => $portalUrl,
-            'env' => $env,
-            'product_sites' => [
-                'rescue' => 'https://rescue.shivacomputers.nl',
-                'assist' => 'https://assist.shivacomputers.nl',
-            ],
-        ] + (require self::ROOT . '/config/app.php');
+        $config = ['remote_support_url' => $portalUrl, 'env' => $env] + (require self::ROOT . '/config/app.php');
         $container = new Container();
         (require self::ROOT . '/config/services.php')($container, $config, realpath(self::ROOT));
 
@@ -85,7 +77,8 @@ final class RemoteSupportTest extends TestCase
         $body = $this->get($this->application(null), '/nl')->body;
         $navigation = substr($body, strpos($body, '<nav'), strpos($body, '</nav>') - strpos($body, '<nav'));
 
-        self::assertStringContainsString('href="/nl/remote-support"><strong>Hulp op afstand', $navigation);
+        self::assertStringContainsString('<summary class="snav-link">Computerondersteuning</summary>', $navigation);
+        self::assertStringContainsString('href="/nl/remote-support"><strong>Shiva Remote', $navigation);
         self::assertStringContainsString('href="/nl/remote-support"', substr($body, strpos($body, '<footer')));
     }
 
