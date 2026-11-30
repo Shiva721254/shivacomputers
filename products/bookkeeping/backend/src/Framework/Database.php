@@ -7,7 +7,7 @@ namespace ScBms\Framework;
 use PDO;
 use Throwable;
 
-/** Owns the PDO connection and runs work inside one database transaction. */
+/** Owns the PDO connection and runs work inside one database transaction (nested calls join the outer one). */
 final class Database
 {
     public function __construct(private readonly PDO $pdo)
@@ -34,6 +34,9 @@ final class Database
      */
     public function transaction(callable $work): mixed
     {
+        if ($this->pdo->inTransaction()) {
+            return $work();
+        }
         $this->pdo->beginTransaction();
         try {
             $result = $work();

@@ -3,7 +3,7 @@
 Multi-company bookkeeping app by Shiva Computers. Design: *SC-BMS v3 — Product design for a Dutch ZZP bookkeeping app* (Claude project doc).
 Will run at `boekhouding.shivacomputers.nl`. Real bookkeeping for Shiva Computers starts 1 January 2027.
 
-## Status: Phase 1 step 1 — accounting core + database (no screens yet)
+## Status: Phase 1 step 2 — core, database and JSON API (screens next)
 
 Rules for contributors: [AGENTS.md](AGENTS.md).
 
@@ -35,6 +35,24 @@ Database tests need a MySQL/MariaDB test database:
 SCBMS_TEST_DSN="mysql:host=localhost;dbname=scbms_test;charset=utf8mb4" SCBMS_TEST_USER=scbms SCBMS_TEST_PASSWORD=... vendor/bin/phpunit
 ```
 
+## API (step 2)
+
+All under `/api`, JSON. Login is two steps (password, then authenticator code); a user without 2FA sets it up at the
+first login. Every change needs the `X-CSRF-Token` header returned after login. Company routes check membership.
+
+| Method | Path | What |
+| --- | --- | --- |
+| POST | `/api/auth/login`, `/api/auth/totp`, `/api/auth/logout` | Login with 2FA, lockout after 5 wrong attempts in 15 min |
+| GET / POST | `/api/companies` | My companies / register a company (default Dutch chart of accounts) |
+| GET | `/api/companies/{id}/dashboard` | Bank, receivables, open invoices, btw to reserve, profit year-to-date, next btw deadline |
+| GET / POST | `/api/companies/{id}/contacts` | Customers and suppliers |
+| GET / POST | `/api/companies/{id}/invoices` | List / issue an invoice (checked, numbered `YYYY-NNNN`, booked; "btw verlegd" added automatically) |
+| GET / POST | `/api/companies/{id}/purchases` | List / book a receipt or supplier invoice |
+| GET | `/api/companies/{id}/vat?date=YYYY-MM-DD` | Btw-aangifte for the company's own frequency (monthly / quarterly / yearly) |
+| POST | `/api/companies/{id}/vat/filed` | Mark filed: locks the period |
+
+First user: `php bin/console.php migrate`, then `php bin/console.php create-user you@example.nl`.
+
 ## Next
 
-Phase 1 step 2: API with login + 2FA (FastRoute, middleware), then invoices, receipts, bank and btw.
+Phase 1 step 3: Vue 3 screens (login, dashboard, invoices, receipts, btw). Then Docker for local testing and deployment.

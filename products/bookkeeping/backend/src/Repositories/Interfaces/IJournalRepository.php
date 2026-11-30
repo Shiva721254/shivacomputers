@@ -16,6 +16,9 @@ interface IJournalRepository
     /** @return list<JournalEntry> */
     public function findInPeriod(int $companyId, Period $period): array;
 
+    /** Debit minus credit over all accounts of one type, optionally within a period. */
+    public function balanceByType(int $companyId, \ScBms\Domain\AccountType $type, ?Period $period = null): Money;
+
     /** Debit minus credit for one account of one company. */
     public function balance(int $companyId, string $accountCode): Money;
 }

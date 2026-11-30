@@ -1,0 +1,8 @@
+# Only public/ may be reachable (same pattern as the Shiva Computers website).
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^ - [F]
+</IfModule>
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>
