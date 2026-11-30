@@ -13,8 +13,8 @@ return [
     // of redesigned SC-WEB-RELEASE-001 public copy; see 'redesign_content_approval' and docs/CONTENT-APPROVAL.md.
     'content_approved' => filter_var(getenv('CONTENT_APPROVED') ?: 'true', FILTER_VALIDATE_BOOLEAN),
     'redesign_content_approval' => [
-        'status' => 'pending_owner_approval',
-        'approved_commit' => null,
+        'status' => 'owner_approved',
+        'approved_commit' => 'a4e7374',
         'register' => 'docs/CONTENT-APPROVAL.md',
     ],
     // Remote support portal (separate app on the VPS). Leave null until the portal passes its
