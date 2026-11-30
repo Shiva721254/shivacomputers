@@ -1,0 +1,50 @@
+<?php
+
+declare(strict_types=1);
+
+namespace ScBms\Tests;
+
+use DateTimeImmutable;
+use InvalidArgumentException;
+use PHPUnit\Framework\TestCase;
+use ScBms\Bank\BankTransaction;
+use ScBms\Bank\Camt053Parser;
+use ScBms\Bank\PaymentMatcher;
+use ScBms\Domain\Money;
+
+final class BankTest extends TestCase
+{
+    public function testParsesCreditsAndDebits(): void
+    {
+        $txs = (new Camt053Parser())->parse((string) file_get_contents(__DIR__ . '/fixtures/camt053-sample.xml'));
+        self::assertCount(2, $txs);
+        self::assertSame(12100, $txs[0]->amount->cents);
+        self::assertSame('Test Klant BV', $txs[0]->counterparty);
+        self::assertSame('NL91ABNA0417164300', $txs[0]->iban);
+        self::assertSame('REF-0001', $txs[0]->externalId);
+        self::assertSame(-5000, $txs[1]->amount->cents);
+        self::assertSame('STRATO AG', $txs[1]->counterparty);
+        self::assertSame('2027-02-21', $txs[1]->bookingDate->format('Y-m-d'));
+    }
+
+    public function testRejectsNonXml(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        (new Camt053Parser())->parse('not xml');
+    }
+
+    public function testMatchNeedsExactAmountAndInvoiceNumber(): void
+    {
+        $open = [['id' => 7, 'invoice_number' => '2027-0001', 'total_cents' => 12100]];
+        $matcher = new PaymentMatcher();
+        self::assertSame(7, $matcher->match($this->tx(12100, 'betaling 2027-0001'), $open)['id'] ?? null);
+        self::assertNull($matcher->match($this->tx(12000, 'betaling 2027-0001'), $open));
+        self::assertNull($matcher->match($this->tx(12100, 'betaling'), $open));
+        self::assertNull($matcher->match($this->tx(-12100, '2027-0001'), $open));
+    }
+
+    private function tx(int $cents, string $description): BankTransaction
+    {
+        return new BankTransaction('x', new DateTimeImmutable('2027-02-20'), Money::cents($cents), '', '', $description);
+    }
+}

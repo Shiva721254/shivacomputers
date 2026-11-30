@@ -74,3 +74,5 @@ button, a.primary, a.secondary { font: inherit; cursor: pointer; border-radius: 
   .shell--nav { display: block; } .main { padding: 0; } body, :root { background: #fff; color: #000; }
   .card { border: none; padding: 0; }
 }
+.file-button { cursor: pointer; } .negative { color: var(--error); }
+.badge--unmatched { background: var(--warn-soft); color: var(--warn); }

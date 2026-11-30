@@ -61,6 +61,18 @@ final class PdoInvoiceRepository implements IInvoiceRepository
         return $stmt->fetchAll();
     }
 
+    public function openInvoices(int $companyId): array
+    {
+        $stmt = $this->db->pdo()->prepare("SELECT id, invoice_number, total_cents FROM invoices WHERE company_id = ? AND status = 'issued'");
+        $stmt->execute([$companyId]);
+        return array_map(static fn (array $r): array => ['id' => (int) $r['id'], 'invoice_number' => $r['invoice_number'], 'total_cents' => (int) $r['total_cents']], $stmt->fetchAll());
+    }
+
+    public function markPaid(int $companyId, int $invoiceId): void
+    {
+        $this->db->pdo()->prepare("UPDATE invoices SET status = 'paid' WHERE company_id = ? AND id = ?")->execute([$companyId, $invoiceId]);
+    }
+
     public function openTotals(int $companyId): array
     {
         $stmt = $this->db->pdo()->prepare(

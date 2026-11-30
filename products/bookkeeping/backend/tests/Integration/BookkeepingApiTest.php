@@ -71,6 +71,21 @@ final class BookkeepingApiTest extends ApiTestCase
         self::assertSame('2028-03-31', $this->call('GET', "/api/companies/{$company}/dashboard")->body['nextVatDeadline']);
     }
 
+    public function testBankImportMatchesPaymentAndSkipsDuplicates(): void
+    {
+        $company = $this->createCompany('Shiva Computers');
+        $this->call('POST', "/api/companies/{$company}/invoices", $this->invoiceBody($this->createCustomer($company), 'sales_21'));
+        $xml = (string) file_get_contents(dirname(__DIR__) . '/fixtures/camt053-sample.xml');
+        $first = $this->call('POST', "/api/companies/{$company}/bank/import", ['xml' => $xml])->body;
+        self::assertSame(['imported' => 2, 'duplicates' => 0, 'matched' => 1], $first);
+        $again = $this->call('POST', "/api/companies/{$company}/bank/import", ['xml' => $xml])->body;
+        self::assertSame(['imported' => 0, 'duplicates' => 2, 'matched' => 0], $again);
+        $dashboard = $this->call('GET', "/api/companies/{$company}/dashboard")->body;
+        self::assertSame(0, $dashboard['receivableCents']);
+        self::assertSame(12100, $dashboard['bankCents']);
+        self::assertSame(422, $this->call('POST', "/api/companies/{$company}/bank/import", ['xml' => 'nope'])->status);
+    }
+
     public function testOtherCompaniesAreInvisible(): void
     {
         $this->createCompany('Shiva Computers');

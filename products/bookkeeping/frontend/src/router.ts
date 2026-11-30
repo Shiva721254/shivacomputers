@@ -10,6 +10,7 @@ export const router = createRouter({
     { path: '/invoices', component: () => import('./views/InvoicesView.vue'), meta: { company: true } },
     { path: '/invoices/:id', component: () => import('./views/InvoiceView.vue'), meta: { company: true } },
     { path: '/purchases', component: () => import('./views/PurchasesView.vue'), meta: { company: true } },
+    { path: '/bank', component: () => import('./views/BankView.vue'), meta: { company: true } },
     { path: '/contacts', component: () => import('./views/ContactsView.vue'), meta: { company: true } },
     { path: '/vat', component: () => import('./views/VatView.vue'), meta: { company: true } },
   ],

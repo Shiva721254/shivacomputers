@@ -11,6 +11,7 @@ use ScBms\Controllers\ContactController;
 use ScBms\Controllers\DashboardController;
 use ScBms\Controllers\InvoiceController;
 use ScBms\Controllers\PurchaseController;
+use ScBms\Controllers\BankController;
 use ScBms\Controllers\VatController;
 use ScBms\Framework\Route;
 use ScBms\Middleware\AuthenticatedMiddleware;
@@ -44,6 +45,8 @@ final class RouteTable
         $r->addRoute('POST', '/invoices', new Route(InvoiceController::class, 'issue', $company));
         $r->addRoute('GET', '/purchases', new Route(PurchaseController::class, 'index', $company));
         $r->addRoute('POST', '/purchases', new Route(PurchaseController::class, 'book', $company));
+        $r->addRoute('GET', '/bank', new Route(BankController::class, 'index', $company));
+        $r->addRoute('POST', '/bank/import', new Route(BankController::class, 'import', $company));
         $r->addRoute('GET', '/vat', new Route(VatController::class, 'show', $company));
         $r->addRoute('POST', '/vat/filed', new Route(VatController::class, 'markFiled', $company));
     }
