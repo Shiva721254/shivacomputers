@@ -101,6 +101,8 @@ final class ServiceRegistry
 
     private static function registerBank(Container $c, Database $db): void
     {
+        $c->set(Services\ReportService::class, fn (Container $c) => new Services\ReportService($c->get(I\IJournalRepository::class)));
+        $c->set(Controllers\ReportController::class, fn (Container $c) => new Controllers\ReportController($c->get(Services\ReportService::class)));
         $c->set(Services\BankService::class, fn (Container $c) => new Services\BankService(
             $db, $c->get(I\IBankTransactionRepository::class), $c->get(I\IInvoiceRepository::class), $c->get(Services\Interfaces\IJournalService::class),
         ));

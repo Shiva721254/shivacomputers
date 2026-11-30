@@ -111,6 +111,21 @@ final class BookkeepingApiTest extends ApiTestCase
         return [(int) $out['id'], (int) $in['id']];
     }
 
+    public function testYearReportsAddUp(): void
+    {
+        $company = $this->createCompany('Shiva Computers');
+        $this->call('POST', "/api/companies/{$company}/invoices", $this->invoiceBody($this->createCustomer($company), 'sales_21'));
+        $this->call('POST', "/api/companies/{$company}/purchases", $this->purchaseBody());
+        $pl = $this->call('GET', "/api/companies/{$company}/reports/profit-loss", [], ['year' => '2027'])->body;
+        self::assertSame([10000, 5000, 5000], [$pl['revenueCents'], $pl['expenseCents'], $pl['profitCents']]);
+        $balance = $this->call('GET', "/api/companies/{$company}/reports/balance-sheet", [], ['date' => '2027-12-31'])->body;
+        self::assertSame($balance['assetsCents'], $balance['liabilitiesAndEquityCents']);
+        $tax = $this->call('GET', "/api/companies/{$company}/reports/income-tax", [], ['year' => '2027', 'hours' => '1300'])->body;
+        self::assertTrue($tax['urencriteriumMet']);
+        self::assertSame(5000, $tax['ondernemersaftrekCents']);
+        self::assertSame(0, $tax['taxableProfitCents']);
+    }
+
     public function testOtherCompaniesAreInvisible(): void
     {
         $this->createCompany('Shiva Computers');
