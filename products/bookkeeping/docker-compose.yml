@@ -12,7 +12,8 @@ services:
       DB_USER: scbms
       DB_PASSWORD: scbms_local_pw
     depends_on:
-      - db
+      db:
+        condition: service_healthy
   db:
     image: mariadb:11
     environment:
@@ -20,6 +21,10 @@ services:
       MARIADB_USER: scbms
       MARIADB_PASSWORD: scbms_local_pw
       MARIADB_ROOT_PASSWORD: scbms_local_root
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      retries: 30
     volumes:
       - scbms-data:/var/lib/mysql
 volumes:
