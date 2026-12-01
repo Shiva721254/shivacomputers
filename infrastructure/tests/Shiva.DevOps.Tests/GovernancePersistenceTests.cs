@@ -278,8 +278,18 @@ public sealed class GovernancePersistenceTests
                 Armed = false;
                 await using var admin = new NpgsqlConnection(superuserConnection);
                 await admin.OpenAsync(ct);
-                await using var cmd = new NpgsqlCommand("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = current_database() AND usename = 'sdm_app' AND state = 'idle in transaction'", admin);
-                await cmd.ExecuteNonQueryAsync(ct);
+                // The store's backend reaches "idle in transaction" a moment after this checkpoint is called.
+                // Poll until it is terminated, so the test never races the server (acceptance finding P03-T00).
+                for (var attempt = 0; attempt < 100; attempt++)
+                {
+                    await using var cmd = new NpgsqlCommand("SELECT count(*) FILTER (WHERE pg_terminate_backend(pid)) FROM pg_stat_activity WHERE datname = current_database() AND usename = 'sdm_app' AND state = 'idle in transaction'", admin);
+                    if ((long)(await cmd.ExecuteScalarAsync(ct) ?? 0L) > 0)
+                    {
+                        return;
+                    }
+                    await Task.Delay(20, ct);
+                }
+                throw new InvalidOperationException("No idle-in-transaction backend appeared to terminate.");
             }
         }
     }
