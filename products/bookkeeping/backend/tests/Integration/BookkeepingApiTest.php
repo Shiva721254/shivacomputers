@@ -175,6 +175,22 @@ final class BookkeepingApiTest extends ApiTestCase
         self::assertSame(404, $this->call('DELETE', "/api/companies/{$company}/hours/{$id}")->status);
     }
 
+    public function testReceiptUploadAndDownload(): void
+    {
+        putenv('DOCUMENTS_PATH=' . sys_get_temp_dir() . '/scbms-docs-' . getmypid());
+        $company = $this->createCompany('Shiva Computers');
+        $purchase = $this->call('POST', "/api/companies/{$company}/purchases", $this->purchaseBody())->body['id'];
+        $pdf = "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF";
+        self::assertSame(422, $this->call('POST', "/api/companies/{$company}/purchases/{$purchase}/document", ['name' => 'x.txt', 'data' => base64_encode('hello')])->status);
+        $doc = $this->call('POST', "/api/companies/{$company}/purchases/{$purchase}/document", ['name' => 'bon.pdf', 'data' => base64_encode($pdf)]);
+        self::assertSame(201, $doc->status);
+        $file = $this->call('GET', "/api/companies/{$company}/documents/{$doc->body['id']}");
+        self::assertSame($pdf, $file->body);
+        self::assertSame('application/pdf', $file->headers['Content-Type']);
+        self::assertSame(404, $this->call('GET', "/api/companies/{$company}/documents/9999")->status);
+        putenv('DOCUMENTS_PATH');
+    }
+
     public function testOtherCompaniesAreInvisible(): void
     {
         $this->createCompany('Shiva Computers');

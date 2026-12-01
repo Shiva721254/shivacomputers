@@ -12,6 +12,7 @@ use ScBms\Controllers\DashboardController;
 use ScBms\Controllers\InvoiceController;
 use ScBms\Controllers\PurchaseController;
 use ScBms\Controllers\BankController;
+use ScBms\Controllers\DocumentController;
 use ScBms\Controllers\ReportController;
 use ScBms\Controllers\WorkHoursController;
 use ScBms\Controllers\VatController;
@@ -35,6 +36,7 @@ final class RouteTable
         $r->addRoute('POST', '/api/companies', new Route(CompanyController::class, 'create', $user));
         $r->addGroup('/api/companies/{companyId:\d+}', static fn (RouteCollector $r) => self::companyRoutes($r, $company));
         $r->addGroup('/api/companies/{companyId:\d+}/bank', static fn (RouteCollector $r) => self::bankRoutes($r, $company));
+        $r->addGroup('/api/companies/{companyId:\d+}', static fn (RouteCollector $r) => self::documentRoutes($r, $company));
         $r->addGroup('/api/companies/{companyId:\d+}/hours', static fn (RouteCollector $r) => self::hourRoutes($r, $company));
         $r->addGroup('/api/companies/{companyId:\d+}/reports', static fn (RouteCollector $r) => self::reportRoutes($r, $company));
     }
@@ -83,5 +85,12 @@ final class RouteTable
         $r->addRoute('GET', '', new Route(WorkHoursController::class, 'index', $company));
         $r->addRoute('POST', '', new Route(WorkHoursController::class, 'add', $company));
         $r->addRoute('DELETE', '/{hourId:\\d+}', new Route(WorkHoursController::class, 'delete', $company));
+    }
+
+    /** @param list<class-string> $company */
+    private static function documentRoutes(RouteCollector $r, array $company): void
+    {
+        $r->addRoute('POST', '/purchases/{purchaseId:\\d+}/document', new Route(DocumentController::class, 'attachToPurchase', $company));
+        $r->addRoute('GET', '/documents/{documentId:\\d+}', new Route(DocumentController::class, 'show', $company));
     }
 }

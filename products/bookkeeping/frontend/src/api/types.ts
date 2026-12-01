@@ -31,6 +31,7 @@ export interface PurchaseRow {
   purchase_date: string
   total_cents: number
   paid_from_bank: number
+  document_id: number | null
 }
 
 export interface Dashboard {

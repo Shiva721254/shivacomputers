@@ -28,7 +28,7 @@ final class ServiceRegistry
     /** Every repository follows the naming rule Interfaces\IXRepository => Pdo\PdoXRepository. */
     private const REPOSITORIES = [
         'Company', 'Account', 'Journal', 'NumberSequence', 'PeriodLock', 'AuditLog', 'User', 'CompanyUser',
-        'Contact', 'Invoice', 'Purchase', 'LoginAttempt', 'BankTransaction', 'WorkHours',
+        'Contact', 'Invoice', 'Purchase', 'LoginAttempt', 'BankTransaction', 'WorkHours', 'Document',
     ];
 
     private static function registerRepositories(Container $c): void
@@ -54,6 +54,7 @@ final class ServiceRegistry
         self::registerBookkeepingServices($c, $db);
         self::registerBank($c, $db);
         self::registerInvoiceExtras($c, $db);
+        self::registerRecords($c);
     }
 
     private static function registerBookkeepingServices(Container $c, Database $db): void
@@ -89,10 +90,6 @@ final class ServiceRegistry
 
     private static function registerBank(Container $c, Database $db): void
     {
-        $c->set(Services\WorkHoursService::class, fn (Container $c) => new Services\WorkHoursService($c->get(I\IWorkHoursRepository::class)));
-        $c->set(Controllers\WorkHoursController::class, fn (Container $c) => new Controllers\WorkHoursController($c->get(Services\WorkHoursService::class)));
-        $c->set(Services\ReportService::class, fn (Container $c) => new Services\ReportService($c->get(I\IJournalRepository::class), $c->get(I\IWorkHoursRepository::class)));
-        $c->set(Controllers\ReportController::class, fn (Container $c) => new Controllers\ReportController($c->get(Services\ReportService::class)));
         $c->set(Services\BankService::class, fn (Container $c) => new Services\BankService(
             $db, $c->get(I\IBankTransactionRepository::class), $c->get(I\IInvoiceRepository::class), $c->get(Services\Interfaces\IJournalService::class),
         ));
@@ -115,5 +112,19 @@ final class ServiceRegistry
         $c->set(Services\CreditNoteService::class, fn (Container $c) => new Services\CreditNoteService(
             $db, $c->get(I\IInvoiceRepository::class), $c->get(I\INumberSequenceRepository::class), $c->get(Services\Interfaces\IJournalService::class),
         ));
+    }
+
+    /** Receipts, hours and year reports. */
+    private static function registerRecords(Container $c): void
+    {
+        $c->set(Services\DocumentService::class, fn (Container $c) => new Services\DocumentService(
+            $c->get(I\IDocumentRepository::class), new \ScBms\Documents\DocumentStorage(\ScBms\Documents\DocumentStorage::defaultRoot(dirname(__DIR__, 2))),
+            $c->get(I\IAuditLogRepository::class),
+        ));
+        $c->set(Controllers\DocumentController::class, fn (Container $c) => new Controllers\DocumentController($c->get(Services\DocumentService::class)));
+        $c->set(Services\WorkHoursService::class, fn (Container $c) => new Services\WorkHoursService($c->get(I\IWorkHoursRepository::class)));
+        $c->set(Controllers\WorkHoursController::class, fn (Container $c) => new Controllers\WorkHoursController($c->get(Services\WorkHoursService::class)));
+        $c->set(Services\ReportService::class, fn (Container $c) => new Services\ReportService($c->get(I\IJournalRepository::class), $c->get(I\IWorkHoursRepository::class)));
+        $c->set(Controllers\ReportController::class, fn (Container $c) => new Controllers\ReportController($c->get(Services\ReportService::class)));
     }
 }
