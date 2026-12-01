@@ -19,6 +19,11 @@ interface IInvoiceRepository
     /** @return list<array{id: int, invoice_number: string, total_cents: int}> issued and not yet paid */
     public function openInvoices(int $companyId): array;
 
+    /** The original becomes 'credited'; the credit note is settled against it. */
+    public function markCredited(int $companyId, int $invoiceId, int $creditNoteId): void;
+
+    public function markSent(int $companyId, int $invoiceId): void;
+
     public function markPaid(int $companyId, int $invoiceId): void;
 
     /** @return array{count: int, total_cents: int} */

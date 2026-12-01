@@ -47,6 +47,12 @@ final class ReportService
         ];
     }
 
+    /** @return list<array<string, mixed>> */
+    public function journal(int $companyId, int $year): array
+    {
+        return $this->journal->journalLines($companyId, $year);
+    }
+
     /** @return array<string, mixed> */
     public function incomeTax(int $companyId, int $year, int $hours, bool $starter): array
     {

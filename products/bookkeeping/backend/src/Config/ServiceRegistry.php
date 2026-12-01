@@ -66,6 +66,7 @@ final class ServiceRegistry
         ));
         self::registerBookkeepingServices($c, $db);
         self::registerBank($c, $db);
+        self::registerInvoiceExtras($c, $db);
     }
 
     private static function registerBookkeepingServices(Container $c, Database $db): void
@@ -91,9 +92,9 @@ final class ServiceRegistry
     private static function registerControllers(Container $c): void
     {
         $c->set(Controllers\AuthController::class, fn (Container $c) => new Controllers\AuthController($c->get(Services\AuthService::class)));
-        $c->set(Controllers\CompanyController::class, fn (Container $c) => new Controllers\CompanyController($c->get(Services\Interfaces\ICompanyService::class), $c->get(I\ICompanyUserRepository::class)));
+        $c->set(Controllers\CompanyController::class, fn (Container $c) => new Controllers\CompanyController($c->get(Services\Interfaces\ICompanyService::class), $c->get(I\ICompanyUserRepository::class), $c->get(I\ICompanyRepository::class)));
         $c->set(Controllers\ContactController::class, fn (Container $c) => new Controllers\ContactController($c->get(Services\ContactService::class), $c->get(I\IContactRepository::class)));
-        $c->set(Controllers\InvoiceController::class, fn (Container $c) => new Controllers\InvoiceController($c->get(Services\InvoiceService::class), $c->get(I\IInvoiceRepository::class), $c->get(I\ICompanyRepository::class)));
+        $c->set(Controllers\InvoiceController::class, fn (Container $c) => new Controllers\InvoiceController($c->get(Services\InvoiceService::class), $c->get(I\IInvoiceRepository::class), $c->get(I\ICompanyRepository::class), $c->get(Services\CreditNoteService::class), $c->get(Services\InvoiceMailService::class)));
         $c->set(Controllers\PurchaseController::class, fn (Container $c) => new Controllers\PurchaseController($c->get(Services\PurchaseService::class), $c->get(I\IPurchaseRepository::class)));
         $c->set(Controllers\VatController::class, fn (Container $c) => new Controllers\VatController($c->get(Services\VatService::class)));
         $c->set(Controllers\DashboardController::class, fn (Container $c) => new Controllers\DashboardController($c->get(Services\DashboardService::class)));
@@ -112,6 +113,18 @@ final class ServiceRegistry
         ));
         $c->set(Controllers\BankController::class, fn (Container $c) => new Controllers\BankController(
             $c->get(Services\BankService::class), $c->get(Services\BankLineService::class), $c->get(I\IBankTransactionRepository::class),
+        ));
+    }
+
+    private static function registerInvoiceExtras(Container $c, Database $db): void
+    {
+        $c->set(\ScBms\Mail\IMailer::class, fn () => getenv('APP_ENV') === 'production' ? new \ScBms\Mail\NativeMailer() : new \ScBms\Mail\ArrayMailer());
+        $c->set(Services\InvoiceMailService::class, fn (Container $c) => new Services\InvoiceMailService(
+            $c->get(I\ICompanyRepository::class), $c->get(I\IInvoiceRepository::class), $c->get(I\IAuditLogRepository::class),
+            $c->get(\ScBms\Mail\IMailer::class), getenv('MAIL_FROM') ?: 'facturen@shivacomputers.nl',
+        ));
+        $c->set(Services\CreditNoteService::class, fn (Container $c) => new Services\CreditNoteService(
+            $db, $c->get(I\IInvoiceRepository::class), $c->get(I\INumberSequenceRepository::class), $c->get(Services\Interfaces\IJournalService::class),
         ));
     }
 }

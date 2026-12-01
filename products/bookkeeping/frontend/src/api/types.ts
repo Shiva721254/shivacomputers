@@ -20,7 +20,8 @@ export interface InvoiceRow {
   invoice_date: string
   due_date: string
   total_cents: number
-  status: string
+  status: 'issued' | 'paid' | 'credited'
+  sent_at: string | null
   customer: string
 }
 

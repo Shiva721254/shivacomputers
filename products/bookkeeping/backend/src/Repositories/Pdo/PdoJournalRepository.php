@@ -67,6 +67,17 @@ final class PdoJournalRepository implements IJournalRepository
         return array_map(static fn (array $r): array => ['cents' => (int) $r['cents']] + $r, $stmt->fetchAll());
     }
 
+    public function journalLines(int $companyId, int $year): array
+    {
+        $stmt = $this->db->pdo()->prepare(
+            'SELECT e.entry_number, e.entry_date, e.description, e.reference, l.account_code, l.debit_cents, l.credit_cents, l.vat_code
+             FROM journal_entries e JOIN journal_lines l ON l.entry_id = e.id
+             WHERE e.company_id = ? AND YEAR(e.entry_date) = ? ORDER BY e.entry_number, l.line_no'
+        );
+        $stmt->execute([$companyId, $year]);
+        return $stmt->fetchAll();
+    }
+
     public function balance(int $companyId, string $accountCode): Money
     {
         $stmt = $this->db->pdo()->prepare(

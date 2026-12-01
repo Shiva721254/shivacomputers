@@ -46,6 +46,10 @@ final class RouteTable
         $r->addRoute('GET', '/invoices', new Route(InvoiceController::class, 'index', $company));
         $r->addRoute('GET', '/invoices/{invoiceId:\\d+}', new Route(InvoiceController::class, 'show', $company));
         $r->addRoute('POST', '/invoices', new Route(InvoiceController::class, 'issue', $company));
+        $r->addRoute('POST', '/invoices/{invoiceId:\\d+}/credit', new Route(InvoiceController::class, 'credit', $company));
+        $r->addRoute('POST', '/invoices/{invoiceId:\\d+}/send', new Route(InvoiceController::class, 'send', $company));
+        $r->addRoute('GET', '/settings', new Route(CompanyController::class, 'show', $company));
+        $r->addRoute('PUT', '/settings', new Route(CompanyController::class, 'updateSettings', $company));
         $r->addRoute('GET', '/purchases', new Route(PurchaseController::class, 'index', $company));
         $r->addRoute('POST', '/purchases', new Route(PurchaseController::class, 'book', $company));
         $r->addRoute('GET', '/vat', new Route(VatController::class, 'show', $company));
@@ -67,6 +71,7 @@ final class RouteTable
     {
         $r->addRoute('GET', '/profit-loss', new Route(ReportController::class, 'profitAndLoss', $company));
         $r->addRoute('GET', '/balance-sheet', new Route(ReportController::class, 'balanceSheet', $company));
+        $r->addRoute('GET', '/journal', new Route(ReportController::class, 'journal', $company));
         $r->addRoute('GET', '/income-tax', new Route(ReportController::class, 'incomeTax', $company));
     }
 }

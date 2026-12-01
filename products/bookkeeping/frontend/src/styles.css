@@ -85,3 +85,4 @@ button, a.primary, a.secondary { font: inherit; cursor: pointer; border-radius: 
 .badge--unmatched { background: var(--warn-soft); color: var(--warn); }
 .line-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .line-actions select, .line-actions input { min-width: 140px; }
 .badge--ignored { background: var(--line); color: var(--muted); }
+.badge--issued { background: var(--warn-soft); color: var(--warn); } .badge--credited { background: var(--line); color: var(--muted); }

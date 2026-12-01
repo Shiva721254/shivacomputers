@@ -25,6 +25,9 @@ interface IJournalRepository
      */
     public function accountBalances(int $companyId, ?\DateTimeImmutable $from, \DateTimeImmutable $to): array;
 
+    /** @return list<array<string, mixed>> one row per journal line in the year, in booking order (for the accountant export) */
+    public function journalLines(int $companyId, int $year): array;
+
     /** Debit minus credit for one account of one company. */
     public function balance(int $companyId, string $accountCode): Money;
 }

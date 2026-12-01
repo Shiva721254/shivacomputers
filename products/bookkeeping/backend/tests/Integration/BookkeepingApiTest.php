@@ -126,6 +126,42 @@ final class BookkeepingApiTest extends ApiTestCase
         self::assertSame(0, $tax['taxableProfitCents']);
     }
 
+    public function testCreditNoteReversesInvoiceOnce(): void
+    {
+        $company = $this->createCompany('Shiva Computers');
+        $id = $this->call('POST', "/api/companies/{$company}/invoices", $this->invoiceBody($this->createCustomer($company), 'sales_21'))->body['id'];
+        $credit = $this->call('POST', "/api/companies/{$company}/invoices/{$id}/credit");
+        self::assertSame(201, $credit->status);
+        self::assertSame(-12100, $credit->body['totalCents']);
+        self::assertSame(409, $this->call('POST', "/api/companies/{$company}/invoices/{$id}/credit")->status);
+        self::assertSame(409, $this->call('POST', "/api/companies/{$company}/invoices/{$credit->body['id']}/credit")->status);
+        $dashboard = $this->call('GET', "/api/companies/{$company}/dashboard")->body;
+        self::assertSame([0, 0, 0], [$dashboard['receivableCents'], $dashboard['openInvoices'], $dashboard['vatToReserveCents']]);
+        $detail = $this->call('GET', "/api/companies/{$company}/invoices/{$credit->body['id']}")->body['invoice'];
+        self::assertStringContainsString('Creditnota voor factuur 2027-0001', $detail['notes']);
+    }
+
+    public function testJournalExportListsEveryLine(): void
+    {
+        $company = $this->createCompany('Shiva Computers');
+        $this->call('POST', "/api/companies/{$company}/invoices", $this->invoiceBody($this->createCustomer($company), 'sales_21'));
+        $lines = $this->call('GET', "/api/companies/{$company}/reports/journal", [], ['year' => '2027'])->body['lines'];
+        self::assertCount(3, $lines);
+        self::assertSame(array_sum(array_column($lines, 'debit_cents')), array_sum(array_column($lines, 'credit_cents')));
+    }
+
+    public function testSettingsAndSendingAnInvoice(): void
+    {
+        $company = $this->createCompany('Shiva Computers');
+        self::assertSame(422, $this->call('PUT', "/api/companies/{$company}/settings", ['iban' => 'nope', 'email' => 'x'])->status);
+        $this->call('PUT', "/api/companies/{$company}/settings", ['iban' => 'NL91 ABNA 0417 1643 00', 'email' => 'shiva@example.com']);
+        self::assertSame('NL91ABNA0417164300', $this->call('GET', "/api/companies/{$company}/settings")->body['iban']);
+        $id = $this->call('POST', "/api/companies/{$company}/invoices", $this->invoiceBody($this->createCustomer($company), 'sales_21'))->body['id'];
+        self::assertSame(409, $this->call('POST', "/api/companies/{$company}/invoices/{$id}/send")->status);
+        self::assertSame(200, $this->call('POST', "/api/companies/{$company}/invoices/{$id}/send", ['to' => 'klant@example.com'])->status);
+        self::assertNotNull($this->call('GET', "/api/companies/{$company}/invoices/{$id}")->body['invoice']['sent_at']);
+    }
+
     public function testOtherCompaniesAreInvisible(): void
     {
         $this->createCompany('Shiva Computers');
