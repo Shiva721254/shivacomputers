@@ -112,6 +112,7 @@ final class HomepageArchitectureTest extends TestCase
         self::assertStringContainsString('href="/nl/contact"', $body);
         self::assertStringContainsString('href="/nl/remote-support"', substr($body, (int) strpos($body, '<footer')));
         self::assertStringContainsString('href="/nl/privacy"', substr($body, (int) strpos($body, '<footer')));
+        self::assertStringContainsString('href="https://boekhouding.shivacomputers.nl"', substr($body, (int) strpos($body, '<footer')));
     }
 
     public function testDivisionCtaTargetsAnswer(): void

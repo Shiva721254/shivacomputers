@@ -28,6 +28,7 @@ return [
     'nav.about' => 'Over',
     'nav.contact' => 'Contact',
     'nav.privacy' => 'Privacy',
+    'nav.bookkeeping' => 'Inloggen boekhouding',
     'nav.remote' => 'Hulp op afstand',
     'nav.switch_title' => 'View this page in English',
     'nav.switch' => 'English',
