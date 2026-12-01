@@ -33,7 +33,7 @@ final class ReportController
 
     public function incomeTax(Request $request): Response
     {
-        $hours = max(0, (int) ($request->query['hours'] ?? 0));
+        $hours = isset($request->query['hours']) && $request->query['hours'] !== '' ? max(0, (int) $request->query['hours']) : null;
         $starter = ($request->query['starter'] ?? '0') === '1';
         return Response::json($this->reports->incomeTax($request->routeInt('companyId'), $this->year($request), $hours, $starter));
     }

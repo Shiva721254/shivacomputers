@@ -8,12 +8,13 @@ use DateTimeImmutable;
 use ScBms\Domain\Money;
 use ScBms\Reports\IncomeTaxEstimate;
 use ScBms\Repositories\Interfaces\IJournalRepository;
+use ScBms\Repositories\Interfaces\IWorkHoursRepository;
 use ScBms\Rules\TaxYearRules;
 
 /** Year-end figures: profit and loss, balance sheet and the income tax input. */
 final class ReportService
 {
-    public function __construct(private readonly IJournalRepository $journal)
+    public function __construct(private readonly IJournalRepository $journal, private readonly IWorkHoursRepository $hours)
     {
     }
 
@@ -53,11 +54,15 @@ final class ReportService
         return $this->journal->journalLines($companyId, $year);
     }
 
-    /** @return array<string, mixed> */
-    public function incomeTax(int $companyId, int $year, int $hours, bool $starter): array
+    /**
+     * @param int|null $hours null = use the registered hours of that year
+     * @return array<string, mixed>
+     */
+    public function incomeTax(int $companyId, int $year, ?int $hours, bool $starter): array
     {
+        $hours ??= intdiv($this->hours->totalMinutes($companyId, $year), 60);
         $profit = Money::cents($this->profitAndLoss($companyId, $year)['profitCents']);
-        return ['year' => $year] + (new IncomeTaxEstimate())->calculate($profit, TaxYearRules::forYear($year), $hours, $starter);
+        return ['year' => $year, 'hours' => $hours] + (new IncomeTaxEstimate())->calculate($profit, TaxYearRules::forYear($year), $hours, $starter);
     }
 
     /**

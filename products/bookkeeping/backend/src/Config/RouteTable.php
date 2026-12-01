@@ -13,6 +13,7 @@ use ScBms\Controllers\InvoiceController;
 use ScBms\Controllers\PurchaseController;
 use ScBms\Controllers\BankController;
 use ScBms\Controllers\ReportController;
+use ScBms\Controllers\WorkHoursController;
 use ScBms\Controllers\VatController;
 use ScBms\Framework\Route;
 use ScBms\Middleware\AuthenticatedMiddleware;
@@ -34,6 +35,7 @@ final class RouteTable
         $r->addRoute('POST', '/api/companies', new Route(CompanyController::class, 'create', $user));
         $r->addGroup('/api/companies/{companyId:\d+}', static fn (RouteCollector $r) => self::companyRoutes($r, $company));
         $r->addGroup('/api/companies/{companyId:\d+}/bank', static fn (RouteCollector $r) => self::bankRoutes($r, $company));
+        $r->addGroup('/api/companies/{companyId:\d+}/hours', static fn (RouteCollector $r) => self::hourRoutes($r, $company));
         $r->addGroup('/api/companies/{companyId:\d+}/reports', static fn (RouteCollector $r) => self::reportRoutes($r, $company));
     }
 
@@ -73,5 +75,13 @@ final class RouteTable
         $r->addRoute('GET', '/balance-sheet', new Route(ReportController::class, 'balanceSheet', $company));
         $r->addRoute('GET', '/journal', new Route(ReportController::class, 'journal', $company));
         $r->addRoute('GET', '/income-tax', new Route(ReportController::class, 'incomeTax', $company));
+    }
+
+    /** @param list<class-string> $company */
+    private static function hourRoutes(RouteCollector $r, array $company): void
+    {
+        $r->addRoute('GET', '', new Route(WorkHoursController::class, 'index', $company));
+        $r->addRoute('POST', '', new Route(WorkHoursController::class, 'add', $company));
+        $r->addRoute('DELETE', '/{hourId:\\d+}', new Route(WorkHoursController::class, 'delete', $company));
     }
 }

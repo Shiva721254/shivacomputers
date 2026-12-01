@@ -25,31 +25,18 @@ final class ServiceRegistry
         self::registerControllers($c);
     }
 
+    /** Every repository follows the naming rule Interfaces\IXRepository => Pdo\PdoXRepository. */
+    private const REPOSITORIES = [
+        'Company', 'Account', 'Journal', 'NumberSequence', 'PeriodLock', 'AuditLog', 'User', 'CompanyUser',
+        'Contact', 'Invoice', 'Purchase', 'LoginAttempt', 'BankTransaction', 'WorkHours',
+    ];
+
     private static function registerRepositories(Container $c): void
     {
-        foreach (self::repositoryMap() as $interface => $class) {
-            $c->set($interface, fn (Container $c) => new $class($c->get(Database::class)));
+        foreach (self::REPOSITORIES as $name) {
+            $class = "ScBms\\Repositories\\Pdo\\Pdo{$name}Repository";
+            $c->set("ScBms\\Repositories\\Interfaces\\I{$name}Repository", fn (Container $c) => new $class($c->get(Database::class)));
         }
-    }
-
-    /** @return array<class-string, class-string> interface => PDO implementation */
-    private static function repositoryMap(): array
-    {
-        return [
-            I\ICompanyRepository::class => Pdo\PdoCompanyRepository::class,
-            I\IAccountRepository::class => Pdo\PdoAccountRepository::class,
-            I\IJournalRepository::class => Pdo\PdoJournalRepository::class,
-            I\INumberSequenceRepository::class => Pdo\PdoNumberSequenceRepository::class,
-            I\IPeriodLockRepository::class => Pdo\PdoPeriodLockRepository::class,
-            I\IAuditLogRepository::class => Pdo\PdoAuditLogRepository::class,
-            I\IUserRepository::class => Pdo\PdoUserRepository::class,
-            I\ICompanyUserRepository::class => Pdo\PdoCompanyUserRepository::class,
-            I\IContactRepository::class => Pdo\PdoContactRepository::class,
-            I\IInvoiceRepository::class => Pdo\PdoInvoiceRepository::class,
-            I\IPurchaseRepository::class => Pdo\PdoPurchaseRepository::class,
-            I\ILoginAttemptRepository::class => Pdo\PdoLoginAttemptRepository::class,
-            I\IBankTransactionRepository::class => Pdo\PdoBankTransactionRepository::class,
-        ];
     }
 
     private static function registerServices(Container $c, Database $db): void
@@ -102,7 +89,9 @@ final class ServiceRegistry
 
     private static function registerBank(Container $c, Database $db): void
     {
-        $c->set(Services\ReportService::class, fn (Container $c) => new Services\ReportService($c->get(I\IJournalRepository::class)));
+        $c->set(Services\WorkHoursService::class, fn (Container $c) => new Services\WorkHoursService($c->get(I\IWorkHoursRepository::class)));
+        $c->set(Controllers\WorkHoursController::class, fn (Container $c) => new Controllers\WorkHoursController($c->get(Services\WorkHoursService::class)));
+        $c->set(Services\ReportService::class, fn (Container $c) => new Services\ReportService($c->get(I\IJournalRepository::class), $c->get(I\IWorkHoursRepository::class)));
         $c->set(Controllers\ReportController::class, fn (Container $c) => new Controllers\ReportController($c->get(Services\ReportService::class)));
         $c->set(Services\BankService::class, fn (Container $c) => new Services\BankService(
             $db, $c->get(I\IBankTransactionRepository::class), $c->get(I\IInvoiceRepository::class), $c->get(Services\Interfaces\IJournalService::class),

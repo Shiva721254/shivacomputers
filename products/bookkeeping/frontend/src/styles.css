@@ -86,3 +86,5 @@ button, a.primary, a.secondary { font: inherit; cursor: pointer; border-radius: 
 .line-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .line-actions select, .line-actions input { min-width: 140px; }
 .badge--ignored { background: var(--line); color: var(--muted); }
 .badge--issued { background: var(--warn-soft); color: var(--warn); } .badge--credited { background: var(--line); color: var(--muted); }
+.progress { height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.progress__bar { height: 100%; background: var(--accent); } .progress__bar--warn { background: var(--warn); }

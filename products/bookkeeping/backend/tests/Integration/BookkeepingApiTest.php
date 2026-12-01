@@ -162,6 +162,19 @@ final class BookkeepingApiTest extends ApiTestCase
         self::assertNotNull($this->call('GET', "/api/companies/{$company}/invoices/{$id}")->body['invoice']['sent_at']);
     }
 
+    public function testHoursRegistrationAndProgress(): void
+    {
+        $company = $this->createCompany('Shiva Computers');
+        self::assertSame(422, $this->call('POST', "/api/companies/{$company}/hours", ['date' => '2027-01-04', 'hours' => '0'])->status);
+        $id = $this->call('POST', "/api/companies/{$company}/hours", ['date' => '2027-01-04', 'hours' => '7,5', 'description' => 'Repairs'])->body['id'];
+        $this->call('POST', "/api/companies/{$company}/hours", ['date' => '2027-01-05', 'hours' => '4']);
+        $overview = $this->call('GET', "/api/companies/{$company}/hours", [], ['year' => '2027'])->body;
+        self::assertCount(2, $overview['entries']);
+        self::assertEqualsWithDelta(11.5, $overview['progress']['hours'], 0.001);
+        self::assertSame(200, $this->call('DELETE', "/api/companies/{$company}/hours/{$id}")->status);
+        self::assertSame(404, $this->call('DELETE', "/api/companies/{$company}/hours/{$id}")->status);
+    }
+
     public function testOtherCompaniesAreInvisible(): void
     {
         $this->createCompany('Shiva Computers');

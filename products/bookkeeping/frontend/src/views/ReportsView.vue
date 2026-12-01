@@ -12,13 +12,12 @@ interface Row { code: string; name_nl: string; name_en: string; cents: number }
 interface ProfitLoss { revenue: Row[]; expenses: Row[]; revenueCents: number; expenseCents: number; profitCents: number }
 interface Balance { date: string; assets: Row[]; liabilities: Row[]; equity: Row[]; assetsCents: number; liabilitiesAndEquityCents: number }
 interface IncomeTax {
-  profitCents: number; urencriteriumMet: boolean; hoursRequired: number
+  hours: number; profitCents: number; urencriteriumMet: boolean; hoursRequired: number
   ondernemersaftrekCents: number; mkbWinstvrijstellingCents: number; taxableProfitCents: number
 }
 
 const { error, run } = useAction()
 const year = ref(Math.max(2027, new Date().getFullYear()))
-const hours = ref(0)
 const starter = ref(false)
 const pl = ref<ProfitLoss | null>(null)
 const balance = ref<Balance | null>(null)
@@ -47,10 +46,10 @@ async function load(): Promise<void> {
   const q = `year=${year.value}`
   pl.value = await api<ProfitLoss>('GET', `${companyPath('/reports/profit-loss')}?${q}`)
   balance.value = await api<Balance>('GET', `${companyPath('/reports/balance-sheet')}?date=${year.value}-12-31`)
-  tax.value = await api<IncomeTax>('GET', `${companyPath('/reports/income-tax')}?${q}&hours=${hours.value}&starter=${starter.value ? 1 : 0}`)
+  tax.value = await api<IncomeTax>('GET', `${companyPath('/reports/income-tax')}?${q}&starter=${starter.value ? 1 : 0}`)
 }
 
-watch([year, hours, starter], () => run(load))
+watch([year, starter], () => run(load))
 onMounted(() => run(load))
 </script>
 
@@ -101,7 +100,7 @@ onMounted(() => run(load))
     <div v-if="tax" class="card form">
       <h2>{{ t('incomeTax') }} {{ year }}</h2>
       <div class="row">
-        <label>{{ t('hoursWorked') }}<input v-model.number="hours" type="number" min="0" step="1" /></label>
+        <p>{{ t('registeredHours') }}: <strong>{{ tax.hours }}</strong> · <RouterLink to="/hours">{{ t('hours') }} →</RouterLink></p>
         <label class="check"><input v-model="starter" type="checkbox" /> {{ t('starter') }}</label>
       </div>
       <dl class="totals">
