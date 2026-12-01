@@ -818,6 +818,7 @@ public sealed partial class GovernanceApprovalService(IGovernanceStore store, St
                 {
                     s.Add(GrantRevocation.Create(projectId, grantId, RevocationKind.OwnerRevoked, c.UserId, s.Now, reason, op));
                     s.Add(GovKernel.Audit(c, evt, AuditOutcome.Succeeded, projectId, $"grant {grant.GrantDigest[..12]} revoked", s.Now, op));
+                    await CancelGrantExecutionsAsync(s, c, grantId, $"Grant {grant.GrantDigest[..12]} revoked", op);
                     await s.FlushAsync();
                 }
 
@@ -867,51 +868,7 @@ public sealed partial class GovernanceApprovalService(IGovernanceStore store, St
                 return GovKernel.Fail<EvaluationDto>(s, c, 429, "rate_limited", $"At most {PreviewsPerMinute} previews per minute.", QuotaRejectedEvent, projectId);
             }
 
-            var proposal = (await s.FirstAsync(s.Query<ApprovalProposal>().Where(p => p.Id == grant.ProposalId)))!;
-            var doc = ProposalDocuments.Parse(proposal.CanonicalDocument);
-            var st = new Standing();
-            var revocation = await s.FirstAsync(s.Query<GrantRevocation>().Where(x => x.GrantId == grantId));
-            if (revocation?.Kind == RevocationKind.OwnerRevoked)
-            {
-                st.Add(DecisionCodes.GrantRevoked, "OWNER_REVOKED");
-            }
-            else if (revocation?.Kind == RevocationKind.MaterialDrift)
-            {
-                st.Add(DecisionCodes.BaselineDrift, "MATERIAL_DRIFT_RECORDED");
-            }
-
-            if (s.Now >= grant.ExpiresAt)
-            {
-                st.Add(DecisionCodes.GrantExpired, "EXPIRED");
-            }
-
-            if (!await GovernancePolicyEvaluator.VerifyIntegrityAsync(s, grant, proposal, doc))
-            {
-                st.Add(DecisionCodes.GrantDigestMismatch, "PROJECTION_OR_DIGEST_MISMATCH");
-            }
-            else
-            {
-                var standing = await GovernancePolicyEvaluator.CheckStandingAsync(s, doc, grant.GlobalEpoch, grant.ProjectEpoch, staleThreshold.Value);
-                foreach (var d in standing.Diagnostics)
-                {
-                    st.Add(standing.Reasons.First(code => DiagnosticBelongs(code, d.Code)), d.Code, d.BindingKey, d.Path);
-                }
-
-                foreach (var code in standing.Reasons.Where(x => !st.Reasons.Contains(x)))
-                {
-                    st.Reasons.Add(code);
-                }
-
-                if (standing.MaterialDrift is { } drift && revocation is null)
-                {
-                    s.Add(GrantRevocation.Create(projectId, grantId, RevocationKind.MaterialDrift, null, s.Now, "Material drift observed: " + drift, Guid.CreateVersion7()));
-                    s.Add(AuditEvent.Record("system:governance", "governance.grant.material_drift", AuditOutcome.Failed, c.Actor.CorrelationId, s.Now,
-                        projectId: projectId, detail: $"grant {grant.GrantDigest[..12]} invalidated: {drift}"));
-                }
-            }
-
-            var (_, assurance) = await GovernancePolicyEvaluator.CheckRequestAsync(s, doc, r, st);
-            var decision = GovernancePolicyEvaluator.Decide(st);
+            var (decision, st, assurance) = await EvaluateGrantAsync(s, c, projectId, grant, r);
             var evaluationId = Guid.CreateVersion7();
             var reasons = st.Ordered;
             s.Add(GovKernel.Audit(c, evt, decision == "PreviewAllowed" ? AuditOutcome.Succeeded : AuditOutcome.Denied, projectId,
@@ -920,6 +877,61 @@ public sealed partial class GovernanceApprovalService(IGovernanceStore store, St
             return GovResult<EvaluationDto>.Ok(new EvaluationDto(evaluationId, grantId, grant.ProposalDigest, decision, reasons, st.Diagnostics.Take(50).ToList(),
                 s.Now, nameof(ProviderMode.Synthetic), assurance, ExecutionAllowed: false));
         }, ct);
+
+    /// <summary>
+    /// The full policy evaluation of one exact request under one grant (shared by previews and P03 admission). Records
+    /// observed material drift once. The caller decides what the decision means: previews never authorize anything.
+    /// </summary>
+    private async Task<(string Decision, Standing Findings, string Assurance)> EvaluateGrantAsync(IGovernanceSession s, GovCaller c, Guid projectId,
+        ExecutionGrant grant, EvaluateRequest r)
+    {
+        var grantId = grant.Id;
+        var proposal = (await s.FirstAsync(s.Query<ApprovalProposal>().Where(p => p.Id == grant.ProposalId)))!;
+        var doc = ProposalDocuments.Parse(proposal.CanonicalDocument);
+        var st = new Standing();
+        var revocation = await s.FirstAsync(s.Query<GrantRevocation>().Where(x => x.GrantId == grantId));
+        if (revocation?.Kind == RevocationKind.OwnerRevoked)
+        {
+            st.Add(DecisionCodes.GrantRevoked, "OWNER_REVOKED");
+        }
+        else if (revocation?.Kind == RevocationKind.MaterialDrift)
+        {
+            st.Add(DecisionCodes.BaselineDrift, "MATERIAL_DRIFT_RECORDED");
+        }
+
+        if (s.Now >= grant.ExpiresAt)
+        {
+            st.Add(DecisionCodes.GrantExpired, "EXPIRED");
+        }
+
+        if (!await GovernancePolicyEvaluator.VerifyIntegrityAsync(s, grant, proposal, doc))
+        {
+            st.Add(DecisionCodes.GrantDigestMismatch, "PROJECTION_OR_DIGEST_MISMATCH");
+        }
+        else
+        {
+            var standing = await GovernancePolicyEvaluator.CheckStandingAsync(s, doc, grant.GlobalEpoch, grant.ProjectEpoch, staleThreshold.Value);
+            foreach (var d in standing.Diagnostics)
+            {
+                st.Add(standing.Reasons.First(code => DiagnosticBelongs(code, d.Code)), d.Code, d.BindingKey, d.Path);
+            }
+
+            foreach (var code in standing.Reasons.Where(x => !st.Reasons.Contains(x)))
+            {
+                st.Reasons.Add(code);
+            }
+
+            if (standing.MaterialDrift is { } drift && revocation is null)
+            {
+                s.Add(GrantRevocation.Create(projectId, grantId, RevocationKind.MaterialDrift, null, s.Now, "Material drift observed: " + drift, Guid.CreateVersion7()));
+                s.Add(AuditEvent.Record("system:governance", "governance.grant.material_drift", AuditOutcome.Failed, c.Actor.CorrelationId, s.Now,
+                    projectId: projectId, detail: $"grant {grant.GrantDigest[..12]} invalidated: {drift}"));
+            }
+        }
+
+        var (_, assurance) = await GovernancePolicyEvaluator.CheckRequestAsync(s, doc, r, st);
+        return (GovernancePolicyEvaluator.Decide(st), st, assurance);
+    }
 
     private static bool DiagnosticBelongs(string reason, string diagnostic) => (reason, diagnostic) switch
     {
@@ -1191,6 +1203,10 @@ public sealed partial class GovernanceApprovalService(IGovernanceStore store, St
 
                 target.Set(stop, clean, c.UserId, s.Now);
                 s.Add(GovKernel.Audit(c, evt, AuditOutcome.Succeeded, projectId, $"{target.ScopeKey} stopped={target.IsStopped} epoch {target.Epoch}", s.Now, op));
+                if (stop)
+                {
+                    await CancelActiveExecutionsAsync(s, c, projectId, $"Emergency stop ({target.ScopeKey}, epoch {target.Epoch})", op);
+                }
                 return GovResult<ControlDto>.Ok(ToDto(target, projectId is null ? target.IsStopped : global.IsStopped), target.Version);
             }, async (_, status) => GovKernel.Replayed(await ControlResult(s, projectId), status), _ => null);
         }, ct);

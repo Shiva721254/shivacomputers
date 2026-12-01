@@ -1,6 +1,6 @@
 # Phase 3 plan — SDM-P03 Execution Lifecycle (proposal for owner approval)
 
-Status: **proposal**. Nothing in this document is built until the owner approves it.
+Status: **approved by the owner on 1 Dec 2026.** Progress: T00 done, F01 done (scenarios P03-T01…T06; 331/331 tests pass).
 
 ## Goal
 Let an approved grant turn into real, *contained* work: a task is executed by an agent in an isolated workspace,

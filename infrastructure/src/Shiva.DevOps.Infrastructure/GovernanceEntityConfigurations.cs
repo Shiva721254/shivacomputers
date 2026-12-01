@@ -471,3 +471,34 @@ internal sealed class HandoffCheckpointConfiguration : IEntityTypeConfiguration<
         b.HasIndex(x => new { x.ProjectId, x.GrantId });
     }
 }
+
+/// <summary>SDM-P03-F01. Mutable state row (no DELETE/TRUNCATE for the runtime role); every transition is audited.</summary>
+internal sealed class ExecutionRequestConfiguration : IEntityTypeConfiguration<ExecutionRequest>
+{
+    public void Configure(EntityTypeBuilder<ExecutionRequest> b)
+    {
+        b.ToTable("execution_requests", t =>
+        {
+            t.HasCheckConstraint("ck_execution_requests_state", Checks.EnumIn<ExecutionState>("state"));
+            t.HasCheckConstraint("ck_execution_requests_operation", "operation IN ('LocalImplement', 'LocalVerify')");
+            t.HasCheckConstraint("ck_execution_requests_finished", "(state IN ('Admitted', 'Running')) = (finished_at IS NULL)");
+            t.HasCheckConstraint("ck_execution_requests_version", "version >= 1");
+        });
+        b.HasKey(x => x.Id);
+        b.Ignore(x => x.IsActive);
+        b.Property(x => x.Operation).HasConversion<string>().HasMaxLength(24);
+        b.Property(x => x.State).HasConversion<string>().HasMaxLength(16);
+        b.Property(x => x.BindingKey).HasMaxLength(200).IsRequired();
+        b.Property(x => x.TargetRef).HasMaxLength(255).IsRequired();
+        b.Property(x => x.EvaluationReasons).HasMaxLength(2000).IsRequired();
+        b.Property(x => x.FinishReason).HasMaxLength(500);
+        b.Property(x => x.Version).IsConcurrencyToken();
+        GovChecks.ProjectKeyed(b);
+        b.HasOne<ExecutionGrant>().WithMany().HasForeignKey(x => new { x.ProjectId, x.GrantId }).HasPrincipalKey(g => new { g.ProjectId, g.Id }).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<DevelopmentTask>().WithMany().HasForeignKey(x => new { x.ProjectId, x.TaskId }).HasPrincipalKey(t => new { t.ProjectId, t.Id }).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<AppUser>().WithMany().HasForeignKey(x => x.RequestedBy).OnDelete(DeleteBehavior.Restrict);
+        // At most one active execution per task, enforced by the database as well as by the service.
+        b.HasIndex(x => x.TaskId).IsUnique().HasFilter("state IN ('Admitted', 'Running')").HasDatabaseName("ux_execution_requests_one_active_per_task");
+        b.HasIndex(x => new { x.ProjectId, x.State });
+    }
+}

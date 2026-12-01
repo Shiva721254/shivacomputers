@@ -40,13 +40,13 @@ public sealed class GovernancePersistenceTests
     {
         await using var db = await TestDatabase.CreateAsync();
         var all = await db.ScalarAsync<long>("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'sdm' AND table_type = 'BASE TABLE'");
-        Assert.Equal(38 + 7 + 1, all);   // 16 Phase 1 + 22 governance application tables, 7 Identity, EF history
+        Assert.Equal(38 + 1 + 7 + 1, all);   // 16 Phase 1 + 22 governance + 1 execution (P03) application tables, 7 Identity, EF history
         foreach (var t in GovernanceTables)
         {
             Assert.Equal(1L, await db.ScalarAsync<long>($"SELECT count(*) FROM information_schema.tables WHERE table_schema = 'sdm' AND table_name = '{t}'"));
         }
 
-        Assert.Equal(2L, await db.ScalarAsync<long>("SELECT count(*) FROM sdm.__ef_migrations_history"));
+        Assert.Equal(3L, await db.ScalarAsync<long>("SELECT count(*) FROM sdm.__ef_migrations_history"));
         Assert.Equal(1L, await db.ScalarAsync<long>("SELECT count(*) FROM sdm.governance_controls WHERE scope_key = 'global' AND NOT is_stopped AND epoch = 1"));
         Assert.Equal(0L, await db.ScalarAsync<long>("SELECT count(*) FROM sdm.identity_users"));
 
@@ -77,10 +77,10 @@ public sealed class GovernancePersistenceTests
         var refsBefore = await db.ScalarAsync<string>("SELECT string_agg(ref_name || ':' || commit_sha, ',' ORDER BY ref_name, commit_sha) FROM sdm.repository_refs");
         Assert.NotEqual("", refsBefore);
 
-        await MigrateToAsync(db, null);   // additive GovernanceFoundation with the separate migrator role
+        await MigrateToAsync(db, null);   // additive GovernanceFoundation + ExecutionFoundation with the separate migrator role
         Assert.Equal(before, await Snapshot());
         Assert.Equal(refsBefore, await db.ScalarAsync<string>("SELECT string_agg(ref_name || ':' || commit_sha, ',' ORDER BY ref_name, commit_sha) FROM sdm.repository_refs"));
-        Assert.Equal(46L, await db.ScalarAsync<long>("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'sdm' AND table_type = 'BASE TABLE'"));
+        Assert.Equal(47L, await db.ScalarAsync<long>("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'sdm' AND table_type = 'BASE TABLE'"));
         Assert.False(await db.ScalarAsync<bool>("SELECT has_table_privilege('sdm_app', 'sdm.audit_events', 'UPDATE')"));
         await Assert.ThrowsAsync<PostgresException>(() => db.ExecAsync("DELETE FROM sdm.audit_events", db.MigratorConnection));
 
