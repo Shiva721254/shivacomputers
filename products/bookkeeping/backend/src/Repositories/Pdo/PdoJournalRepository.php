@@ -54,6 +54,19 @@ final class PdoJournalRepository implements IJournalRepository
         return Money::cents((int) $stmt->fetchColumn());
     }
 
+    public function accountBalances(int $companyId, ?\DateTimeImmutable $from, \DateTimeImmutable $to): array
+    {
+        $stmt = $this->db->pdo()->prepare(
+            'SELECT a.code, a.name_nl, a.name_en, a.type, SUM(l.debit_cents - l.credit_cents) AS cents
+             FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id
+             JOIN accounts a ON a.company_id = e.company_id AND a.code = l.account_code
+             WHERE e.company_id = ? AND e.entry_date BETWEEN ? AND ?
+             GROUP BY a.code, a.name_nl, a.name_en, a.type HAVING cents <> 0 ORDER BY a.code'
+        );
+        $stmt->execute([$companyId, $from?->format('Y-m-d') ?? '1900-01-01', $to->format('Y-m-d')]);
+        return array_map(static fn (array $r): array => ['cents' => (int) $r['cents']] + $r, $stmt->fetchAll());
+    }
+
     public function balance(int $companyId, string $accountCode): Money
     {
         $stmt = $this->db->pdo()->prepare(

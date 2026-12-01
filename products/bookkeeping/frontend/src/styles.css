@@ -57,9 +57,16 @@ button, a.primary, a.secondary { font: inherit; cursor: pointer; border-radius: 
 .setup code { background: var(--accent-soft); padding: 2px 6px; border-radius: 4px; word-break: break-all; }
 .lead { font-size: 1.05rem; margin-top: 0; }
 @media (max-width: 760px) {
-  .shell--nav { grid-template-columns: 1fr; } .nav { flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 1px solid var(--line); }
-  .nav__bottom { margin: 0; flex-direction: row; } .main { padding: 18px; } .lines__row { grid-template-columns: 1fr 1fr; }
+  .shell--nav { grid-template-columns: 1fr; }
+  .nav { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 6px; border-right: none; border-bottom: 1px solid var(--line); padding: 12px; }
+  .nav__brand { margin: 0 8px 0 0; } .nav__company { margin: 0 auto 0 0; }
+  .nav__link { padding: 6px 10px; }
+  .nav__bottom { margin: 0; flex-direction: row; gap: 12px; width: 100%; justify-content: flex-end; }
+  .main { padding: 18px; } .lines__row { grid-template-columns: 1fr 1fr; }
+  .page__header .primary, .page__header .secondary { padding: 8px 12px; }
 }
+.two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.total-row td { border-top: 2px solid var(--ink); }
 .qr { display: block; margin: 8px auto; border-radius: 8px; background: #fff; padding: 6px; }
 .secret { font-size: 1rem; letter-spacing: .08em; }
 .invoice-doc { display: flex; flex-direction: column; gap: 20px; max-width: 800px; }

@@ -19,6 +19,12 @@ interface IJournalRepository
     /** Debit minus credit over all accounts of one type, optionally within a period. */
     public function balanceByType(int $companyId, \ScBms\Domain\AccountType $type, ?Period $period = null): Money;
 
+    /**
+     * Debit minus credit per account with bookings between the dates (from = null: since the start).
+     * @return list<array{code: string, name_nl: string, name_en: string, type: string, cents: int}>
+     */
+    public function accountBalances(int $companyId, ?\DateTimeImmutable $from, \DateTimeImmutable $to): array;
+
     /** Debit minus credit for one account of one company. */
     public function balance(int $companyId, string $accountCode): Money;
 }
