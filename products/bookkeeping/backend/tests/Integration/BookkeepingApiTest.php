@@ -206,8 +206,14 @@ final class BookkeepingApiTest extends ApiTestCase
         self::assertSame('2027', $vat['period']);
         self::assertSame('2028-03-31', $vat['deadline']);
         self::assertSame(2100 - 1050, $vat['balanceCents']);
+        self::assertFalse($vat['filed']);
+        self::assertSame(['2026-12-31', '2028-01-01'], [$vat['previousDate'], $vat['nextDate']]);
+        self::assertSame(['ok', 10000], [$vat['kor']['status'], $vat['kor']['turnoverCents']]);
+        self::assertSame(['1a_omzet' => 100, '1a_btw' => 21], array_intersect_key($vat['form'], ['1a_omzet' => 0, '1a_btw' => 0]));
         $this->call('POST', "/api/companies/{$company}/vat/filed", ['date' => '2027-06-01']);
         self::assertSame(409, $this->call('POST', "/api/companies/{$company}/purchases", $this->purchaseBody())->status);
+        self::assertTrue($this->call('GET', "/api/companies/{$company}/vat", [], ['date' => '2027-06-01'])->body['filed']);
+        self::assertNull($this->call('GET', "/api/companies/{$company}/vat", [], ['date' => '2031-06-01'])->body['kor']);   // no rules for 2031 yet
     }
 
     /** @return array<string, mixed> */
