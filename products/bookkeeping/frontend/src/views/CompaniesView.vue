@@ -37,8 +37,9 @@ async function create(): Promise<void> {
         <button class="list__item" @click="open(company.id)">{{ company.name }}<span class="muted">{{ company.role }}</span></button>
       </li>
     </ul>
-    <button v-if="!showForm" class="secondary" @click="showForm = true">+ {{ t('newCompany') }}</button>
-    <form v-else class="card form" @submit.prevent="create">
+    <!-- The form is open by default only for a first company; otherwise it waits behind "+ Add company". -->
+    <button v-if="!showForm && session.companies.length > 0" class="secondary" @click="showForm = true">+ {{ t('newCompany') }}</button>
+    <form v-if="showForm || session.companies.length === 0" class="card form" @submit.prevent="create">
       <label>{{ t('name') }}<input v-model="form.name" required /></label>
       <label>{{ t('address') }}<input v-model="form.address" /></label>
       <div class="row">

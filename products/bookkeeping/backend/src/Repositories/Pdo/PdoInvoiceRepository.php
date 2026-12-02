@@ -32,7 +32,7 @@ final class PdoInvoiceRepository implements IInvoiceRepository
     public function listForCompany(int $companyId): array
     {
         $stmt = $this->db->pdo()->prepare(
-            'SELECT i.id, i.invoice_number, i.invoice_date, i.due_date, i.total_cents, i.status, c.name AS customer
+            'SELECT i.id, i.invoice_number, i.invoice_date, i.due_date, i.total_cents, i.status, i.sent_at, c.name AS customer
              FROM invoices i JOIN contacts c ON c.id = i.contact_id WHERE i.company_id = ? ORDER BY i.invoice_date DESC, i.id DESC'
         );
         $stmt->execute([$companyId]);
@@ -42,8 +42,8 @@ final class PdoInvoiceRepository implements IInvoiceRepository
     public function findDetail(int $companyId, int $invoiceId): ?array
     {
         $stmt = $this->db->pdo()->prepare(
-            'SELECT i.id, i.invoice_number, i.invoice_date, i.supply_date, i.due_date, i.notes, i.total_cents, i.status,
-                    c.name AS customer_name, c.address AS customer_address, c.vat_number AS customer_vat_number, c.country AS customer_country
+            'SELECT i.id, i.contact_id, i.invoice_number, i.invoice_date, i.supply_date, i.due_date, i.notes, i.total_cents, i.status, i.credits_invoice_id, i.sent_at,
+                    c.name AS customer_name, c.email AS customer_email, c.address AS customer_address, c.vat_number AS customer_vat_number, c.country AS customer_country
              FROM invoices i JOIN contacts c ON c.id = i.contact_id WHERE i.company_id = ? AND i.id = ?'
         );
         $stmt->execute([$companyId, $invoiceId]);
@@ -55,7 +55,7 @@ final class PdoInvoiceRepository implements IInvoiceRepository
     private function findLines(int $invoiceId): array
     {
         $stmt = $this->db->pdo()->prepare(
-            'SELECT line_no, description, net_cents, vat_code, vat_cents FROM invoice_lines WHERE invoice_id = ? ORDER BY line_no'
+            'SELECT line_no, description, net_cents, vat_code, vat_cents, account_code FROM invoice_lines WHERE invoice_id = ? ORDER BY line_no'
         );
         $stmt->execute([$invoiceId]);
         return $stmt->fetchAll();
@@ -66,6 +66,18 @@ final class PdoInvoiceRepository implements IInvoiceRepository
         $stmt = $this->db->pdo()->prepare("SELECT id, invoice_number, total_cents FROM invoices WHERE company_id = ? AND status = 'issued'");
         $stmt->execute([$companyId]);
         return array_map(static fn (array $r): array => ['id' => (int) $r['id'], 'invoice_number' => $r['invoice_number'], 'total_cents' => (int) $r['total_cents']], $stmt->fetchAll());
+    }
+
+    public function markCredited(int $companyId, int $invoiceId, int $creditNoteId): void
+    {
+        $this->db->pdo()->prepare("UPDATE invoices SET status = 'credited' WHERE company_id = ? AND id = ?")->execute([$companyId, $invoiceId]);
+        $this->db->pdo()->prepare("UPDATE invoices SET status = 'paid', credits_invoice_id = ? WHERE company_id = ? AND id = ?")
+            ->execute([$invoiceId, $companyId, $creditNoteId]);
+    }
+
+    public function markSent(int $companyId, int $invoiceId): void
+    {
+        $this->db->pdo()->prepare('UPDATE invoices SET sent_at = NOW() WHERE company_id = ? AND id = ?')->execute([$companyId, $invoiceId]);
     }
 
     public function markPaid(int $companyId, int $invoiceId): void

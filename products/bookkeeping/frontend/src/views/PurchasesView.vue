@@ -5,6 +5,7 @@ import { api } from '../api/client'
 import type { DocumentLineInput, PurchaseRow } from '../api/types'
 import ErrorBanner from '../components/ErrorBanner.vue'
 import LineEditor from '../components/LineEditor.vue'
+import ReceiptCell from '../components/ReceiptCell.vue'
 import { useAction } from '../components/useAction'
 import { formatDate } from '../dates'
 import { t } from '../i18n'
@@ -54,10 +55,11 @@ onMounted(() => run(load))
       </div>
     </form>
     <table v-if="purchases.length" class="table">
-      <thead><tr><th>{{ t('date') }}</th><th>{{ t('reference') }}</th><th class="num">{{ t('total') }}</th></tr></thead>
+      <thead><tr><th>{{ t('date') }}</th><th>{{ t('reference') }}</th><th class="num">{{ t('total') }}</th><th>{{ t('receipt') }}</th></tr></thead>
       <tbody>
         <tr v-for="p in purchases" :key="p.id">
           <td>{{ formatDate(p.purchase_date) }}</td><td>{{ p.reference }}</td><td class="num">{{ formatCents(p.total_cents) }}</td>
+          <td><ReceiptCell :purchase-id="p.id" :document-id="p.document_id" @done="run(load)" /></td>
         </tr>
       </tbody>
     </table>

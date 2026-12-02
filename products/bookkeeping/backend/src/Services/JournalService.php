@@ -38,7 +38,8 @@ final class JournalService implements IJournalService
         $this->assertAccountsExist($entry);
         return $this->db->transaction(function () use ($entry, $userId): int {
             $this->assertPeriodOpen($entry);
-            $number = $this->numbers->next($entry->companyId, self::SEQUENCE_KIND, (int) $entry->date->format('Y'));
+            // One continuous series over all years: entry numbers are unique per company.
+            $number = $this->numbers->next($entry->companyId, self::SEQUENCE_KIND, 0);
             $id = $this->journal->save($entry, $number);
             $this->audit->record($entry->companyId, $userId, 'journal.posted', 'journal_entry', (string) $id, [
                 'number' => $number, 'description' => $entry->description, 'total_cents' => $entry->totalDebit()->cents,

@@ -10,5 +10,7 @@ interface ICompanyRepository
 {
     public function create(Company $company): int;
 
+    public function updateSettings(int $id, string $iban, string $email): void;
+
     public function findById(int $id): ?Company;
 }

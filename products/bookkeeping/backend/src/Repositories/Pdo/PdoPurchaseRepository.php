@@ -26,7 +26,7 @@ final class PdoPurchaseRepository implements IPurchaseRepository
     public function listForCompany(int $companyId): array
     {
         $stmt = $this->db->pdo()->prepare(
-            'SELECT id, reference, purchase_date, total_cents, paid_from_bank FROM purchases WHERE company_id = ? ORDER BY purchase_date DESC, id DESC'
+            'SELECT id, reference, purchase_date, total_cents, paid_from_bank, document_id FROM purchases WHERE company_id = ? ORDER BY purchase_date DESC, id DESC'
         );
         $stmt->execute([$companyId]);
         return $stmt->fetchAll();

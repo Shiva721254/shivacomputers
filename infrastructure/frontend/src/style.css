@@ -136,3 +136,7 @@ pre.doc { background: #0f1729; color: #e6ebf5; padding: 0.75rem; border-radius: 
 .revision { border-top: 1px solid var(--border); padding-top: 0.5rem; }
 h3 { font-size: 1rem; margin: 1rem 0 0.5rem; }
 .table-wrap { position: relative; } /* keeps visually hidden labels inside the scroll container */
+
+/* Phase 3 executions */
+.link-button { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }
+.code-block { max-height: 24rem; overflow: auto; padding: .75rem; background: #f6f8fa; border-radius: 6px; font-size: .8rem; white-space: pre; }

@@ -2,6 +2,7 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.FileProviders;
 using Shiva.DevOps.Application;
+using Shiva.DevOps.Domain;
 using Shiva.DevOps.Infrastructure;
 
 namespace Shiva.DevOps.Api;
@@ -34,7 +35,7 @@ public class Program
         return 0;
     }
 
-    private static bool IsCommand(string arg) => arg is "migrate" or "seed-synthetic" or "provision-user";
+    private static bool IsCommand(string arg) => arg is "migrate" or "seed-synthetic" or "provision-user" or "grant-membership";
 
     public static WebApplication Build(WebApplicationBuilder builder)
     {
@@ -136,6 +137,18 @@ public class Program
         {
             var installation = await setup.EnsureSyntheticInstallationAsync(CancellationToken.None);
             Console.WriteLine($"Synthetic installation ready: {installation.Id}");
+            return 0;
+        }
+
+        if (args[0] == "grant-membership")
+        {
+            if (args.Length < 4 || !Enum.TryParse<ProjectRole>(args[3], out var role) || !Enum.IsDefined(role))
+            {
+                Console.Error.WriteLine("Usage: grant-membership EMAIL PROJECT_CODE Auditor|Observer");
+                return 2;
+            }
+
+            Console.WriteLine(await setup.GrantMembershipByEmailAsync(args[1], args[2], role, CancellationToken.None));
             return 0;
         }
 
