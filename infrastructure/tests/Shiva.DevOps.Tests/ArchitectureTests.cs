@@ -76,7 +76,9 @@ public sealed class ArchitectureTests
                         || m.Name.StartsWith("Delete", StringComparison.Ordinal) || m.Name.StartsWith("Merge", StringComparison.Ordinal)
                         || m.Name.StartsWith("Push", StringComparison.Ordinal) || m.Name.StartsWith("Post", StringComparison.Ordinal))
             .Select(m => $"{m.DeclaringType!.Name}.{m.Name}").ToList();
-        Assert.Empty(suspicious);
+        // Phase 4 (owner decision 2 Dec 2026) authorizes exactly one GitHub write: opening a pull request. No merge,
+        // update or delete exists; branch pushes go through git with a ref that must not exist yet.
+        Assert.Equal(["GitHubPullRequests.CreateAsync"], suspicious);
     }
 
     [Fact]

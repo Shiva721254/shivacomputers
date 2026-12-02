@@ -379,6 +379,194 @@ namespace Shiva.DevOps.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Shiva.DevOps.Domain.CandidateReview", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CandidateDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("candidate_digest");
+
+                    b.Property<Guid>("CandidateId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("candidate_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("ExecutionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("execution_id");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("notes");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<Guid>("ReviewerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reviewer_id");
+
+                    b.Property<string>("Verdict")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("verdict");
+
+                    b.HasKey("Id")
+                        .HasName("pk_candidate_reviews");
+
+                    b.HasIndex("ExecutionId")
+                        .HasDatabaseName("ix_candidate_reviews_execution_id");
+
+                    b.HasIndex("ProjectId")
+                        .HasDatabaseName("ix_candidate_reviews_project_id");
+
+                    b.HasIndex("ReviewerId")
+                        .HasDatabaseName("ix_candidate_reviews_reviewer_id");
+
+                    b.HasIndex("CandidateId", "ReviewerId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_candidate_reviews_candidate_id_reviewer_id");
+
+                    b.ToTable("candidate_reviews", "sdm", t =>
+                        {
+                            t.HasCheckConstraint("ck_candidate_reviews_notes", "verdict <> 'ChangesRequested' OR notes IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_candidate_reviews_verdict", "verdict IN ('Accept', 'ChangesRequested')");
+                        });
+                });
+
+            modelBuilder.Entity("Shiva.DevOps.Domain.Delivery", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempts");
+
+                    b.Property<string>("BaseRef")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("base_ref");
+
+                    b.Property<string>("CandidateDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("candidate_digest");
+
+                    b.Property<Guid>("CandidateId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("candidate_id");
+
+                    b.Property<string>("CommitSha")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("commit_sha");
+
+                    b.Property<DateTimeOffset>("CommitTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("commit_time");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("ExecutionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("execution_id");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("last_error");
+
+                    b.Property<DateTimeOffset?>("LeaseExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("lease_expires_at");
+
+                    b.Property<string>("LeaseOwner")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("lease_owner");
+
+                    b.Property<DateTimeOffset>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_attempt_at");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<long?>("PullRequestNumber")
+                        .HasColumnType("bigint")
+                        .HasColumnName("pull_request_number");
+
+                    b.Property<string>("PullRequestUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("pull_request_url");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("state");
+
+                    b.Property<string>("TargetRef")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("target_ref");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_deliveries");
+
+                    b.HasIndex("CandidateId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_deliveries_candidate_id");
+
+                    b.HasIndex("ExecutionId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_deliveries_execution_id");
+
+                    b.HasIndex("ProjectId")
+                        .HasDatabaseName("ix_deliveries_project_id");
+
+                    b.HasIndex("State", "NextAttemptAt")
+                        .HasDatabaseName("ix_deliveries_state_next_attempt_at");
+
+                    b.ToTable("deliveries", "sdm", t =>
+                        {
+                            t.HasCheckConstraint("ck_deliveries_delivered", "state <> 'Delivered' OR pull_request_number IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_deliveries_pushed", "state NOT IN ('Pushed', 'Delivered') OR commit_sha IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_deliveries_state", "state IN ('Pending', 'Pushed', 'Delivered', 'Failed')");
+
+                            t.HasCheckConstraint("ck_deliveries_target", "target_ref NOT IN ('main', 'master') AND target_ref NOT LIKE 'release/%'");
+                        });
+                });
+
             modelBuilder.Entity("Shiva.DevOps.Domain.DevelopmentTask", b =>
                 {
                     b.Property<Guid>("Id")
@@ -485,6 +673,89 @@ namespace Shiva.DevOps.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Shiva.DevOps.Domain.ExecutionCandidate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("BaselineCommit")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("baseline_commit");
+
+                    b.Property<string>("BaselineTree")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("baseline_tree");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Digest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("digest");
+
+                    b.Property<string>("Document")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("document");
+
+                    b.Property<Guid>("ExecutionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("execution_id");
+
+                    b.Property<long>("Fence")
+                        .HasColumnType("bigint")
+                        .HasColumnName("fence");
+
+                    b.Property<string>("Patch")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("patch");
+
+                    b.Property<string>("PatchSha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("patch_sha256");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<Guid>("TaskId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("task_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_execution_candidates");
+
+                    b.HasIndex("Digest")
+                        .IsUnique()
+                        .HasDatabaseName("ix_execution_candidates_digest");
+
+                    b.HasIndex("ExecutionId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_execution_candidates_execution_id");
+
+                    b.HasIndex("ProjectId")
+                        .HasDatabaseName("ix_execution_candidates_project_id");
+
+                    b.ToTable("execution_candidates", "sdm", t =>
+                        {
+                            t.HasCheckConstraint("ck_execution_candidates_digest", "digest ~ '^[0-9a-f]{64}$' AND patch_sha256 ~ '^[0-9a-f]{64}$'");
+
+                            t.HasCheckConstraint("ck_execution_candidates_fence", "fence >= 1");
+                        });
+                });
+
             modelBuilder.Entity("Shiva.DevOps.Domain.ExecutionGrant", b =>
                 {
                     b.Property<Guid>("Id")
@@ -572,6 +843,140 @@ namespace Shiva.DevOps.Infrastructure.Migrations
                             t.HasCheckConstraint("ck_execution_grants_expiry", "expires_at > approved_at AND expires_at <= approved_at + interval '7 days'");
 
                             t.HasCheckConstraint("ck_execution_grants_proposal_digest", "proposal_digest ~ '^[0-9a-f]{64}$'");
+                        });
+                });
+
+            modelBuilder.Entity("Shiva.DevOps.Domain.ExecutionRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("BindingKey")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("binding_key");
+
+                    b.Property<Guid>("EvaluationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("evaluation_id");
+
+                    b.Property<string>("EvaluationReasons")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("evaluation_reasons");
+
+                    b.Property<long>("FencingVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("fencing_version");
+
+                    b.Property<string>("FinishReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("finish_reason");
+
+                    b.Property<DateTimeOffset?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finished_at");
+
+                    b.Property<long>("GlobalEpoch")
+                        .HasColumnType("bigint")
+                        .HasColumnName("global_epoch");
+
+                    b.Property<Guid>("GrantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("grant_id");
+
+                    b.Property<DateTimeOffset?>("LeaseExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("lease_expires_at");
+
+                    b.Property<string>("LeaseOwner")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("lease_owner");
+
+                    b.Property<string>("Operation")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("operation");
+
+                    b.Property<long>("ProjectEpoch")
+                        .HasColumnType("bigint")
+                        .HasColumnName("project_epoch");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<DateTimeOffset>("RequestedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at");
+
+                    b.Property<Guid>("RequestedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by");
+
+                    b.Property<DateTimeOffset?>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("state");
+
+                    b.Property<string>("TargetRef")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("target_ref");
+
+                    b.Property<Guid>("TaskId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("task_id");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_execution_requests");
+
+                    b.HasIndex("RequestedBy")
+                        .HasDatabaseName("ix_execution_requests_requested_by");
+
+                    b.HasIndex("TaskId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_execution_requests_one_active_per_task")
+                        .HasFilter("state IN ('Admitted', 'Running')");
+
+                    b.HasIndex("ProjectId", "GrantId")
+                        .HasDatabaseName("ix_execution_requests_project_id_grant_id");
+
+                    b.HasIndex("ProjectId", "State")
+                        .HasDatabaseName("ix_execution_requests_project_id_state");
+
+                    b.HasIndex("ProjectId", "TaskId")
+                        .HasDatabaseName("ix_execution_requests_project_id_task_id");
+
+                    b.ToTable("execution_requests", "sdm", t =>
+                        {
+                            t.HasCheckConstraint("ck_execution_requests_finished", "(state IN ('Admitted', 'Running')) = (finished_at IS NULL)");
+
+                            t.HasCheckConstraint("ck_execution_requests_lease", "(state = 'Running') = (lease_owner IS NOT NULL AND lease_expires_at IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_execution_requests_operation", "operation IN ('LocalImplement', 'LocalVerify')");
+
+                            t.HasCheckConstraint("ck_execution_requests_state", "state IN ('Admitted', 'Running', 'CandidateReady', 'Failed', 'Cancelled')");
+
+                            t.HasCheckConstraint("ck_execution_requests_version", "version >= 1");
                         });
                 });
 
@@ -1179,6 +1584,80 @@ namespace Shiva.DevOps.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Shiva.DevOps.Domain.IntegrationDecision", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("BundleSha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("bundle_sha256");
+
+                    b.Property<string>("CandidateDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("candidate_digest");
+
+                    b.Property<Guid>("CandidateId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("candidate_id");
+
+                    b.Property<DateTimeOffset>("DecidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at");
+
+                    b.Property<Guid>("DecidedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decided_by");
+
+                    b.Property<Guid>("ExecutionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("execution_id");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("outcome");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("reason");
+
+                    b.HasKey("Id")
+                        .HasName("pk_integration_decisions");
+
+                    b.HasIndex("CandidateId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_integration_decisions_candidate_id");
+
+                    b.HasIndex("DecidedBy")
+                        .HasDatabaseName("ix_integration_decisions_decided_by");
+
+                    b.HasIndex("ExecutionId")
+                        .HasDatabaseName("ix_integration_decisions_execution_id");
+
+                    b.HasIndex("ProjectId")
+                        .HasDatabaseName("ix_integration_decisions_project_id");
+
+                    b.ToTable("integration_decisions", "sdm", t =>
+                        {
+                            t.HasCheckConstraint("ck_integration_decisions_outcome", "outcome IN ('Integrate', 'Reject')");
+
+                            t.HasCheckConstraint("ck_integration_decisions_reason", "outcome <> 'Reject' OR reason IS NOT NULL");
+                        });
+                });
+
             modelBuilder.Entity("Shiva.DevOps.Domain.Milestone", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1420,6 +1899,58 @@ namespace Shiva.DevOps.Infrastructure.Migrations
                             t.HasCheckConstraint("ck_policy_assignments_scope", "(scope_key = 'project' AND repository_id IS NULL) OR (scope_key = 'repo:' || repository_id::text)");
 
                             t.HasCheckConstraint("ck_policy_assignments_sequence", "sequence >= 1");
+                        });
+                });
+
+            modelBuilder.Entity("Shiva.DevOps.Domain.PreparedPatch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Patch")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("patch");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("sha256");
+
+                    b.Property<Guid>("TaskId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("task_id");
+
+                    b.Property<DateTimeOffset>("UploadedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("uploaded_at");
+
+                    b.Property<Guid>("UploadedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("uploaded_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_prepared_patches");
+
+                    b.HasIndex("ProjectId")
+                        .HasDatabaseName("ix_prepared_patches_project_id");
+
+                    b.HasIndex("UploadedBy")
+                        .HasDatabaseName("ix_prepared_patches_uploaded_by");
+
+                    b.HasIndex("TaskId", "UploadedAt")
+                        .HasDatabaseName("ix_prepared_patches_task_id_uploaded_at");
+
+                    b.ToTable("prepared_patches", "sdm", t =>
+                        {
+                            t.HasCheckConstraint("ck_prepared_patches_sha", "sha256 ~ '^[0-9a-f]{64}$'");
                         });
                 });
 
@@ -2637,6 +3168,47 @@ namespace Shiva.DevOps.Infrastructure.Migrations
                         .HasConstraintName("fk_architecture_decisions_architecture_decisions_project_id_su~");
                 });
 
+            modelBuilder.Entity("Shiva.DevOps.Domain.CandidateReview", b =>
+                {
+                    b.HasOne("Shiva.DevOps.Domain.ExecutionCandidate", null)
+                        .WithMany()
+                        .HasForeignKey("CandidateId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_candidate_reviews_execution_candidates_candidate_id");
+
+                    b.HasOne("Shiva.DevOps.Domain.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_candidate_reviews_projects_project_id");
+
+                    b.HasOne("Shiva.DevOps.Infrastructure.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("ReviewerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_candidate_reviews_asp_net_users_reviewer_id");
+                });
+
+            modelBuilder.Entity("Shiva.DevOps.Domain.Delivery", b =>
+                {
+                    b.HasOne("Shiva.DevOps.Domain.ExecutionCandidate", null)
+                        .WithOne()
+                        .HasForeignKey("Shiva.DevOps.Domain.Delivery", "CandidateId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_deliveries_execution_candidates_candidate_id");
+
+                    b.HasOne("Shiva.DevOps.Domain.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_deliveries_projects_project_id");
+                });
+
             modelBuilder.Entity("Shiva.DevOps.Domain.DevelopmentTask", b =>
                 {
                     b.HasOne("Shiva.DevOps.Domain.Project", null)
@@ -2653,6 +3225,23 @@ namespace Shiva.DevOps.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_development_tasks_milestones_project_id_milestone_id");
+                });
+
+            modelBuilder.Entity("Shiva.DevOps.Domain.ExecutionCandidate", b =>
+                {
+                    b.HasOne("Shiva.DevOps.Domain.ExecutionRequest", null)
+                        .WithOne()
+                        .HasForeignKey("Shiva.DevOps.Domain.ExecutionCandidate", "ExecutionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_execution_candidates_execution_requests_execution_id");
+
+                    b.HasOne("Shiva.DevOps.Domain.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_execution_candidates_projects_project_id");
                 });
 
             modelBuilder.Entity("Shiva.DevOps.Domain.ExecutionGrant", b =>
@@ -2686,6 +3275,39 @@ namespace Shiva.DevOps.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_execution_grants_approval_proposals_project_id_proposal_id");
+                });
+
+            modelBuilder.Entity("Shiva.DevOps.Domain.ExecutionRequest", b =>
+                {
+                    b.HasOne("Shiva.DevOps.Domain.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_execution_requests_projects_project_id");
+
+                    b.HasOne("Shiva.DevOps.Infrastructure.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("RequestedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_execution_requests_asp_net_users_requested_by");
+
+                    b.HasOne("Shiva.DevOps.Domain.ExecutionGrant", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId", "GrantId")
+                        .HasPrincipalKey("ProjectId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_execution_requests_execution_grants_project_id_grant_id");
+
+                    b.HasOne("Shiva.DevOps.Domain.DevelopmentTask", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId", "TaskId")
+                        .HasPrincipalKey("ProjectId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_execution_requests_development_tasks_project_id_task_id");
                 });
 
             modelBuilder.Entity("Shiva.DevOps.Domain.GitHubInstallation", b =>
@@ -2836,6 +3458,30 @@ namespace Shiva.DevOps.Infrastructure.Migrations
                         .HasConstraintName("fk_installation_repositories_repositories_repository_id");
                 });
 
+            modelBuilder.Entity("Shiva.DevOps.Domain.IntegrationDecision", b =>
+                {
+                    b.HasOne("Shiva.DevOps.Domain.ExecutionCandidate", null)
+                        .WithOne()
+                        .HasForeignKey("Shiva.DevOps.Domain.IntegrationDecision", "CandidateId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_integration_decisions_execution_candidates_candidate_id");
+
+                    b.HasOne("Shiva.DevOps.Infrastructure.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("DecidedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_integration_decisions_asp_net_users_decided_by");
+
+                    b.HasOne("Shiva.DevOps.Domain.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_integration_decisions_projects_project_id");
+                });
+
             modelBuilder.Entity("Shiva.DevOps.Domain.Milestone", b =>
                 {
                     b.HasOne("Shiva.DevOps.Domain.Project", null)
@@ -2878,6 +3524,30 @@ namespace Shiva.DevOps.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_policy_assignments_governance_policies_project_id_policy_id");
+                });
+
+            modelBuilder.Entity("Shiva.DevOps.Domain.PreparedPatch", b =>
+                {
+                    b.HasOne("Shiva.DevOps.Domain.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_prepared_patches_projects_project_id");
+
+                    b.HasOne("Shiva.DevOps.Domain.DevelopmentTask", null)
+                        .WithMany()
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_prepared_patches_development_tasks_task_id");
+
+                    b.HasOne("Shiva.DevOps.Infrastructure.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UploadedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_prepared_patches_asp_net_users_uploaded_by");
                 });
 
             modelBuilder.Entity("Shiva.DevOps.Domain.ProjectMembership", b =>

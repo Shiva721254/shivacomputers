@@ -1,0 +1,4 @@
+.env
+backups/
+*.pem
+!github-app.pem.placeholder

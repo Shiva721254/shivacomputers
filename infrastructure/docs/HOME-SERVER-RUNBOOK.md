@@ -1,0 +1,64 @@
+# Home-server runbook — Shiva DevOps Manager (SDM-P04-F06)
+
+Status: **package ready, not deployed.** Owner decision 2 Dec 2026: SDM runs on the future home server; STRATO webspace cannot run it (.NET, PostgreSQL and a background worker are needed).
+
+## What runs
+| Service | Role | Network |
+|---|---|---|
+| `postgres` (18.7) | database; roles `sdm_migrator`, `sdm_app`, `sdm_backup` created by `deploy/postgres/init.sql` | internal only |
+| `migrate` | one-shot schema migration with the migrator role | internal only |
+| `api` | web app + API on port 8080, published on 127.0.0.1 only | internal + outside |
+| `worker` | sync, execution runner, mirror sync, delivery | internal only, internet **only through `egress`** |
+| `egress` (squid) | CONNECT proxy; allows only github.com, api.github.com, codeload.github.com, NuGet and npm | internal + outside |
+| `backup` | daily `pg_dump` with the read-only backup role, kept 14 days | internal only |
+
+The `internal` network has no route to the internet. Containers run as a non-root user with a read-only root filesystem, no capabilities and `no-new-privileges`.
+
+## Requirements
+Linux host (Ubuntu Server LTS recommended), Docker Engine with the Compose plugin, ≥ 2 CPU cores, ≥ 4 GB RAM, ≥ 40 GB disk. A reverse proxy with TLS in front of port 8080 (for example Caddy), because sign-in cookies are `Secure`.
+
+## First installation
+```bash
+git clone https://github.com/Shiva721254/shivacomputers.git && cd shivacomputers/infrastructure
+cp deploy/.env.example deploy/.env && chmod 600 deploy/.env
+# fill in the four passwords (openssl rand -base64 32) and SDM_HOSTNAME
+docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
+docker compose -f deploy/compose.yml --env-file deploy/.env ps        # all healthy, migrate exited 0
+# create the owner account (password is asked for, never stored)
+docker compose -f deploy/compose.yml --env-file deploy/.env run --rm -e SDM_PROVISION_PASSWORD api /app/api/Shiva.DevOps.Api.dll provision-user you@shivacomputers.nl Owner
+```
+Sign in through the reverse proxy and enrol TOTP MFA; store the recovery codes offline.
+
+## Second account for reviews (decision A)
+Integration needs an independent Accept. Create a second account (a Member, never an Owner) with its own e-mail and give it the **Auditor** role on the project:
+```bash
+docker compose ... run --rm -e SDM_PROVISION_PASSWORD api /app/api/Shiva.DevOps.Api.dll provision-user reviewer@shivacomputers.nl Member
+docker compose ... run --rm api /app/api/Shiva.DevOps.Api.dll grant-membership reviewer@shivacomputers.nl <PROJECT_CODE> Auditor
+```
+`grant-membership` refuses owner accounts and duplicate memberships.
+The reviewer signs in on their own device, enrols MFA and reviews candidates on the Executions page.
+
+## Switching on the scripted agent and GitHub delivery (owner decisions)
+1. `SDM_AGENT_MODE=Scripted` — the worker applies uploaded patches in isolated workspaces.
+2. GitHub delivery: create a **separate** GitHub App with only *Contents: read & write* and *Pull requests: read & write*, install it on the chosen repository only, download its private key to the server (outside the repository, `chmod 600`), then set `SDM_GITHUB_WRITE_MODE=Enabled`, `SDM_GITHUB_APP_ID`, `SDM_GITHUB_REPOSITORY_ID` (numeric) and `SDM_GITHUB_APP_KEY_FILE`.
+3. Protect `main` on GitHub (branch protection, PR required). SDM never targets `main`, `master` or `release/*`, but the server-side rule is the second lock.
+4. `docker compose ... up -d` to apply.
+
+## Updates
+```bash
+git pull && docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
+```
+`migrate` runs before `api` and `worker` start.
+
+## Backup and restore
+Backups land in `SDM_BACKUP_DIR` as `sdm-<UTC stamp>.dump`. Copy them off the server regularly. Restore into an empty database, then follow "Post-restore governance procedure" in `OPERATIONS.md` before the API is exposed:
+```bash
+docker compose ... stop api worker
+docker compose ... exec -T postgres pg_restore --clean --if-exists --no-owner -U sdm_admin -d sdm < backups/sdm-<stamp>.dump
+```
+
+## Emergency
+The red **Emergency stop** in the sidebar stops all executions and deliveries. To cut GitHub access completely: set `SDM_GITHUB_WRITE_MODE=Off` and `docker compose ... up -d worker`, then revoke the GitHub App's key on GitHub.
+
+## Not verified yet
+The images were not built during Phase 4 (container registries are not reachable from the build workspace); Compose syntax was validated. First installation on the home server is the build test.

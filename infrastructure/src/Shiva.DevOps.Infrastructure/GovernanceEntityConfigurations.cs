@@ -471,3 +471,145 @@ internal sealed class HandoffCheckpointConfiguration : IEntityTypeConfiguration<
         b.HasIndex(x => new { x.ProjectId, x.GrantId });
     }
 }
+
+/// <summary>SDM-P03-F01. Mutable state row (no DELETE/TRUNCATE for the runtime role); every transition is audited.</summary>
+internal sealed class ExecutionRequestConfiguration : IEntityTypeConfiguration<ExecutionRequest>
+{
+    public void Configure(EntityTypeBuilder<ExecutionRequest> b)
+    {
+        b.ToTable("execution_requests", t =>
+        {
+            t.HasCheckConstraint("ck_execution_requests_state", Checks.EnumIn<ExecutionState>("state"));
+            t.HasCheckConstraint("ck_execution_requests_operation", "operation IN ('LocalImplement', 'LocalVerify')");
+            t.HasCheckConstraint("ck_execution_requests_finished", "(state IN ('Admitted', 'Running')) = (finished_at IS NULL)");
+            t.HasCheckConstraint("ck_execution_requests_version", "version >= 1");
+            t.HasCheckConstraint("ck_execution_requests_lease", "(state = 'Running') = (lease_owner IS NOT NULL AND lease_expires_at IS NOT NULL)");
+        });
+        b.HasKey(x => x.Id);
+        b.Ignore(x => x.IsActive);
+        b.Property(x => x.Operation).HasConversion<string>().HasMaxLength(24);
+        b.Property(x => x.State).HasConversion<string>().HasMaxLength(16);
+        b.Property(x => x.BindingKey).HasMaxLength(200).IsRequired();
+        b.Property(x => x.TargetRef).HasMaxLength(255).IsRequired();
+        b.Property(x => x.EvaluationReasons).HasMaxLength(2000).IsRequired();
+        b.Property(x => x.FinishReason).HasMaxLength(500);
+        b.Property(x => x.LeaseOwner).HasMaxLength(100);
+        b.Property(x => x.Version).IsConcurrencyToken();
+        GovChecks.ProjectKeyed(b);
+        b.HasOne<ExecutionGrant>().WithMany().HasForeignKey(x => new { x.ProjectId, x.GrantId }).HasPrincipalKey(g => new { g.ProjectId, g.Id }).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<DevelopmentTask>().WithMany().HasForeignKey(x => new { x.ProjectId, x.TaskId }).HasPrincipalKey(t => new { t.ProjectId, t.Id }).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<AppUser>().WithMany().HasForeignKey(x => x.RequestedBy).OnDelete(DeleteBehavior.Restrict);
+        // At most one active execution per task, enforced by the database as well as by the service.
+        b.HasIndex(x => x.TaskId).IsUnique().HasFilter("state IN ('Admitted', 'Running')").HasDatabaseName("ux_execution_requests_one_active_per_task");
+        b.HasIndex(x => new { x.ProjectId, x.State });
+    }
+}
+
+internal sealed class ExecutionCandidateConfiguration : IEntityTypeConfiguration<ExecutionCandidate>
+{
+    public void Configure(EntityTypeBuilder<ExecutionCandidate> b)
+    {
+        b.ToTable("execution_candidates", t =>
+        {
+            t.HasCheckConstraint("ck_execution_candidates_digest", "digest ~ '^[0-9a-f]{64}$' AND patch_sha256 ~ '^[0-9a-f]{64}$'");
+            t.HasCheckConstraint("ck_execution_candidates_fence", "fence >= 1");
+        });
+        b.HasKey(x => x.Id);
+        b.Property(x => x.BaselineCommit).HasMaxLength(40).IsRequired();
+        b.Property(x => x.BaselineTree).HasMaxLength(40).IsRequired();
+        b.Property(x => x.Patch).IsRequired();
+        b.Property(x => x.PatchSha256).HasMaxLength(64).IsRequired();
+        b.Property(x => x.Document).IsRequired();
+        b.Property(x => x.Digest).HasMaxLength(64).IsRequired();
+        GovChecks.ProjectKeyed(b);
+        b.HasOne<ExecutionRequest>().WithOne().HasForeignKey<ExecutionCandidate>(x => x.ExecutionId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => x.ExecutionId).IsUnique();
+        b.HasIndex(x => x.Digest).IsUnique();
+    }
+}
+
+internal sealed class CandidateReviewConfiguration : IEntityTypeConfiguration<CandidateReview>
+{
+    public void Configure(EntityTypeBuilder<CandidateReview> b)
+    {
+        b.ToTable("candidate_reviews", t =>
+        {
+            t.HasCheckConstraint("ck_candidate_reviews_verdict", Checks.EnumIn<ReviewVerdict>("verdict"));
+            t.HasCheckConstraint("ck_candidate_reviews_notes", "verdict <> 'ChangesRequested' OR notes IS NOT NULL");
+        });
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Verdict).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.CandidateDigest).HasMaxLength(64).IsRequired();
+        b.Property(x => x.Notes).HasMaxLength(CandidateReview.MaxNotes);
+        GovChecks.ProjectKeyed(b);
+        b.HasOne<ExecutionCandidate>().WithMany().HasForeignKey(x => x.CandidateId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<AppUser>().WithMany().HasForeignKey(x => x.ReviewerId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => new { x.CandidateId, x.ReviewerId }).IsUnique();
+        b.HasIndex(x => x.ExecutionId);
+    }
+}
+
+internal sealed class IntegrationDecisionConfiguration : IEntityTypeConfiguration<IntegrationDecision>
+{
+    public void Configure(EntityTypeBuilder<IntegrationDecision> b)
+    {
+        b.ToTable("integration_decisions", t =>
+        {
+            t.HasCheckConstraint("ck_integration_decisions_outcome", Checks.EnumIn<IntegrationOutcome>("outcome"));
+            t.HasCheckConstraint("ck_integration_decisions_reason", "outcome <> 'Reject' OR reason IS NOT NULL");
+        });
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Outcome).HasConversion<string>().HasMaxLength(16);
+        b.Property(x => x.CandidateDigest).HasMaxLength(64).IsRequired();
+        b.Property(x => x.BundleSha256).HasMaxLength(64).IsRequired();
+        b.Property(x => x.Reason).HasMaxLength(2000);
+        GovChecks.ProjectKeyed(b);
+        b.HasOne<ExecutionCandidate>().WithOne().HasForeignKey<IntegrationDecision>(x => x.CandidateId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<AppUser>().WithMany().HasForeignKey(x => x.DecidedBy).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => x.CandidateId).IsUnique();
+        b.HasIndex(x => x.ExecutionId);
+    }
+}
+
+internal sealed class PreparedPatchConfiguration : IEntityTypeConfiguration<PreparedPatch>
+{
+    public void Configure(EntityTypeBuilder<PreparedPatch> b)
+    {
+        b.ToTable("prepared_patches", t => t.HasCheckConstraint("ck_prepared_patches_sha", "sha256 ~ '^[0-9a-f]{64}$'"));
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Patch).IsRequired();
+        b.Property(x => x.Sha256).HasMaxLength(64).IsRequired();
+        GovChecks.ProjectKeyed(b);
+        b.HasOne<DevelopmentTask>().WithMany().HasForeignKey(x => x.TaskId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<AppUser>().WithMany().HasForeignKey(x => x.UploadedBy).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => new { x.TaskId, x.UploadedAt });
+    }
+}
+
+internal sealed class DeliveryConfiguration : IEntityTypeConfiguration<Delivery>
+{
+    public void Configure(EntityTypeBuilder<Delivery> b)
+    {
+        b.ToTable("deliveries", t =>
+        {
+            t.HasCheckConstraint("ck_deliveries_state", Checks.EnumIn<DeliveryState>("state"));
+            t.HasCheckConstraint("ck_deliveries_pushed", "state NOT IN ('Pushed', 'Delivered') OR commit_sha IS NOT NULL");
+            t.HasCheckConstraint("ck_deliveries_delivered", "state <> 'Delivered' OR pull_request_number IS NOT NULL");
+            t.HasCheckConstraint("ck_deliveries_target", "target_ref NOT IN ('main', 'master') AND target_ref NOT LIKE 'release/%'");
+        });
+        b.HasKey(x => x.Id);
+        b.Property(x => x.State).HasConversion<string>().HasMaxLength(16);
+        b.Property(x => x.CandidateDigest).HasMaxLength(64).IsRequired();
+        b.Property(x => x.TargetRef).HasMaxLength(255).IsRequired();
+        b.Property(x => x.BaseRef).HasMaxLength(255).IsRequired();
+        b.Property(x => x.CommitSha).HasMaxLength(40);
+        b.Property(x => x.PullRequestUrl).HasMaxLength(500);
+        b.Property(x => x.LastError).HasMaxLength(500);
+        b.Property(x => x.LeaseOwner).HasMaxLength(100);
+        GovChecks.ProjectKeyed(b);
+        b.HasOne<ExecutionCandidate>().WithOne().HasForeignKey<Delivery>(x => x.CandidateId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => x.CandidateId).IsUnique();
+        b.HasIndex(x => x.ExecutionId).IsUnique();
+        b.HasIndex(x => new { x.State, x.NextAttemptAt });
+    }
+}

@@ -50,6 +50,18 @@ public static class DependencyInjection
         services.AddScoped<GovernancePlanningService>();
         services.AddScoped<GovernanceApprovalService>();
         services.AddScoped<GovernanceExportService>();
+        services.AddScoped<IExecutionRunStore, ExecutionRunStore>();
+        services.AddSingleton(Workspaces.WorkspaceOptions.From(configuration));
+        services.AddSingleton<IWorkspaceFactory, Workspaces.GitWorkspaceFactory>();
+        AddExecutionAgent(services, configuration);
+        AddGitHubWrite(services, configuration);
+        services.AddSingleton<IPreparedPatches, PreparedPatches>();
+        services.AddSingleton<Workspaces.GitMirror>();
+        services.AddSingleton(new Workspaces.MirrorRemote());
+        services.AddScoped<IMirrorSync, Workspaces.MirrorSyncService>();
+        services.AddSingleton<Workspaces.DeliveryGit>();
+        services.AddSingleton<GitHubWrite.GitHubPullRequests>();
+        services.AddScoped<DeliveryService>();
         return services;
     }
 
@@ -80,5 +92,37 @@ public static class DependencyInjection
             .Options;
         await using var db = new SdmDbContext(options);
         await db.Database.MigrateAsync(ct);
+    }
+
+    /// <summary>Phase 3 allows only "None" (default, always fails safely) or "Scripted". Anything else stops startup.</summary>
+    private static void AddExecutionAgent(IServiceCollection services, IConfiguration configuration)
+    {
+        switch (configuration["Agent:Mode"] ?? "None")
+        {
+            case "None":
+                services.AddSingleton<IExecutionAgent, NoExecutionAgent>();
+                break;
+            case "Scripted":
+                services.AddSingleton(Workspaces.ScriptedAgentOptions.From(configuration));
+                services.AddSingleton<IExecutionAgent, Workspaces.ScriptedExecutionAgent>();
+                break;
+            default:
+                throw new InvalidOperationException("Agent:Mode must be None or Scripted in Phase 3. Startup stopped.");
+        }
+    }
+
+    /// <summary>P04-F01: GitHub writes are off unless GitHub:WriteMode=Enabled with complete, valid settings.</summary>
+    private static void AddGitHubWrite(IServiceCollection services, IConfiguration configuration)
+    {
+        var options = GitHubWrite.GitHubWriteOptions.From(configuration);
+        services.AddSingleton(options);
+        if (options.Enabled)
+        {
+            services.AddSingleton<IGitHubWriteTokens>(sp => new GitHubWrite.GitHubAppTokenSource(options, sp.GetRequiredService<TimeProvider>()));
+        }
+        else
+        {
+            services.AddSingleton<IGitHubWriteTokens, GitHubWrite.DisabledGitHubWriteTokens>();
+        }
     }
 }

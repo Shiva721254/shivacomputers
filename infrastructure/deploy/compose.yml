@@ -1,0 +1,124 @@
+# Shiva DevOps Manager — home-server deployment (SDM-P04-F06). Not deployed yet.
+#
+# Networks:
+#   internal  — PostgreSQL, API, worker, egress proxy. No route to the internet (internal: true).
+#   outside   — only the egress proxy (to reach allowlisted hosts) and the API's published port.
+# The worker can reach the internet ONLY through the egress proxy, which allows package registries and GitHub.
+#
+# Usage (from the infrastructure/ folder): see docs/HOME-SERVER-RUNBOOK.md
+#   cp deploy/.env.example deploy/.env   # fill in passwords, keep the file private (chmod 600)
+#   docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
+name: sdm
+
+x-app: &app
+  image: sdm:${SDM_VERSION:-local}
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+
+services:
+  postgres:
+    image: postgres:18.7
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sdm_admin
+      POSTGRES_PASSWORD: ${SDM_PG_SUPERUSER_PASSWORD:?set SDM_PG_SUPERUSER_PASSWORD}
+      POSTGRES_DB: postgres
+      SDM_TEST_DB: sdm
+      SDM_MIGRATOR_PASSWORD: ${SDM_MIGRATOR_PASSWORD:?set SDM_MIGRATOR_PASSWORD}
+      SDM_APP_PASSWORD: ${SDM_APP_PASSWORD:?set SDM_APP_PASSWORD}
+      SDM_BACKUP_PASSWORD: ${SDM_BACKUP_PASSWORD:?set SDM_BACKUP_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/10-init.sql:ro
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sdm_admin -d sdm"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  migrate:
+    <<: *app
+    build: { context: .., dockerfile: deploy/Dockerfile }
+    restart: "no"
+    command: ["/app/api/Shiva.DevOps.Api.dll", "migrate"]
+    environment:
+      ConnectionStrings__SdmMigrations: Host=postgres;Database=sdm;Username=sdm_migrator;Password=${SDM_MIGRATOR_PASSWORD}
+    depends_on: { postgres: { condition: service_healthy } }
+    networks: [internal]
+
+  api:
+    <<: *app
+    command: ["/app/api/Shiva.DevOps.Api.dll"]
+    environment:
+      ConnectionStrings__Sdm: Host=postgres;Database=sdm;Username=sdm_app;Password=${SDM_APP_PASSWORD}
+      ASPNETCORE_URLS: http://+:8080
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      AllowedHosts: ${SDM_HOSTNAME:-localhost}
+      GitHub__WriteMode: "Off"   # the API never writes to GitHub; deliveries run in the worker
+    ports:
+      - "127.0.0.1:${SDM_HTTP_PORT:-8080}:8080"   # put a TLS reverse proxy in front (cookies are Secure)
+    volumes:
+      - apidata:/var/lib/sdm   # ASP.NET data-protection keys survive restarts (sessions stay valid)
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    networks: [internal, outside]
+
+  worker:
+    <<: *app
+    command: ["/app/worker/Shiva.DevOps.Worker.dll"]
+    working_dir: /app/worker
+    environment:
+      ConnectionStrings__Sdm: Host=postgres;Database=sdm;Username=sdm_app;Password=${SDM_APP_PASSWORD}
+      Agent__Mode: ${SDM_AGENT_MODE:-None}
+      GitHub__WriteMode: ${SDM_GITHUB_WRITE_MODE:-Off}
+      GitHub__Write__AppId: ${SDM_GITHUB_APP_ID:-0}
+      GitHub__Write__PrivateKeyPath: /run/secrets/github_app_key
+      GitHub__Write__AllowedRepositoryIds__0: ${SDM_GITHUB_REPOSITORY_ID:-0}
+      HTTPS_PROXY: http://egress:3128
+      HTTP_PROXY: http://egress:3128
+      NO_PROXY: postgres
+    volumes:
+      - sdmdata:/var/lib/sdm
+    secrets: [github_app_key]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    networks: [internal]
+
+  egress:
+    image: ubuntu/squid:6.10-24.10_beta
+    restart: unless-stopped
+    volumes:
+      - ./egress/squid.conf:/etc/squid/squid.conf:ro
+    networks: [internal, outside]
+
+  backup:
+    image: postgres:18.7
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/backup.sh"]
+    environment:
+      PGHOST: postgres
+      PGDATABASE: sdm
+      PGUSER: sdm_backup
+      PGPASSWORD: ${SDM_BACKUP_PASSWORD}
+      KEEP_DAYS: ${SDM_BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ./postgres/backup.sh:/backup.sh:ro
+      - ${SDM_BACKUP_DIR:-./backups}:/backups
+    depends_on: { postgres: { condition: service_healthy } }
+    networks: [internal]
+
+secrets:
+  github_app_key:
+    file: ${SDM_GITHUB_APP_KEY_FILE:-./github-app.pem.placeholder}
+
+volumes:
+  pgdata:
+  sdmdata:
+  apidata:
+
+networks:
+  internal:
+    internal: true
+  outside: {}

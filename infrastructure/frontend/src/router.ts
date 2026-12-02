@@ -11,6 +11,7 @@ export const router = createRouter({
     { path: '/milestones', name: 'milestones', component: () => import('./views/MilestonesView.vue'), meta: { title: 'Milestones' } },
     { path: '/tasks', name: 'tasks', component: () => import('./views/TasksView.vue'), meta: { title: 'Tasks' } },
     { path: '/approvals', name: 'approvals', component: () => import('./views/ApprovalsView.vue'), meta: { title: 'Approvals' } },
+    { path: '/executions', name: 'executions', component: () => import('./views/ExecutionsView.vue'), meta: { title: 'Executions' } },
     { path: '/governance', name: 'governance', component: () => import('./views/GovernanceView.vue'), meta: { title: 'Governance' } },
     { path: '/knowledge', name: 'knowledge', component: () => import('./views/KnowledgeView.vue'), meta: { title: 'Knowledge' } },
     { path: '/audit', name: 'audit', component: () => import('./views/AuditView.vue'), meta: { title: 'Audit' } },

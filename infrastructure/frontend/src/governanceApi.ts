@@ -37,6 +37,24 @@ export interface ExportProvenance { approvedContentSource: string; currentContex
 export interface AssignmentExport { banner: string; status: string; schemaVersion: number; digestAlgorithm: string; provenance: ExportProvenance; approved: Record<string, unknown>; current: Record<string, unknown> & { label: string }; exportedAt: string; executionAllowed: false; exportDigest: string }
 export interface HandoffExport { banner: string; schemaVersion: number; digestAlgorithm: string; projectId: string; projectCode: string; provenance: ExportProvenance; handoff: Record<string, unknown>; current: Record<string, unknown> & { label: string }; exportedAt: string; executionAllowed: false; exportDigest: string }
 
+// Phase 3 contained execution (F01–F07). Executions run only the scripted agent in an isolated workspace; the result is
+// a reviewed patch bundle the owner downloads. SDM never pushes, opens PRs or merges.
+export interface Execution { id: string; grantId: string; taskId: string; operation: string; bindingKey: string; targetRef: string; state: string; requestedAt: string; evaluationId: string; evaluationReasons: string[]; finishedAt: string | null; finishReason: string | null; version: string }
+export interface Candidate { id: string; executionId: string; taskId: string; fence: number; baselineCommit: string; baselineTree: string; patchSha256: string; digest: string; document: string; patch: string; createdAt: string }
+export interface CandidateFile { path: string; changeKind: string; oldBlob: string | null; newBlob: string | null; oldMode: string | null; newMode: string | null; sha256: string | null }
+export interface CandidateCheck { command: string; exitCode: number; timedOut: boolean }
+export interface Review { id: string; candidateId: string; executionId: string; candidateDigest: string; reviewerId: string; verdict: string; notes: string | null; createdAt: string }
+export interface Delivery { id: string; state: string; targetRef: string; baseRef: string; commitSha: string | null; pullRequestNumber: number | null; pullRequestUrl: string | null; attempts: number; lastError: string | null; nextAttemptAt: string; updatedAt: string }
+export interface PreparedPatch { id: string; taskId: string; sha256: string; bytes: number; uploadedBy: string; uploadedAt: string }
+export interface Integration { id: string; candidateId: string; executionId: string; candidateDigest: string; outcome: string; decidedBy: string; reason: string | null; bundleSha256: string; bundleFileName: string; decidedAt: string }
+
+/** Files and checks from the candidate's canonical document (the digest covers exactly this document). */
+export interface CandidateTests { total: number; passed: number; failed: number; skipped: number; failingTests: string[] }
+export function candidateContents(c: Candidate): { files: CandidateFile[]; checks: CandidateCheck[]; tests: CandidateTests | null } {
+  const doc = JSON.parse(c.document) as { files?: CandidateFile[]; checks?: CandidateCheck[]; tests?: CandidateTests | null }
+  return { files: doc.files ?? [], checks: doc.checks ?? [], tests: doc.tests ?? null }
+}
+
 export const PLANNING_BANNER = 'PLANNING EXPORT — NOT AN EXECUTION AUTHORIZATION'
 export const STALE_BANNER = 'STALE/HISTORICAL — DO NOT EXECUTE'
 
@@ -121,6 +139,22 @@ export function gov(projectId: string) {
     createHandoff: (key: string, body: { taskId: string | null; grantId: string | null; summary: string; nextAction: string; evidenceReferences: EvidenceReference[] }) =>
       mutate<Handoff>('POST', `${P}/handoffs`, body, key),
     exportHandoff: (id: string) => request<HandoffExport>('GET', `${P}/handoffs/${id}/export`),
+    executions: (cursor?: string) => request<Page<Execution>>('GET', `${P}/executions${q({ cursor })}`),
+    execution: (id: string) => request<Execution>('GET', `${P}/executions/${id}`),
+    requestExecution: (key: string, grantId: string, body: { taskId: string; operation: string; bindingKey: string; targetRef: string }) =>
+      mutate<Execution>('POST', `${P}/grants/${grantId}/executions`, body, key),
+    cancelExecution: (key: string, id: string, reason: string) => mutate<Execution>('POST', `${P}/executions/${id}/cancel`, { reason }, key),
+    candidate: (id: string) => request<Candidate>('GET', `${P}/executions/${id}/candidate`),
+    reviews: (id: string) => request<Review[]>('GET', `${P}/executions/${id}/candidate/reviews`),
+    review: (key: string, id: string, body: { candidateDigest: string; verdict: string; notes: string | null }) =>
+      mutate<Review>('POST', `${P}/executions/${id}/candidate/reviews`, body, key),
+    integration: (id: string) => request<Integration>('GET', `${P}/executions/${id}/candidate/integration`),
+    decide: (key: string, id: string, body: { candidateDigest: string; outcome: string; reason: string | null }) =>
+      mutate<Integration>('POST', `${P}/executions/${id}/candidate/integration`, body, key),
+    preparedPatch: (taskId: string) => request<PreparedPatch>('GET', `${P}/tasks/${taskId}/prepared-patch`),
+    uploadPatch: (key: string, taskId: string, patch: string) => mutate<PreparedPatch>('POST', `${P}/tasks/${taskId}/prepared-patch`, { patch }, key),
+    delivery: (id: string) => request<Delivery>('GET', `${P}/executions/${id}/candidate/delivery`),
+    bundleUrl: (id: string) => `/api/v1${P}/executions/${id}/candidate/bundle`,
   }
 }
 
