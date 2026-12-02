@@ -40,13 +40,13 @@ public sealed class GovernancePersistenceTests
     {
         await using var db = await TestDatabase.CreateAsync();
         var all = await db.ScalarAsync<long>("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'sdm' AND table_type = 'BASE TABLE'");
-        Assert.Equal(38 + 7 + 1, all);   // 16 Phase 1 + 22 governance application tables, 7 Identity, EF history
+        Assert.Equal(38 + 4 + 7 + 1, all);   // 16 Phase 1 + 22 governance + 4 execution (P03) application tables, 7 Identity, EF history
         foreach (var t in GovernanceTables)
         {
             Assert.Equal(1L, await db.ScalarAsync<long>($"SELECT count(*) FROM information_schema.tables WHERE table_schema = 'sdm' AND table_name = '{t}'"));
         }
 
-        Assert.Equal(2L, await db.ScalarAsync<long>("SELECT count(*) FROM sdm.__ef_migrations_history"));
+        Assert.Equal(7L, await db.ScalarAsync<long>("SELECT count(*) FROM sdm.__ef_migrations_history"));
         Assert.Equal(1L, await db.ScalarAsync<long>("SELECT count(*) FROM sdm.governance_controls WHERE scope_key = 'global' AND NOT is_stopped AND epoch = 1"));
         Assert.Equal(0L, await db.ScalarAsync<long>("SELECT count(*) FROM sdm.identity_users"));
 
@@ -77,10 +77,10 @@ public sealed class GovernancePersistenceTests
         var refsBefore = await db.ScalarAsync<string>("SELECT string_agg(ref_name || ':' || commit_sha, ',' ORDER BY ref_name, commit_sha) FROM sdm.repository_refs");
         Assert.NotEqual("", refsBefore);
 
-        await MigrateToAsync(db, null);   // additive GovernanceFoundation with the separate migrator role
+        await MigrateToAsync(db, null);   // additive GovernanceFoundation + ExecutionFoundation with the separate migrator role
         Assert.Equal(before, await Snapshot());
         Assert.Equal(refsBefore, await db.ScalarAsync<string>("SELECT string_agg(ref_name || ':' || commit_sha, ',' ORDER BY ref_name, commit_sha) FROM sdm.repository_refs"));
-        Assert.Equal(46L, await db.ScalarAsync<long>("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'sdm' AND table_type = 'BASE TABLE'"));
+        Assert.Equal(50L, await db.ScalarAsync<long>("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'sdm' AND table_type = 'BASE TABLE'"));
         Assert.False(await db.ScalarAsync<bool>("SELECT has_table_privilege('sdm_app', 'sdm.audit_events', 'UPDATE')"));
         await Assert.ThrowsAsync<PostgresException>(() => db.ExecAsync("DELETE FROM sdm.audit_events", db.MigratorConnection));
 
@@ -278,8 +278,18 @@ public sealed class GovernancePersistenceTests
                 Armed = false;
                 await using var admin = new NpgsqlConnection(superuserConnection);
                 await admin.OpenAsync(ct);
-                await using var cmd = new NpgsqlCommand("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = current_database() AND usename = 'sdm_app' AND state = 'idle in transaction'", admin);
-                await cmd.ExecuteNonQueryAsync(ct);
+                // The store's backend reaches "idle in transaction" a moment after this checkpoint is called.
+                // Poll until it is terminated, so the test never races the server (acceptance finding P03-T00).
+                for (var attempt = 0; attempt < 100; attempt++)
+                {
+                    await using var cmd = new NpgsqlCommand("SELECT count(*) FILTER (WHERE pg_terminate_backend(pid)) FROM pg_stat_activity WHERE datname = current_database() AND usename = 'sdm_app' AND state = 'idle in transaction'", admin);
+                    if ((long)(await cmd.ExecuteScalarAsync(ct) ?? 0L) > 0)
+                    {
+                        return;
+                    }
+                    await Task.Delay(20, ct);
+                }
+                throw new InvalidOperationException("No idle-in-transaction backend appeared to terminate.");
             }
         }
     }

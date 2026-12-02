@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { useSession } from './stores/session'
+import { Action, globalControl, governanceMessage } from './governanceApi'
 
 const session = useSession()
 const route = useRoute()
@@ -17,6 +18,7 @@ const links = [
   { to: '/milestones', label: 'Milestones' },
   { to: '/tasks', label: 'Tasks' },
   { to: '/approvals', label: 'Approvals' },
+  { to: '/executions', label: 'Executions' },
   { to: '/governance', label: 'Governance' },
   { to: '/knowledge', label: 'Knowledge' },
   { to: '/audit', label: 'Audit' },
@@ -24,6 +26,24 @@ const links = [
 ]
 
 watch(() => route.fullPath, () => { menuOpen.value = false })
+
+const stopMessage = ref<string | null>(null)
+
+/** Always-visible global emergency stop for the owner (MFA). Stops every project; running executions are cancelled. */
+async function stopEverything(): Promise<void> {
+  if (!window.confirm('Stop ALL governance and executions now?')) return
+  try {
+    const control = await globalControl.get()
+    if (control.isStopped) {
+      stopMessage.value = 'Already stopped.'
+      return
+    }
+    await globalControl.stop(new Action().key, control.version, 'Global emergency stop')
+    stopMessage.value = 'Everything is stopped. Resume from Governance.'
+  } catch (e) {
+    stopMessage.value = governanceMessage(e).text
+  }
+}
 
 async function signOut(): Promise<void> {
   await session.signOut()
@@ -34,7 +54,7 @@ async function signOut(): Promise<void> {
 <template>
   <a class="skip-link" href="#main">Skip to content</a>
   <div class="synthetic-banner" role="note">
-    <strong>Synthetic data</strong> — Phase 2 governance planning. No live GitHub connection, no repository writes, no AI services, no execution: approvals are records and previews only.
+    <strong>Synthetic data</strong> — No live GitHub connection, no repository writes, no AI services. Executions run only a scripted agent in an isolated workspace; integration produces a patch you apply yourself.
   </div>
   <div :class="['shell', { 'shell--public': !signedIn }]">
     <header v-if="signedIn" class="topbar">
@@ -55,6 +75,8 @@ async function signOut(): Promise<void> {
         <span v-if="session.isOwner" class="badge" :class="session.canAdminister ? 'badge--ok' : 'badge--warn'">
           {{ session.canAdminister ? 'Owner · MFA' : 'Owner · MFA needed' }}
         </span>
+        <button v-if="session.canAdminister" type="button" class="button button--danger" @click="stopEverything">Emergency stop</button>
+        <span v-if="stopMessage" class="small" role="status">{{ stopMessage }}</span>
         <button type="button" class="button button--ghost" @click="signOut">Sign out</button>
       </div>
     </nav>

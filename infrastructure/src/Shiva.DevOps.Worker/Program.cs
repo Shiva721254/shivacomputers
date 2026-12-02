@@ -25,6 +25,14 @@ public static class Program
         });
         services.AddSingleton<RepositorySyncWorker>();
         services.AddHostedService(sp => sp.GetRequiredService<RepositorySyncWorker>());
+        services.AddSingleton(new ExecutionRunnerOptions
+        {
+            PollInterval = TimeSpan.FromSeconds(configuration.GetValue("Execution:PollSeconds", 10)),
+            LeaseDuration = TimeSpan.FromSeconds(configuration.GetValue("Execution:LeaseSeconds", 60)),
+            HeartbeatInterval = TimeSpan.FromSeconds(configuration.GetValue("Execution:HeartbeatSeconds", 15)),
+        });
+        services.AddSingleton<ExecutionRunner>();
+        services.AddHostedService(sp => sp.GetRequiredService<ExecutionRunner>());
         services.AddSingleton<OutboxDispatcher>();
         services.AddHostedService(sp => sp.GetRequiredService<OutboxDispatcher>());
     }
