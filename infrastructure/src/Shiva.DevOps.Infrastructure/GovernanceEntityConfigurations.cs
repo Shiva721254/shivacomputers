@@ -548,3 +548,25 @@ internal sealed class CandidateReviewConfiguration : IEntityTypeConfiguration<Ca
         b.HasIndex(x => x.ExecutionId);
     }
 }
+
+internal sealed class IntegrationDecisionConfiguration : IEntityTypeConfiguration<IntegrationDecision>
+{
+    public void Configure(EntityTypeBuilder<IntegrationDecision> b)
+    {
+        b.ToTable("integration_decisions", t =>
+        {
+            t.HasCheckConstraint("ck_integration_decisions_outcome", Checks.EnumIn<IntegrationOutcome>("outcome"));
+            t.HasCheckConstraint("ck_integration_decisions_reason", "outcome <> 'Reject' OR reason IS NOT NULL");
+        });
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Outcome).HasConversion<string>().HasMaxLength(16);
+        b.Property(x => x.CandidateDigest).HasMaxLength(64).IsRequired();
+        b.Property(x => x.BundleSha256).HasMaxLength(64).IsRequired();
+        b.Property(x => x.Reason).HasMaxLength(2000);
+        GovChecks.ProjectKeyed(b);
+        b.HasOne<ExecutionCandidate>().WithOne().HasForeignKey<IntegrationDecision>(x => x.CandidateId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<AppUser>().WithMany().HasForeignKey(x => x.DecidedBy).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => x.CandidateId).IsUnique();
+        b.HasIndex(x => x.ExecutionId);
+    }
+}

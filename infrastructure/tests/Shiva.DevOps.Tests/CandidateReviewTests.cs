@@ -9,7 +9,7 @@ namespace Shiva.DevOps.Tests;
 public sealed class CandidateReviewTests
 {
     /// <summary>Runs one execution to CandidateReady through the store and returns its id and candidate digest.</summary>
-    private static async Task<(Guid Id, string Digest)> CandidateAsync(GovFlow f)
+    internal static async Task<(Guid Id, string Digest)> CandidateAsync(GovFlow f)
     {
         var (taskId, key, grantId) = await f.GrantAsync();
         var body = new { taskId, operation = "LocalImplement", bindingKey = key, targetRef = "feature/gov-1" };
@@ -27,7 +27,7 @@ public sealed class CandidateReviewTests
         return (id, candidate.GetProperty("digest").GetString()!);
     }
 
-    private static object Review(string digest, string verdict = "Accept", string? notes = null) => new { candidateDigest = digest, verdict, notes };
+    internal static object Review(string digest, string verdict = "Accept", string? notes = null) => new { candidateDigest = digest, verdict, notes };
 
     [Fact]
     [Trait("Scenario", "P03-T22")]

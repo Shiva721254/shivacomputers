@@ -33,6 +33,29 @@ public sealed class GovernanceExecutionController(GovernanceApprovalService appr
     public async Task<IActionResult> Reviews(Guid projectId, Guid executionId, CancellationToken ct) =>
         Result(await approvals.ListReviewsAsync(Caller, projectId, executionId, ct));
 
+    [HttpPost(P + "executions/{executionId:guid}/candidate/integration")]
+    public Task<IActionResult> Decide(Guid projectId, Guid executionId, CancellationToken ct) =>
+        Mutate<IntegrationInput, IntegrationDto>((r, m) => approvals.DecideIntegrationAsync(Caller, projectId, executionId, m, r, ct));
+
+    [HttpGet(P + "executions/{executionId:guid}/candidate/integration")]
+    public async Task<IActionResult> Integration(Guid projectId, Guid executionId, CancellationToken ct) =>
+        Result(await approvals.GetIntegrationAsync(Caller, projectId, executionId, ct));
+
+    /// <summary>Downloads the patch bundle (apply with <c>git apply</c>); its SHA-256 is in the header and the decision record.</summary>
+    [HttpGet(P + "executions/{executionId:guid}/candidate/bundle")]
+    public async Task<IActionResult> Bundle(Guid projectId, Guid executionId, CancellationToken ct)
+    {
+        var result = await approvals.GetBundleAsync(Caller, projectId, executionId, ct);
+        if (result.Value is not { } bundle || result.Status != 200)
+        {
+            return Result(result);
+        }
+
+        Response.Headers["X-Content-SHA256"] = bundle.Sha256;
+        Response.Headers.CacheControl = "no-store";
+        return File(System.Text.Encoding.UTF8.GetBytes(bundle.Patch), "text/x-diff", bundle.FileName);
+    }
+
     [HttpPost(P + "executions/{executionId:guid}/cancel")]
     public Task<IActionResult> Cancel(Guid projectId, Guid executionId, CancellationToken ct) =>
         Mutate<CancelExecutionRequest, ExecutionDto>((r, m) => approvals.CancelExecutionAsync(Caller, projectId, executionId, m, r, ct));

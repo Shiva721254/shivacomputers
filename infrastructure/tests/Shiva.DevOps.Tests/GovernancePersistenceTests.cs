@@ -40,13 +40,13 @@ public sealed class GovernancePersistenceTests
     {
         await using var db = await TestDatabase.CreateAsync();
         var all = await db.ScalarAsync<long>("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'sdm' AND table_type = 'BASE TABLE'");
-        Assert.Equal(38 + 3 + 7 + 1, all);   // 16 Phase 1 + 22 governance + 3 execution (P03) application tables, 7 Identity, EF history
+        Assert.Equal(38 + 4 + 7 + 1, all);   // 16 Phase 1 + 22 governance + 4 execution (P03) application tables, 7 Identity, EF history
         foreach (var t in GovernanceTables)
         {
             Assert.Equal(1L, await db.ScalarAsync<long>($"SELECT count(*) FROM information_schema.tables WHERE table_schema = 'sdm' AND table_name = '{t}'"));
         }
 
-        Assert.Equal(6L, await db.ScalarAsync<long>("SELECT count(*) FROM sdm.__ef_migrations_history"));
+        Assert.Equal(7L, await db.ScalarAsync<long>("SELECT count(*) FROM sdm.__ef_migrations_history"));
         Assert.Equal(1L, await db.ScalarAsync<long>("SELECT count(*) FROM sdm.governance_controls WHERE scope_key = 'global' AND NOT is_stopped AND epoch = 1"));
         Assert.Equal(0L, await db.ScalarAsync<long>("SELECT count(*) FROM sdm.identity_users"));
 
@@ -80,7 +80,7 @@ public sealed class GovernancePersistenceTests
         await MigrateToAsync(db, null);   // additive GovernanceFoundation + ExecutionFoundation with the separate migrator role
         Assert.Equal(before, await Snapshot());
         Assert.Equal(refsBefore, await db.ScalarAsync<string>("SELECT string_agg(ref_name || ':' || commit_sha, ',' ORDER BY ref_name, commit_sha) FROM sdm.repository_refs"));
-        Assert.Equal(49L, await db.ScalarAsync<long>("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'sdm' AND table_type = 'BASE TABLE'"));
+        Assert.Equal(50L, await db.ScalarAsync<long>("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'sdm' AND table_type = 'BASE TABLE'"));
         Assert.False(await db.ScalarAsync<bool>("SELECT has_table_privilege('sdm_app', 'sdm.audit_events', 'UPDATE')"));
         await Assert.ThrowsAsync<PostgresException>(() => db.ExecAsync("DELETE FROM sdm.audit_events", db.MigratorConnection));
 

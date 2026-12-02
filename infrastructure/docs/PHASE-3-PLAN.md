@@ -1,6 +1,6 @@
 # Phase 3 plan — SDM-P03 Execution Lifecycle (proposal for owner approval)
 
-Status: **approved by the owner on 1 Dec 2026.** Progress: T00 done, F01 done (P03-T01…T06), F02 done (P03-T07…T10), F03 done (P03-T11…T15), F04 done (P03-T16…T18), F05 done (P03-T19…T21), F06 done (P03-T22…T23; 348/348 tests pass).
+Status: **approved by the owner on 1 Dec 2026.** Progress: T00 done, F01 done (P03-T01…T06), F02 done (P03-T07…T10), F03 done (P03-T11…T15), F04 done (P03-T16…T18), F05 done (P03-T19…T21), F06 done (P03-T22…T23), F07 done (P03-T24…T26; 351/351 tests pass; owner decision A: integration always requires an independent Accept).
 
 ## Goal
 Let an approved grant turn into real, *contained* work: a task is executed by an agent in an isolated workspace,

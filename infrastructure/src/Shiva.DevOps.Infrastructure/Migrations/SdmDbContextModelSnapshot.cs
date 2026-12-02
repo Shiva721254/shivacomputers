@@ -1464,6 +1464,80 @@ namespace Shiva.DevOps.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Shiva.DevOps.Domain.IntegrationDecision", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("BundleSha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("bundle_sha256");
+
+                    b.Property<string>("CandidateDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("candidate_digest");
+
+                    b.Property<Guid>("CandidateId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("candidate_id");
+
+                    b.Property<DateTimeOffset>("DecidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at");
+
+                    b.Property<Guid>("DecidedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decided_by");
+
+                    b.Property<Guid>("ExecutionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("execution_id");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("outcome");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("reason");
+
+                    b.HasKey("Id")
+                        .HasName("pk_integration_decisions");
+
+                    b.HasIndex("CandidateId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_integration_decisions_candidate_id");
+
+                    b.HasIndex("DecidedBy")
+                        .HasDatabaseName("ix_integration_decisions_decided_by");
+
+                    b.HasIndex("ExecutionId")
+                        .HasDatabaseName("ix_integration_decisions_execution_id");
+
+                    b.HasIndex("ProjectId")
+                        .HasDatabaseName("ix_integration_decisions_project_id");
+
+                    b.ToTable("integration_decisions", "sdm", t =>
+                        {
+                            t.HasCheckConstraint("ck_integration_decisions_outcome", "outcome IN ('Integrate', 'Reject')");
+
+                            t.HasCheckConstraint("ck_integration_decisions_reason", "outcome <> 'Reject' OR reason IS NOT NULL");
+                        });
+                });
+
             modelBuilder.Entity("Shiva.DevOps.Domain.Milestone", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3193,6 +3267,30 @@ namespace Shiva.DevOps.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_installation_repositories_repositories_repository_id");
+                });
+
+            modelBuilder.Entity("Shiva.DevOps.Domain.IntegrationDecision", b =>
+                {
+                    b.HasOne("Shiva.DevOps.Domain.ExecutionCandidate", null)
+                        .WithOne()
+                        .HasForeignKey("Shiva.DevOps.Domain.IntegrationDecision", "CandidateId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_integration_decisions_execution_candidates_candidate_id");
+
+                    b.HasOne("Shiva.DevOps.Infrastructure.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("DecidedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_integration_decisions_asp_net_users_decided_by");
+
+                    b.HasOne("Shiva.DevOps.Domain.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_integration_decisions_projects_project_id");
                 });
 
             modelBuilder.Entity("Shiva.DevOps.Domain.Milestone", b =>
