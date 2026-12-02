@@ -9,6 +9,7 @@ use ScBms\Framework\ISession;
 use ScBms\Middleware\CsrfMiddleware;
 use ScBms\Models\User;
 use ScBms\Repositories\Interfaces\ILoginAttemptRepository;
+use ScBms\Repositories\Interfaces\ITrustedDeviceRepository;
 use ScBms\Repositories\Interfaces\IUserRepository;
 use ScBms\Security\Totp;
 
@@ -24,17 +25,22 @@ final class AuthService
     private const MAX_FAILURES = 5;
     private const LOCKOUT_MINUTES = 15;
     private const ISSUER = 'SC-BMS Shiva Computers';
+    public const TRUST_DAYS = 30;
 
     public function __construct(
         private readonly IUserRepository $users,
         private readonly ILoginAttemptRepository $attempts,
         private readonly Totp $totp,
         private readonly \Closure $clock,
+        private readonly ITrustedDeviceRepository $devices,
     ) {
     }
 
-    /** @return array{next: string, otpauthUri?: string, secret?: string} */
-    public function login(ISession $session, string $email, string $password): array
+    /**
+     * @param string $trustToken the "remember this computer" cookie, if any
+     * @return array{next: string, otpauthUri?: string, secret?: string, csrfToken?: string}
+     */
+    public function login(ISession $session, string $email, string $password, string $trustToken = ''): array
     {
         $this->assertNotLockedOut($email);
         $user = $this->users->findByEmail($email);
@@ -45,11 +51,14 @@ final class AuthService
         $session->regenerate();
         $session->set('pending_user_id', $user->id);
         $session->set(self::SESSION_STAGE, self::STAGE_PASSWORD_OK);
-        return $user->totpSecret === null ? $this->startTotpSetup($session, $user) : ['next' => 'totp'];
+        if ($user->totpSecret === null) {
+            return $this->startTotpSetup($session, $user);
+        }
+        return $this->isTrustedDevice($user, $trustToken) ? ['next' => 'done'] + $this->completeLogin($session, $user) : ['next' => 'totp'];
     }
 
-    /** @return array{csrfToken: string} */
-    public function verifyTotp(ISession $session, string $code): array
+    /** @return array{csrfToken: string, trustToken?: string} with trustToken only when $remember */
+    public function verifyTotp(ISession $session, string $code, bool $remember = false): array
     {
         $user = $this->pendingUser($session);
         $secret = $user->totpSecret ?? (string) $session->get('pending_totp_secret');
@@ -60,7 +69,7 @@ final class AuthService
         if ($user->totpSecret === null) {
             $this->users->saveTotpSecret($user->id, $secret);
         }
-        return $this->completeLogin($session, $user);
+        return $this->completeLogin($session, $user) + ($remember ? ['trustToken' => $this->trustDevice($user)] : []);
     }
 
     public function logout(ISession $session): void
@@ -87,6 +96,20 @@ final class AuthService
         $session->set(self::SESSION_STAGE, self::STAGE_AUTHENTICATED);
         $session->set(CsrfMiddleware::SESSION_KEY, $token);
         return ['csrfToken' => $token];
+    }
+
+    private function trustDevice(User $user): string
+    {
+        $token = bin2hex(random_bytes(32));
+        $expires = (new \DateTimeImmutable('@' . ($this->clock)()))->modify('+' . self::TRUST_DAYS . ' days');
+        $this->devices->add($user->id, hash('sha256', $token), $expires);
+        return $token;
+    }
+
+    private function isTrustedDevice(User $user, string $token): bool
+    {
+        $now = new \DateTimeImmutable('@' . ($this->clock)());
+        return preg_match('/^[0-9a-f]{64}$/', $token) === 1 && $this->devices->isTrusted($user->id, hash('sha256', $token), $now);
     }
 
     private function pendingUser(ISession $session): User

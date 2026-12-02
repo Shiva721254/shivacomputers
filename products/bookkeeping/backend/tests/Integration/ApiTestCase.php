@@ -41,6 +41,13 @@ abstract class ApiTestCase extends DatabaseTestCase
     }
 
     /** Full login including first-time 2FA setup; returns the TOTP secret. */
+    /** @param array<string, string> $headers */
+    protected function callWithHeaders(string $method, string $path, array $body, array $headers): Response
+    {
+        $headers += $this->csrf === '' ? [] : ['x-csrf-token' => $this->csrf];
+        return $this->app->handle(new Request($method, $path, [], $body, $headers, $this->session));
+    }
+
     protected function loginWithNewTwoFactor(string $email): string
     {
         $setup = $this->call('POST', '/api/auth/login', ['email' => $email, 'password' => self::PASSWORD])->body;

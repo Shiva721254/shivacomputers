@@ -8,12 +8,12 @@ import { useAction } from '../components/useAction'
 import { t, toggleLanguage } from '../i18n'
 import { completeLogin } from '../stores/session'
 
-interface LoginResult { next: 'totp' | 'totp_setup'; otpauthUri?: string; secret?: string }
+interface LoginResult { next: 'totp' | 'totp_setup' | 'done'; otpauthUri?: string; secret?: string; csrfToken?: string }
 
 const router = useRouter()
 const { busy, error, run } = useAction()
 const step = ref<'password' | 'code'>('password')
-const form = ref({ email: '', password: '', code: '' })
+const form = ref({ email: '', password: '', code: '', remember: false })
 const setup = ref<LoginResult | null>(null)
 const qrDataUrl = ref('')
 
@@ -24,6 +24,10 @@ function grouped(secret = ''): string {
 
 async function submitPassword(): Promise<void> {
   const result = await run(() => api<LoginResult>('POST', '/auth/login', { email: form.value.email, password: form.value.password }))
+  if (result?.next === 'done' && result.csrfToken) {
+    await finish(result.csrfToken)   // this computer was remembered: no code needed
+    return
+  }
   if (result) {
     setup.value = result.next === 'totp_setup' ? result : null
     qrDataUrl.value = setup.value?.otpauthUri ? await QRCode.toDataURL(setup.value.otpauthUri, { margin: 1, width: 200 }) : ''
@@ -32,11 +36,15 @@ async function submitPassword(): Promise<void> {
 }
 
 async function submitCode(): Promise<void> {
-  const result = await run(() => api<{ csrfToken: string }>('POST', '/auth/totp', { code: form.value.code }))
+  const result = await run(() => api<{ csrfToken: string }>('POST', '/auth/totp', { code: form.value.code, remember: form.value.remember }))
   if (result) {
-    completeLogin(result.csrfToken)
-    await router.push('/companies')
+    await finish(result.csrfToken)
   }
+}
+
+async function finish(csrfToken: string): Promise<void> {
+  completeLogin(csrfToken)
+  await router.push('/companies')
 }
 </script>
 
@@ -59,6 +67,7 @@ async function submitCode(): Promise<void> {
           <a :href="setup.otpauthUri">{{ t('openInApp') }}</a>
         </div>
         <label>{{ t('code') }}<input v-model="form.code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required /></label>
+        <label class="check"><input v-model="form.remember" type="checkbox" /> {{ t('rememberComputer') }}</label>
       </template>
       <button class="primary" :disabled="busy">{{ step === 'password' ? t('login') : t('verify') }}</button>
       <button type="button" class="link" @click="toggleLanguage">{{ t('language') }}</button>

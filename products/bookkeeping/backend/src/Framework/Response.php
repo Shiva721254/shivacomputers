@@ -26,6 +26,11 @@ final class Response
         ]);
     }
 
+    public function withHeader(string $name, string $value): self
+    {
+        return new self($this->status, $this->body, [$name => $value] + $this->headers);
+    }
+
     public static function error(HttpException $e): self
     {
         return self::json(['error' => ['code' => $e->errorCode, 'message' => $e->getMessage(), 'details' => $e->details]], $e->status);

@@ -28,7 +28,7 @@ final class ServiceRegistry
     /** Every repository follows the naming rule Interfaces\IXRepository => Pdo\PdoXRepository. */
     private const REPOSITORIES = [
         'Company', 'Account', 'Journal', 'NumberSequence', 'PeriodLock', 'AuditLog', 'User', 'CompanyUser',
-        'Contact', 'Invoice', 'Purchase', 'LoginAttempt', 'BankTransaction', 'WorkHours', 'Document',
+        'Contact', 'Invoice', 'Purchase', 'LoginAttempt', 'BankTransaction', 'WorkHours', 'Document', 'TrustedDevice',
     ];
 
     private static function registerRepositories(Container $c): void
@@ -49,7 +49,7 @@ final class ServiceRegistry
             $db, $c->get(I\ICompanyRepository::class), $c->get(I\IAccountRepository::class), $c->get(I\IAuditLogRepository::class), $c->get(I\ICompanyUserRepository::class),
         ));
         $c->set(Services\AuthService::class, fn (Container $c) => new Services\AuthService(
-            $c->get(I\IUserRepository::class), $c->get(I\ILoginAttemptRepository::class), new Totp(), static fn (): int => time(),
+            $c->get(I\IUserRepository::class), $c->get(I\ILoginAttemptRepository::class), new Totp(), static fn (): int => time(), $c->get(I\ITrustedDeviceRepository::class),
         ));
         self::registerBookkeepingServices($c, $db);
         self::registerBank($c, $db);
