@@ -126,6 +126,71 @@ final class BookkeepingApiTest extends ApiTestCase
         self::assertSame(0, $tax['taxableProfitCents']);
     }
 
+    public function testCreditNoteReversesInvoiceOnce(): void
+    {
+        $company = $this->createCompany('Shiva Computers');
+        $id = $this->call('POST', "/api/companies/{$company}/invoices", $this->invoiceBody($this->createCustomer($company), 'sales_21'))->body['id'];
+        $credit = $this->call('POST', "/api/companies/{$company}/invoices/{$id}/credit");
+        self::assertSame(201, $credit->status);
+        self::assertSame(-12100, $credit->body['totalCents']);
+        self::assertSame(409, $this->call('POST', "/api/companies/{$company}/invoices/{$id}/credit")->status);
+        self::assertSame(409, $this->call('POST', "/api/companies/{$company}/invoices/{$credit->body['id']}/credit")->status);
+        $dashboard = $this->call('GET', "/api/companies/{$company}/dashboard")->body;
+        self::assertSame([0, 0, 0], [$dashboard['receivableCents'], $dashboard['openInvoices'], $dashboard['vatToReserveCents']]);
+        $detail = $this->call('GET', "/api/companies/{$company}/invoices/{$credit->body['id']}")->body['invoice'];
+        self::assertStringContainsString('Creditnota voor factuur 2027-0001', $detail['notes']);
+    }
+
+    public function testJournalExportListsEveryLine(): void
+    {
+        $company = $this->createCompany('Shiva Computers');
+        $this->call('POST', "/api/companies/{$company}/invoices", $this->invoiceBody($this->createCustomer($company), 'sales_21'));
+        $lines = $this->call('GET', "/api/companies/{$company}/reports/journal", [], ['year' => '2027'])->body['lines'];
+        self::assertCount(3, $lines);
+        self::assertSame(array_sum(array_column($lines, 'debit_cents')), array_sum(array_column($lines, 'credit_cents')));
+    }
+
+    public function testSettingsAndSendingAnInvoice(): void
+    {
+        $company = $this->createCompany('Shiva Computers');
+        self::assertSame(422, $this->call('PUT', "/api/companies/{$company}/settings", ['iban' => 'nope', 'email' => 'x'])->status);
+        $this->call('PUT', "/api/companies/{$company}/settings", ['iban' => 'NL91 ABNA 0417 1643 00', 'email' => 'shiva@example.com']);
+        self::assertSame('NL91ABNA0417164300', $this->call('GET', "/api/companies/{$company}/settings")->body['iban']);
+        $id = $this->call('POST', "/api/companies/{$company}/invoices", $this->invoiceBody($this->createCustomer($company), 'sales_21'))->body['id'];
+        self::assertSame(409, $this->call('POST', "/api/companies/{$company}/invoices/{$id}/send")->status);
+        self::assertSame(200, $this->call('POST', "/api/companies/{$company}/invoices/{$id}/send", ['to' => 'klant@example.com'])->status);
+        self::assertNotNull($this->call('GET', "/api/companies/{$company}/invoices/{$id}")->body['invoice']['sent_at']);
+    }
+
+    public function testHoursRegistrationAndProgress(): void
+    {
+        $company = $this->createCompany('Shiva Computers');
+        self::assertSame(422, $this->call('POST', "/api/companies/{$company}/hours", ['date' => '2027-01-04', 'hours' => '0'])->status);
+        $id = $this->call('POST', "/api/companies/{$company}/hours", ['date' => '2027-01-04', 'hours' => '7,5', 'description' => 'Repairs'])->body['id'];
+        $this->call('POST', "/api/companies/{$company}/hours", ['date' => '2027-01-05', 'hours' => '4']);
+        $overview = $this->call('GET', "/api/companies/{$company}/hours", [], ['year' => '2027'])->body;
+        self::assertCount(2, $overview['entries']);
+        self::assertEqualsWithDelta(11.5, $overview['progress']['hours'], 0.001);
+        self::assertSame(200, $this->call('DELETE', "/api/companies/{$company}/hours/{$id}")->status);
+        self::assertSame(404, $this->call('DELETE', "/api/companies/{$company}/hours/{$id}")->status);
+    }
+
+    public function testReceiptUploadAndDownload(): void
+    {
+        putenv('DOCUMENTS_PATH=' . sys_get_temp_dir() . '/scbms-docs-' . getmypid());
+        $company = $this->createCompany('Shiva Computers');
+        $purchase = $this->call('POST', "/api/companies/{$company}/purchases", $this->purchaseBody())->body['id'];
+        $pdf = "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF";
+        self::assertSame(422, $this->call('POST', "/api/companies/{$company}/purchases/{$purchase}/document", ['name' => 'x.txt', 'data' => base64_encode('hello')])->status);
+        $doc = $this->call('POST', "/api/companies/{$company}/purchases/{$purchase}/document", ['name' => 'bon.pdf', 'data' => base64_encode($pdf)]);
+        self::assertSame(201, $doc->status);
+        $file = $this->call('GET', "/api/companies/{$company}/documents/{$doc->body['id']}");
+        self::assertSame($pdf, $file->body);
+        self::assertSame('application/pdf', $file->headers['Content-Type']);
+        self::assertSame(404, $this->call('GET', "/api/companies/{$company}/documents/9999")->status);
+        putenv('DOCUMENTS_PATH');
+    }
+
     public function testOtherCompaniesAreInvisible(): void
     {
         $this->createCompany('Shiva Computers');

@@ -26,9 +26,14 @@ final class ReportController
         return Response::json($this->reports->balanceSheet($request->routeInt('companyId'), $date));
     }
 
+    public function journal(Request $request): Response
+    {
+        return Response::json(['lines' => $this->reports->journal($request->routeInt('companyId'), $this->year($request))]);
+    }
+
     public function incomeTax(Request $request): Response
     {
-        $hours = max(0, (int) ($request->query['hours'] ?? 0));
+        $hours = isset($request->query['hours']) && $request->query['hours'] !== '' ? max(0, (int) $request->query['hours']) : null;
         $starter = ($request->query['starter'] ?? '0') === '1';
         return Response::json($this->reports->incomeTax($request->routeInt('companyId'), $this->year($request), $hours, $starter));
     }

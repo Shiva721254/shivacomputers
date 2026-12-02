@@ -9,7 +9,7 @@ const showNav = computed(() => session.loggedIn && session.companyId > 0)
 const companyName = computed(() => session.companies.find((c) => c.id === session.companyId)?.name ?? '')
 const links = [
   { to: '/', key: 'dashboard' }, { to: '/invoices', key: 'invoices' }, { to: '/purchases', key: 'purchases' },
-  { to: '/bank', key: 'bankNav' }, { to: '/contacts', key: 'contacts' }, { to: '/vat', key: 'vat' }, { to: '/reports', key: 'reports' },
+  { to: '/bank', key: 'bankNav' }, { to: '/contacts', key: 'contacts' }, { to: '/vat', key: 'vat' }, { to: '/hours', key: 'hours' }, { to: '/reports', key: 'reports' }, { to: '/settings', key: 'settings' },
 ] as const
 
 async function signOut(): Promise<void> {

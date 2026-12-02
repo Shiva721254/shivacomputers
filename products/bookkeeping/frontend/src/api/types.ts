@@ -20,7 +20,8 @@ export interface InvoiceRow {
   invoice_date: string
   due_date: string
   total_cents: number
-  status: string
+  status: 'issued' | 'paid' | 'credited'
+  sent_at: string | null
   customer: string
 }
 
@@ -30,6 +31,7 @@ export interface PurchaseRow {
   purchase_date: string
   total_cents: number
   paid_from_bank: number
+  document_id: number | null
 }
 
 export interface Dashboard {

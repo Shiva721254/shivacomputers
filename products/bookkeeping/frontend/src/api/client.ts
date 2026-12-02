@@ -19,6 +19,13 @@ export function setCsrfToken(token: string): void {
   sessionStorage.setItem('csrf', token)
 }
 
+// Called when the server says the login is gone (idle timeout, new release, logout elsewhere).
+let onSessionExpired: () => void = () => undefined
+
+export function whenSessionExpires(handler: () => void): void {
+  onSessionExpired = handler
+}
+
 export async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
   if (method !== 'GET' && csrfToken !== '') {
@@ -31,6 +38,9 @@ export async function api<T>(method: string, path: string, body?: unknown): Prom
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   const data = await response.json()
+  if (response.status === 401 && !path.startsWith('/auth/')) {
+    onSessionExpired()
+  }
   if (!response.ok) {
     throw new ApiError(response.status, data.error)
   }

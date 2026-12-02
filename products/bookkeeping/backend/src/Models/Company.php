@@ -17,6 +17,8 @@ final readonly class Company
         public string $vatNumber,
         public FilingFrequency $filingFrequency,
         public DateTimeImmutable $bookkeepingStart,
+        public string $iban = '',
+        public string $email = '',
     ) {
     }
 }

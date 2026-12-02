@@ -28,6 +28,11 @@ final class PdoCompanyRepository implements ICompanyRepository
         return (int) $this->db->pdo()->lastInsertId();
     }
 
+    public function updateSettings(int $id, string $iban, string $email): void
+    {
+        $this->db->pdo()->prepare('UPDATE companies SET iban = ?, email = ? WHERE id = ?')->execute([$iban, $email, $id]);
+    }
+
     public function findById(int $id): ?Company
     {
         $stmt = $this->db->pdo()->prepare('SELECT * FROM companies WHERE id = ?');
@@ -42,6 +47,7 @@ final class PdoCompanyRepository implements ICompanyRepository
         return new Company(
             (int) $row['id'], $row['name'], $row['address'], $row['kvk_number'], $row['vat_number'],
             FilingFrequency::from($row['filing_frequency']), new DateTimeImmutable($row['bookkeeping_start']),
+            (string) ($row['iban'] ?? ''), (string) ($row['email'] ?? ''),
         );
     }
 }

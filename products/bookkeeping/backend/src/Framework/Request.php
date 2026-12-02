@@ -38,6 +38,18 @@ final class Request
         return $this->headers[strtolower($name)] ?? '';
     }
 
+    /** One cookie from the Cookie header ('' when absent). */
+    public function cookie(string $name): string
+    {
+        foreach (explode(';', $this->header('cookie')) as $pair) {
+            [$key, $value] = array_pad(explode('=', trim($pair), 2), 2, '');
+            if ($key === $name) {
+                return urldecode($value);
+            }
+        }
+        return '';
+    }
+
     public function routeInt(string $name): int
     {
         return (int) ($this->routeParams[$name] ?? 0);
