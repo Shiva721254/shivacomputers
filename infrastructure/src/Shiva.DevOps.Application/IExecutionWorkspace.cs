@@ -28,6 +28,9 @@ public interface IExecutionWorkspace : IAsyncDisposable
 
     /// <summary>Applies a unified diff with <c>git apply</c> (checked first, all-or-nothing). Throws <see cref="WorkspaceException"/> (patch_rejected).</summary>
     Task<IReadOnlyList<string>> ApplyPatchAsync(string patch, CancellationToken ct);
+
+    /// <summary>Every change against the baseline (index + working tree, untracked files included) and its binary-safe patch.</summary>
+    Task<(string Patch, IReadOnlyList<Shiva.DevOps.Domain.FileChange> Files)> CaptureAsync(CancellationToken ct);
 }
 
 public interface IWorkspaceFactory

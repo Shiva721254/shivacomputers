@@ -1,4 +1,7 @@
+using System.Security.Cryptography;
+using System.Text;
 using Shiva.DevOps.Application;
+using Shiva.DevOps.Domain;
 
 namespace Shiva.DevOps.Infrastructure.Workspaces;
 
@@ -88,6 +91,54 @@ internal sealed class GitWorkspace(string root, ExecutionBaseline baseline, Work
         {
             File.Delete(file);
         }
+    }
+
+    public async Task<(string Patch, IReadOnlyList<FileChange> Files)> CaptureAsync(CancellationToken ct)
+    {
+        await GitAsync(Root, ct, "add", "--all");
+        var patch = await DiffToFileAsync(ct, "--binary", "--full-index");
+        var raw = await DiffToFileAsync(ct, "--raw", "-z", "--no-abbrev");
+        return (patch, ParseRaw(raw));
+    }
+
+    /// <summary>git writes the diff to a file so bytes (CRLF, binary hunks) are kept exactly; output pipes are line-based.</summary>
+    private async Task<string> DiffToFileAsync(CancellationToken ct, params string[] format)
+    {
+        var file = Path.Combine(Home, "capture.out");
+        await GitAsync(Root, ct, ["-c", "core.quotepath=false", "diff", "--cached", "--no-renames", "--no-ext-diff", "--no-color", .. format, $"--output={file}"]);
+        try
+        {
+            return Encoding.UTF8.GetString(await File.ReadAllBytesAsync(file, ct));
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    /// <summary>Parses <c>:oldmode newmode oldsha newsha status NUL path NUL</c> records.</summary>
+    private List<FileChange> ParseRaw(string raw)
+    {
+        var parts = raw.Split('\0');
+        var changes = new List<FileChange>();
+        for (var i = 0; i + 1 < parts.Length && parts[i].StartsWith(':'); i += 2)
+        {
+            var f = parts[i][1..].Split(' ');
+            var path = parts[i + 1];
+            var kind = f[4] switch { "A" => ChangeKind.Create, "D" => ChangeKind.Delete, _ => ChangeKind.Modify };
+            changes.Add(new FileChange(path, kind, NullIfZero(f[2]), NullIfZero(f[3]), NullIfZero(f[0]), NullIfZero(f[1]),
+                kind == ChangeKind.Delete ? null : FileSha256(path)));
+        }
+
+        return changes;
+    }
+
+    private static string? NullIfZero(string value) => value.Trim('0').Length == 0 ? null : value;
+
+    private string FileSha256(string path)
+    {
+        using var stream = File.OpenRead(Path.Combine(Root, path));
+        return Convert.ToHexStringLower(SHA256.HashData(stream));
     }
 
     internal async Task<string> GitAsync(string workDir, CancellationToken ct, params string[] args)

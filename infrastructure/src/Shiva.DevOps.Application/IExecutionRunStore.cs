@@ -4,12 +4,15 @@ namespace Shiva.DevOps.Application;
 
 /// <summary>What a runner holds while it executes one request. The fence must accompany every later write.</summary>
 public sealed record ExecutionLease(Guid ExecutionId, Guid ProjectId, Guid GrantId, Guid TaskId, GovernanceOperation Operation,
-    string BindingKey, string TargetRef, long Fence, string WorkerId, ExecutionBaseline Baseline);
+    string BindingKey, string TargetRef, long Fence, string WorkerId, ExecutionBaseline Baseline, IReadOnlyList<ScopeRule> Scope);
 
 /// <summary>The declared baseline the task was bound to (P02 task repository). The workspace (F03) must match it exactly.</summary>
 public sealed record ExecutionBaseline(Guid RepositoryId, string CommitSha, string TreeSha);
 
-public sealed record AgentResult(bool CandidateReady, string Summary);
+public sealed record AgentResult(bool CandidateReady, string Summary, CandidateCapture? Candidate = null);
+
+/// <summary>What the agent observed in the workspace (F05). The store re-verifies the scope before recording it.</summary>
+public sealed record CandidateCapture(string Patch, IReadOnlyList<FileChange> Files, IReadOnlyList<CheckResult> Checks);
 
 /// <summary>
 /// P03-F04 port. The agent works only inside the isolated workspace (F03) and must stop promptly when the token is

@@ -40,7 +40,15 @@ public sealed class ScriptedExecutionAgent(IWorkspaceFactory workspaces, Scripte
                 steps.Add($"patch applied ({(await ws.ApplyPatchAsync(patch, ct)).Count} files)");
             }
 
-            return await RunCommandsAsync(ws, steps, ct);
+            var checks = new List<CheckResult>();
+            var result = await RunCommandsAsync(ws, steps, checks, ct);
+            if (!result.CandidateReady)
+            {
+                return result;
+            }
+
+            var (diff, files) = await ws.CaptureAsync(ct);   // F05: captured before the workspace is deleted
+            return result with { Candidate = new CandidateCapture(diff, files, checks) };
         }
         catch (WorkspaceException ex)
         {
@@ -48,13 +56,14 @@ public sealed class ScriptedExecutionAgent(IWorkspaceFactory workspaces, Scripte
         }
     }
 
-    private async Task<AgentResult> RunCommandsAsync(IExecutionWorkspace ws, List<string> steps, CancellationToken ct)
+    private async Task<AgentResult> RunCommandsAsync(IExecutionWorkspace ws, List<string> steps, List<CheckResult> checks, CancellationToken ct)
     {
         foreach (var command in options.Commands)
         {
             var r = await ws.RunAsync(command, ct);
             var verdict = r.TimedOut ? "timed out" : r.DiskLimitExceeded ? "disk limit" : r.ExitCode == 0 ? "ok" : $"exit {r.ExitCode}";
             steps.Add($"{command.ToString().ToLowerInvariant()} {verdict}");
+            checks.Add(new CheckResult(command.ToString(), r.ExitCode, r.TimedOut));
             if (!r.Succeeded)
             {
                 return new AgentResult(false, string.Join("; ", steps));

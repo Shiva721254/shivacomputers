@@ -504,3 +504,26 @@ internal sealed class ExecutionRequestConfiguration : IEntityTypeConfiguration<E
         b.HasIndex(x => new { x.ProjectId, x.State });
     }
 }
+
+internal sealed class ExecutionCandidateConfiguration : IEntityTypeConfiguration<ExecutionCandidate>
+{
+    public void Configure(EntityTypeBuilder<ExecutionCandidate> b)
+    {
+        b.ToTable("execution_candidates", t =>
+        {
+            t.HasCheckConstraint("ck_execution_candidates_digest", "digest ~ '^[0-9a-f]{64}$' AND patch_sha256 ~ '^[0-9a-f]{64}$'");
+            t.HasCheckConstraint("ck_execution_candidates_fence", "fence >= 1");
+        });
+        b.HasKey(x => x.Id);
+        b.Property(x => x.BaselineCommit).HasMaxLength(40).IsRequired();
+        b.Property(x => x.BaselineTree).HasMaxLength(40).IsRequired();
+        b.Property(x => x.Patch).IsRequired();
+        b.Property(x => x.PatchSha256).HasMaxLength(64).IsRequired();
+        b.Property(x => x.Document).IsRequired();
+        b.Property(x => x.Digest).HasMaxLength(64).IsRequired();
+        GovChecks.ProjectKeyed(b);
+        b.HasOne<ExecutionRequest>().WithOne().HasForeignKey<ExecutionCandidate>(x => x.ExecutionId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => x.ExecutionId).IsUnique();
+        b.HasIndex(x => x.Digest).IsUnique();
+    }
+}

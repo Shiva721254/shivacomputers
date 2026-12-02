@@ -9,6 +9,9 @@ public sealed record CancelExecutionRequest(string? Reason);
 public sealed record ExecutionDto(Guid Id, Guid GrantId, Guid TaskId, string Operation, string BindingKey, string TargetRef, string State,
     DateTimeOffset RequestedAt, Guid EvaluationId, IReadOnlyList<string> EvaluationReasons, DateTimeOffset? FinishedAt, string? FinishReason, long Version);
 
+public sealed record CandidateDto(Guid Id, Guid ExecutionId, Guid TaskId, long Fence, string BaselineCommit, string BaselineTree,
+    string PatchSha256, string Digest, string Document, string Patch, DateTimeOffset CreatedAt);
+
 /// <summary>
 /// SDM-P03-F01 execution requests. Admission re-runs the complete policy evaluation of the exact operation inside one
 /// serializable transaction, with a current Owner MFA session that is recent; only an "allowed" decision admits. An
@@ -167,6 +170,22 @@ public sealed partial class GovernanceApprovalService
             s.Add(GovKernel.Audit(c, "governance.execution.cancel", AuditOutcome.Succeeded, request.ProjectId, $"execution {request.Id} cancelled: {reason}", s.Now, op));
         }
     }
+
+    /// <summary>F05: the verified candidate of an execution (document, digest and patch), or 404 while there is none.</summary>
+    public Task<GovResult<CandidateDto>> GetCandidateAsync(GovCaller c, Guid projectId, Guid executionId, CancellationToken ct) =>
+        store.ReadAsync(async s =>
+        {
+            var (level, _) = await GovKernel.AccessAsync(s, c, projectId);
+            if (GovKernel.Require<CandidateDto>(s, c, level, GovNeed.Detail, "governance.candidate.read", projectId) is { } denied)
+            {
+                return denied;
+            }
+
+            var row = await s.FirstAsync(s.Query<ExecutionCandidate>().Where(x => x.ExecutionId == executionId && x.ProjectId == projectId));
+            return row is null ? GovResult<CandidateDto>.Fail(404, "not_found", "No candidate.") : GovResult<CandidateDto>.Ok(
+                new CandidateDto(row.Id, row.ExecutionId, row.TaskId, row.Fence, row.BaselineCommit, row.BaselineTree, row.PatchSha256, row.Digest,
+                    row.Document, row.Patch, row.CreatedAt));
+        }, ct);
 
     private static async Task<GovResult<ExecutionDto>> ExecutionById(IGovernanceSession s, Guid projectId, Guid? id)
     {

@@ -11,6 +11,10 @@ public sealed class ExecutionRunnerTests
 {
     private static readonly TimeSpan Lease = TimeSpan.FromSeconds(60);
 
+    // In-scope capture for the GovFlow grant (src/new.cs may be created with mode 100644).
+    private static readonly CandidateCapture Capture = new("diff --git a/src/new.cs b/src/new.cs\n",
+        [new Shiva.DevOps.Domain.FileChange("src/new.cs", Shiva.DevOps.Domain.ChangeKind.Create, null, new string('c', 40), null, "100644", new string('d', 64))], []);
+
     private sealed class FakeAgent(Func<ExecutionLease, CancellationToken, Task<AgentResult>> run) : IExecutionAgent
     {
         public Task<AgentResult> RunAsync(ExecutionLease lease, CancellationToken ct) => run(lease, ct);
@@ -40,7 +44,7 @@ public sealed class ExecutionRunnerTests
         await using var f = await GovFlow.StartAsync();
         var id = await AdmitAsync(f);
         await using var h = new ServiceHarness(f.Db, f.Api.Clock);
-        var agent = new FakeAgent((lease, _) => Task.FromResult(new AgentResult(true, $"done {lease.Fence}")));
+        var agent = new FakeAgent((lease, _) => Task.FromResult(new AgentResult(true, $"done {lease.Fence}", Capture)));
 
         Assert.True(await Runner(h, agent).RunOnceAsync(CancellationToken.None));
         Assert.Equal("CandidateReady", await State(f, id));
@@ -103,9 +107,9 @@ public sealed class ExecutionRunnerTests
         Assert.Equal(stale!.Fence + 1, fresh!.Fence);
 
         Assert.False(await h.WithScopeAsync(sp => Store(sp).RenewAsync(stale, Lease, CancellationToken.None)));
-        Assert.False(await h.WithScopeAsync(sp => Store(sp).CompleteAsync(stale, new AgentResult(true, "late"), CancellationToken.None)));
+        Assert.False(await h.WithScopeAsync(sp => Store(sp).CompleteAsync(stale, new AgentResult(true, "late", Capture), CancellationToken.None)));
         Assert.Equal("Running", await State(f, id));
-        Assert.True(await h.WithScopeAsync(sp => Store(sp).CompleteAsync(fresh, new AgentResult(true, "ok"), CancellationToken.None)));
+        Assert.True(await h.WithScopeAsync(sp => Store(sp).CompleteAsync(fresh, new AgentResult(true, "ok", Capture), CancellationToken.None)));
         Assert.Equal("CandidateReady", await State(f, id));
     }
 }

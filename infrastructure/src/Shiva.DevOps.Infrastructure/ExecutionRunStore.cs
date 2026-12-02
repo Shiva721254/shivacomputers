@@ -75,16 +75,57 @@ public sealed class ExecutionRunStore(SdmDbContext db, TimeProvider time) : IExe
         await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
         var now = GovText.Micro(time.GetUtcNow());
         var request = await LockAsync(lease.ExecutionId, ct);
-        if (request is null || !request.Complete(lease.Fence, now, result.CandidateReady, result.Summary))
+        if (request is null || !request.HoldsLease(lease.Fence, now))
         {
             return false;
         }
+
+        result = await VerifyCandidateAsync(request, lease, result, now, ct);
+        request.Complete(lease.Fence, now, result.CandidateReady, result.Summary);
 
         Audit(request, "governance.execution.finish", result.CandidateReady ? AuditOutcome.Succeeded : AuditOutcome.Failed,
             $"execution {request.Id} {request.State} (fence {lease.Fence})", now);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return true;
+    }
+
+    /// <summary>
+    /// F05: a ready result counts only with a capture whose every file is inside the grant scope (re-read from the
+    /// database, not trusted from the worker) and whose patch fits; it is then stored as the immutable candidate.
+    /// For LocalVerify the workspace must be unchanged and no candidate is stored.
+    /// </summary>
+    private async Task<AgentResult> VerifyCandidateAsync(ExecutionRequest r, ExecutionLease lease, AgentResult result, DateTimeOffset now, CancellationToken ct)
+    {
+        if (!result.CandidateReady)
+        {
+            return result;
+        }
+
+        if (result.Candidate is not { } capture)
+        {
+            return new AgentResult(false, "Candidate rejected: nothing captured");
+        }
+
+        if (r.Operation == GovernanceOperation.LocalVerify)
+        {
+            return capture.Files.Count == 0 ? result : new AgentResult(false, "Candidate rejected: verification changed files");
+        }
+
+        if (CandidateScope.Violation(capture.Files, await ScopeAsync(r, ct)) is { } violation)
+        {
+            return new AgentResult(false, $"Candidate rejected: {violation}");
+        }
+
+        try
+        {
+            db.Add(ExecutionCandidate.Create(r, lease.Fence, lease.Baseline.CommitSha, lease.Baseline.TreeSha, capture.Patch, capture.Files, capture.Checks, now));
+            return result;
+        }
+        catch (GovernanceRuleException ex)
+        {
+            return new AgentResult(false, $"Candidate rejected: {ex.Code}");
+        }
     }
 
     private Task<ExecutionRequest?> LockAsync(Guid id, CancellationToken ct) =>
@@ -122,7 +163,13 @@ public sealed class ExecutionRunStore(SdmDbContext db, TimeProvider time) : IExe
         var bindings = await db.Set<TaskRepository>().AsNoTracking().Where(b => b.TaskId == r.TaskId).ToListAsync(ct);
         var b = bindings.Single(x => x.BindingKey == r.BindingKey);
         return new(r.Id, r.ProjectId, r.GrantId, r.TaskId, r.Operation, r.BindingKey, r.TargetRef, r.FencingVersion, workerId,
-            new ExecutionBaseline(b.RepositoryId, b.CommitSha, b.TreeSha));
+            new ExecutionBaseline(b.RepositoryId, b.CommitSha, b.TreeSha), await ScopeAsync(r, ct));
+    }
+
+    private async Task<IReadOnlyList<ScopeRule>> ScopeAsync(ExecutionRequest r, CancellationToken ct)
+    {
+        var entries = await db.Set<GrantScopeEntry>().AsNoTracking().Where(e => e.GrantId == r.GrantId && e.BindingKey == r.BindingKey).ToListAsync(ct);
+        return entries.Select(e => new ScopeRule(e.BindingKey, e.Path, e.ChangeKind, e.ExpectedBlob, e.ExpectedMode, e.AllowedMode)).ToList();
     }
 }
 

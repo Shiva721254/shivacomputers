@@ -63,7 +63,7 @@ public sealed class ExecutionWorkspaceTests : IDisposable
 
     private static ExecutionLease Lease(ExecutionBaseline b) =>
         new(Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), GovernanceOperation.LocalImplement,
-            "k", "feature/x", 1, "runner:test", b);
+            "k", "feature/x", 1, "runner:test", b, []);
 
     [Fact]
     [Trait("Scenario", "P03-T11")]
@@ -186,6 +186,11 @@ public sealed class ExecutionWorkspaceTests : IDisposable
         var result = await agent.RunAsync(lease, CancellationToken.None);
         Assert.True(result.CandidateReady, result.Summary);
         Assert.Equal("patch applied (1 files); restore ok; build ok; test ok", result.Summary);
+        var file = Assert.Single(result.Candidate!.Files);   // F05 capture taken before the workspace was deleted
+        Assert.Equal(("app.cs", ChangeKind.Modify, "100644", "100644"), (file.Path, file.Kind, file.OldMode, file.NewMode));
+        Assert.Equal(Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData("// patched\n"u8.ToArray())), file.Sha256);
+        Assert.Contains("+// patched", result.Candidate.Patch);
+        Assert.Equal(3, result.Candidate.Checks.Count);
         Assert.Empty(Directory.GetFileSystemEntries(Path.Combine(temp, "ws")));   // workspace removed afterwards
     }
 
