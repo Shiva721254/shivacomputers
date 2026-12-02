@@ -52,6 +52,8 @@ public static class DependencyInjection
         services.AddScoped<GovernanceExportService>();
         services.AddScoped<IExecutionRunStore, ExecutionRunStore>();
         services.AddSingleton<IExecutionAgent, NoExecutionAgent>();
+        services.AddSingleton(Workspaces.WorkspaceOptions.From(configuration));
+        services.AddSingleton<IWorkspaceFactory, Workspaces.GitWorkspaceFactory>();
         return services;
     }
 

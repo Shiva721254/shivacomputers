@@ -37,7 +37,7 @@ public sealed class ExecutionRunStore(SdmDbContext db, TimeProvider time) : IExe
         {
             var fence = request.Claim(workerId, now, lease);
             Audit(request, "governance.execution.claim", AuditOutcome.Succeeded, $"execution {request.Id} claimed by {workerId} fence {fence}", now);
-            result = ToLease(request, workerId);
+            result = await ToLeaseAsync(request, workerId, ct);
         }
 
         await db.SaveChangesAsync(ct);
@@ -117,8 +117,13 @@ public sealed class ExecutionRunStore(SdmDbContext db, TimeProvider time) : IExe
     private void Audit(ExecutionRequest r, string type, AuditOutcome outcome, string detail, DateTimeOffset now) =>
         db.Add(AuditEvent.Record(Actor, type, outcome, r.Id.ToString("N")[..32], now, projectId: r.ProjectId, detail: detail));
 
-    private static ExecutionLease ToLease(ExecutionRequest r, string workerId) =>
-        new(r.Id, r.ProjectId, r.GrantId, r.TaskId, r.Operation, r.BindingKey, r.TargetRef, r.FencingVersion, workerId);
+    private async Task<ExecutionLease> ToLeaseAsync(ExecutionRequest r, string workerId, CancellationToken ct)
+    {
+        var bindings = await db.Set<TaskRepository>().AsNoTracking().Where(b => b.TaskId == r.TaskId).ToListAsync(ct);
+        var b = bindings.Single(x => x.BindingKey == r.BindingKey);
+        return new(r.Id, r.ProjectId, r.GrantId, r.TaskId, r.Operation, r.BindingKey, r.TargetRef, r.FencingVersion, workerId,
+            new ExecutionBaseline(b.RepositoryId, b.CommitSha, b.TreeSha));
+    }
 }
 
 /// <summary>Default agent in Phase 3 until F04: refuses to do anything, so no execution can succeed by accident.</summary>

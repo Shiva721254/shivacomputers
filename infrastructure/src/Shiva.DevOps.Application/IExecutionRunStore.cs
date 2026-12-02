@@ -4,7 +4,10 @@ namespace Shiva.DevOps.Application;
 
 /// <summary>What a runner holds while it executes one request. The fence must accompany every later write.</summary>
 public sealed record ExecutionLease(Guid ExecutionId, Guid ProjectId, Guid GrantId, Guid TaskId, GovernanceOperation Operation,
-    string BindingKey, string TargetRef, long Fence, string WorkerId);
+    string BindingKey, string TargetRef, long Fence, string WorkerId, ExecutionBaseline Baseline);
+
+/// <summary>The declared baseline the task was bound to (P02 task repository). The workspace (F03) must match it exactly.</summary>
+public sealed record ExecutionBaseline(Guid RepositoryId, string CommitSha, string TreeSha);
 
 public sealed record AgentResult(bool CandidateReady, string Summary);
 

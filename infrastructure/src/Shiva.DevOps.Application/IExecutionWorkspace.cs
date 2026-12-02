@@ -1,0 +1,39 @@
+namespace Shiva.DevOps.Application;
+
+/// <summary>The only commands a workspace can run (P03-F03 allowlist). There is no free-form command.</summary>
+public enum WorkspaceCommand
+{
+    Restore,
+    Build,
+    Test,
+    Format,
+}
+
+/// <summary>Outcome of one allowlisted command. Output is truncated and is data, never instructions.</summary>
+public sealed record CommandResult(WorkspaceCommand Command, int ExitCode, bool TimedOut, bool DiskLimitExceeded, string Output)
+{
+    public bool Succeeded => ExitCode == 0 && !TimedOut && !DiskLimitExceeded;
+}
+
+/// <summary>
+/// A throw-away checkout of the exact declared baseline, detached from its origin. Disposing deletes it.
+/// </summary>
+public interface IExecutionWorkspace : IAsyncDisposable
+{
+    string Root { get; }
+
+    ExecutionBaseline Baseline { get; }
+
+    Task<CommandResult> RunAsync(WorkspaceCommand command, CancellationToken ct);
+}
+
+public interface IWorkspaceFactory
+{
+    /// <summary>Creates the workspace or throws <see cref="WorkspaceException"/>; nothing is left behind on failure.</summary>
+    Task<IExecutionWorkspace> CreateAsync(ExecutionLease lease, CancellationToken ct);
+}
+
+public sealed class WorkspaceException(string code, string message) : Exception(message)
+{
+    public string Code { get; } = code;
+}
