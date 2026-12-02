@@ -527,3 +527,24 @@ internal sealed class ExecutionCandidateConfiguration : IEntityTypeConfiguration
         b.HasIndex(x => x.Digest).IsUnique();
     }
 }
+
+internal sealed class CandidateReviewConfiguration : IEntityTypeConfiguration<CandidateReview>
+{
+    public void Configure(EntityTypeBuilder<CandidateReview> b)
+    {
+        b.ToTable("candidate_reviews", t =>
+        {
+            t.HasCheckConstraint("ck_candidate_reviews_verdict", Checks.EnumIn<ReviewVerdict>("verdict"));
+            t.HasCheckConstraint("ck_candidate_reviews_notes", "verdict <> 'ChangesRequested' OR notes IS NOT NULL");
+        });
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Verdict).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.CandidateDigest).HasMaxLength(64).IsRequired();
+        b.Property(x => x.Notes).HasMaxLength(CandidateReview.MaxNotes);
+        GovChecks.ProjectKeyed(b);
+        b.HasOne<ExecutionCandidate>().WithMany().HasForeignKey(x => x.CandidateId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<AppUser>().WithMany().HasForeignKey(x => x.ReviewerId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => new { x.CandidateId, x.ReviewerId }).IsUnique();
+        b.HasIndex(x => x.ExecutionId);
+    }
+}

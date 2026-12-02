@@ -379,6 +379,74 @@ namespace Shiva.DevOps.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Shiva.DevOps.Domain.CandidateReview", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CandidateDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("candidate_digest");
+
+                    b.Property<Guid>("CandidateId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("candidate_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("ExecutionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("execution_id");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("notes");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<Guid>("ReviewerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reviewer_id");
+
+                    b.Property<string>("Verdict")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("verdict");
+
+                    b.HasKey("Id")
+                        .HasName("pk_candidate_reviews");
+
+                    b.HasIndex("ExecutionId")
+                        .HasDatabaseName("ix_candidate_reviews_execution_id");
+
+                    b.HasIndex("ProjectId")
+                        .HasDatabaseName("ix_candidate_reviews_project_id");
+
+                    b.HasIndex("ReviewerId")
+                        .HasDatabaseName("ix_candidate_reviews_reviewer_id");
+
+                    b.HasIndex("CandidateId", "ReviewerId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_candidate_reviews_candidate_id_reviewer_id");
+
+                    b.ToTable("candidate_reviews", "sdm", t =>
+                        {
+                            t.HasCheckConstraint("ck_candidate_reviews_notes", "verdict <> 'ChangesRequested' OR notes IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_candidate_reviews_verdict", "verdict IN ('Accept', 'ChangesRequested')");
+                        });
+                });
+
             modelBuilder.Entity("Shiva.DevOps.Domain.DevelopmentTask", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2852,6 +2920,30 @@ namespace Shiva.DevOps.Infrastructure.Migrations
                         .HasPrincipalKey("ProjectId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_architecture_decisions_architecture_decisions_project_id_su~");
+                });
+
+            modelBuilder.Entity("Shiva.DevOps.Domain.CandidateReview", b =>
+                {
+                    b.HasOne("Shiva.DevOps.Domain.ExecutionCandidate", null)
+                        .WithMany()
+                        .HasForeignKey("CandidateId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_candidate_reviews_execution_candidates_candidate_id");
+
+                    b.HasOne("Shiva.DevOps.Domain.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_candidate_reviews_projects_project_id");
+
+                    b.HasOne("Shiva.DevOps.Infrastructure.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("ReviewerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_candidate_reviews_asp_net_users_reviewer_id");
                 });
 
             modelBuilder.Entity("Shiva.DevOps.Domain.DevelopmentTask", b =>
