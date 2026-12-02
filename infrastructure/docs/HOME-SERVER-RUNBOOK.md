@@ -30,10 +30,12 @@ docker compose -f deploy/compose.yml --env-file deploy/.env run --rm -e SDM_PROV
 Sign in through the reverse proxy and enrol TOTP MFA; store the recovery codes offline.
 
 ## Second account for reviews (decision A)
-Integration needs an independent Accept. Create a second account with its own e-mail and add it to the project with the **Auditor** role:
+Integration needs an independent Accept. Create a second account (a Member, never an Owner) with its own e-mail and give it the **Auditor** role on the project:
 ```bash
-docker compose ... run --rm -e SDM_PROVISION_PASSWORD api /app/api/Shiva.DevOps.Api.dll provision-user reviewer@shivacomputers.nl Auditor
+docker compose ... run --rm -e SDM_PROVISION_PASSWORD api /app/api/Shiva.DevOps.Api.dll provision-user reviewer@shivacomputers.nl Member
+docker compose ... run --rm api /app/api/Shiva.DevOps.Api.dll grant-membership reviewer@shivacomputers.nl <PROJECT_CODE> Auditor
 ```
+`grant-membership` refuses owner accounts and duplicate memberships.
 The reviewer signs in on their own device, enrols MFA and reviews candidates on the Executions page.
 
 ## Switching on the scripted agent and GitHub delivery (owner decisions)

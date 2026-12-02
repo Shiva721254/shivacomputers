@@ -58,6 +58,7 @@ async function revokeAll(): Promise<void> {
       <div>
         <h1>Account</h1>
         <p class="muted">Session and multi-factor authentication.</p>
+        <p v-if="session.isOwner" class="muted small">Independent reviews need a second account with the Auditor role on the project. An operator creates it on the server with <span class="mono">provision-user EMAIL Member</span> and <span class="mono">grant-membership EMAIL PROJECT Auditor</span> (see HOME-SERVER-RUNBOOK.md).</p>
       </div>
     </div>
     <div v-if="error" class="alert alert--error" role="alert">{{ error }}</div>

@@ -223,4 +223,26 @@ public sealed class SdmSetup(SdmDbContext db, UserManager<AppUser> users, RoleMa
         db.AuditEvents.Add(AuditEvent.Record("system:setup", "project.membership.granted", AuditOutcome.Succeeded, "setup", time.GetUtcNow(), projectId, detail: role.ToString()));
         await db.SaveChangesAsync(ct);
     }
+
+    /// <summary>
+    /// P04-F08 operator command: gives an existing non-owner account a project role (Auditor reviews candidates). Owners
+    /// cannot be members (they already have full access) and an account gets at most one membership per project.
+    /// </summary>
+    public async Task<string> GrantMembershipByEmailAsync(string email, string projectCode, ProjectRole role, CancellationToken ct)
+    {
+        var user = await users.FindByEmailAsync(email) ?? throw new InvalidOperationException("No user with this email.");
+        if (await users.IsInRoleAsync(user, Roles.Owner))
+        {
+            throw new InvalidOperationException("Owners already have full access; use a separate account for independent reviews.");
+        }
+
+        var project = await db.Projects.SingleOrDefaultAsync(p => p.Code == projectCode, ct) ?? throw new InvalidOperationException("No project with this code.");
+        if (await db.ProjectMemberships.AnyAsync(m => m.ProjectId == project.Id && m.UserId == user.Id, ct))
+        {
+            throw new InvalidOperationException("This account is already a member of the project.");
+        }
+
+        await GrantMembershipAsync(project.Id, user.Id, role, ct);
+        return $"{email} is now {role} on {project.Code}.";
+    }
 }
