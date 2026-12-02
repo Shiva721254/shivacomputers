@@ -21,7 +21,7 @@ public sealed class ScriptedAgentOptions
 /// for the task (LocalImplement only), then runs the allowlisted commands. The patch is data; it is never executed.
 /// Any failure ends the execution as Failed; nothing leaves the workspace in this step (F05 records the candidate).
 /// </summary>
-public sealed class ScriptedExecutionAgent(IWorkspaceFactory workspaces, ScriptedAgentOptions options) : IExecutionAgent
+public sealed class ScriptedExecutionAgent(IWorkspaceFactory workspaces, ScriptedAgentOptions options, IPreparedPatches? uploaded = null) : IExecutionAgent
 {
     public async Task<AgentResult> RunAsync(ExecutionLease lease, CancellationToken ct)
     {
@@ -42,13 +42,14 @@ public sealed class ScriptedExecutionAgent(IWorkspaceFactory workspaces, Scripte
 
             var checks = new List<CheckResult>();
             var result = await RunCommandsAsync(ws, steps, checks, ct);
+            var tests = await ws.CollectTestReportAsync(ct);   // P04-T00: also on failure, and removed before capture
             if (!result.CandidateReady)
             {
-                return result;
+                return tests is { Failed: > 0 } t ? result with { Summary = $"{result.Summary}; failing: {string.Join(", ", t.FailingTests.Take(5))}" } : result;
             }
 
             var (diff, files) = await ws.CaptureAsync(ct);   // F05: captured before the workspace is deleted
-            return result with { Candidate = new CandidateCapture(diff, files, checks) };
+            return result with { Candidate = new CandidateCapture(diff, files, checks, tests) };
         }
         catch (WorkspaceException ex)
         {
@@ -73,8 +74,14 @@ public sealed class ScriptedExecutionAgent(IWorkspaceFactory workspaces, Scripte
         return new AgentResult(true, string.Join("; ", steps));
     }
 
+    /// <summary>The newest uploaded patch (P04-F03) wins; the operator file drop stays as a fallback.</summary>
     private async Task<string?> ReadPatchAsync(Guid taskId, CancellationToken ct)
     {
+        if (uploaded is not null && await uploaded.LatestAsync(taskId, ct) is { } stored)
+        {
+            return stored.Patch;
+        }
+
         var file = new FileInfo(Path.Combine(options.ScriptRoot, $"{taskId:N}.patch"));
         if (!file.Exists || file.Length is 0 or > ScriptedAgentOptions.MaxPatchBytes)
         {

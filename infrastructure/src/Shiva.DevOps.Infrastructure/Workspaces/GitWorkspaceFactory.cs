@@ -101,6 +101,24 @@ internal sealed class GitWorkspace(string root, ExecutionBaseline baseline, Work
         return (patch, ParseRaw(raw));
     }
 
+    public async Task<TestSummary?> CollectTestReportAsync(CancellationToken ct)
+    {
+        // Untracked files including ignored ones (TestResults folders are usually git-ignored).
+        var listed = await GitAsync(Root, ct, "-c", "core.quotepath=false", "ls-files", "--others");
+        var reports = listed.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(p => p.EndsWith(".trx", StringComparison.OrdinalIgnoreCase))
+            .Select(p => Path.GetFullPath(Path.Combine(Root, p)))
+            .Where(p => p.StartsWith(Path.GetFullPath(Root) + Path.DirectorySeparatorChar, StringComparison.Ordinal) && File.Exists(p))
+            .ToList();
+        var summary = TrxReport.Combine(reports);
+        foreach (var report in reports)
+        {
+            File.Delete(report);
+        }
+
+        return summary;
+    }
+
     /// <summary>git writes the diff to a file so bytes (CRLF, binary hunks) are kept exactly; output pipes are line-based.</summary>
     private async Task<string> DiffToFileAsync(CancellationToken ct, params string[] format)
     {

@@ -3,7 +3,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { formatTime } from '../api'
 import {
   Action, candidateContents, gov, governanceMessage, useProjectPicker,
-  type Candidate, type Control, type Execution, type GrantDetail, type GrantSummary, type Integration, type Review,
+  type Candidate, type Control, type Delivery, type Execution, type GrantDetail, type GrantSummary, type Integration, type PreparedPatch, type Review, type TaskSummary,
 } from '../governanceApi'
 import { useSession } from '../stores/session'
 
@@ -17,6 +17,7 @@ const selected = ref<Execution | null>(null)
 const candidate = ref<Candidate | null>(null)
 const reviews = ref<Review[]>([])
 const integration = ref<Integration | null>(null)
+const delivery = ref<Delivery | null>(null)
 const error = ref<string | null>(null)
 const reloadable = ref(false)
 const notice = ref<string | null>(null)
@@ -24,12 +25,16 @@ const form = ref({ grantId: '', taskId: '', operation: 'LocalImplement', binding
 const reviewForm = ref({ verdict: 'Accept', notes: '' })
 const decisionForm = ref({ outcome: 'Integrate', reason: '', confirmed: false })
 const cancelReason = ref('')
+const tasks = ref<TaskSummary[]>([])
+const patchTaskId = ref('')
+const patchInfo = ref<PreparedPatch | null>(null)
+const patchText = ref('')
 let requestAction = new Action()
 let timer: number | undefined
 
 const ACTIVE = ['Admitted', 'Running']
-const anyActive = computed(() => executions.value.some((e) => ACTIVE.includes(e.state)))
-const contents = computed(() => (candidate.value ? candidateContents(candidate.value) : { files: [], checks: [] }))
+const anyActive = computed(() => executions.value.some((e) => ACTIVE.includes(e.state)) || (delivery.value !== null && ['Pending', 'Pushed'].includes(delivery.value.state)))
+const contents = computed(() => (candidate.value ? candidateContents(candidate.value) : { files: [], checks: [], tests: null }))
 const acceptedOnDigest = computed(() => reviews.value.some((r) => r.verdict === 'Accept' && r.candidateDigest === candidate.value?.digest))
 const changesRequested = computed(() => reviews.value.some((r) => r.verdict === 'ChangesRequested'))
 
@@ -63,6 +68,7 @@ async function load(): Promise<void> {
     control.value = await g.control()
     executions.value = (await g.executions()).items
     grants.value = (await g.grants()).items.filter((x) => x.status === 'Active')
+    if (session.canAdminister) tasks.value = (await g.tasks()).items
     if (selected.value) await open(selected.value.id, false)
   } catch (e) {
     fail(e)
@@ -75,12 +81,14 @@ async function open(id: string, reset = true): Promise<void> {
     candidate.value = null
     reviews.value = []
     integration.value = null
+    delivery.value = null
   }
   selected.value = await g.execution(id)
   if (selected.value.state !== 'CandidateReady') return
   candidate.value = await g.candidate(id)
   reviews.value = await g.reviews(id)
   integration.value = await g.integration(id).catch(() => null)
+  delivery.value = integration.value?.outcome === 'Integrate' ? await g.delivery(id).catch(() => null) : null
 }
 
 async function pickGrant(): Promise<void> {
@@ -98,6 +106,24 @@ async function requestExecution(): Promise<void> {
     notice.value = 'Execution admitted. The runner picks it up shortly; this page refreshes while it is active.'
     await load()
     await open(created.id)
+  } catch (e) {
+    fail(e)
+  }
+}
+
+async function pickPatchTask(): Promise<void> {
+  patchInfo.value = patchTaskId.value ? await gov(projectId.value).preparedPatch(patchTaskId.value).catch(() => null) : null
+}
+
+async function readPatchFile(event: Event): Promise<void> {
+  const file = (event.target as HTMLInputElement).files?.[0]
+  patchText.value = file ? await file.text() : ''
+}
+
+async function uploadPatch(): Promise<void> {
+  try {
+    patchInfo.value = await gov(projectId.value).uploadPatch(new Action().key, patchTaskId.value, patchText.value)
+    notice.value = `Patch stored (SHA-256 ${patchInfo.value.sha256.slice(0, 12)}…). The scripted agent uses the newest upload for this task.`
   } catch (e) {
     fail(e)
   }
@@ -215,6 +241,17 @@ onUnmounted(() => window.clearInterval(timer))
       </section>
     </div>
 
+    <section v-if="session.canAdminister" class="card" aria-labelledby="patch-upload">
+      <h2 id="patch-upload">Prepared patch</h2>
+      <p class="muted small">The scripted agent applies the newest patch uploaded for the task (a unified diff, for example from <span class="mono">git diff</span>, at most about 1 MB). Every upload is kept on record.</p>
+      <form class="inline-form" @submit.prevent="uploadPatch">
+        <label>Task <select v-model="patchTaskId" required @change="pickPatchTask"><option value="" disabled>Select…</option><option v-for="t in tasks" :key="t.id" :value="t.id">{{ t.code }} — {{ t.title }}</option></select></label>
+        <label>Patch file <input type="file" accept=".patch,.diff,text/plain" required @change="readPatchFile" /></label>
+        <button class="button button--secondary" type="submit" :disabled="!patchText">Upload</button>
+      </form>
+      <p v-if="patchInfo" class="small">Current: SHA-256 <span class="mono">{{ patchInfo.sha256.slice(0, 16) }}…</span>, {{ patchInfo.bytes }} bytes, uploaded {{ formatTime(patchInfo.uploadedAt) }}</p>
+    </section>
+
     <section v-if="selected" class="card" aria-labelledby="exec-detail">
       <h2 id="exec-detail">Execution <span class="mono small">{{ selected.id.slice(0, 8) }}</span> <span class="badge" :class="badge(selected.state)">{{ selected.state }}</span></h2>
       <p class="small">{{ selected.operation }} → <span class="mono">{{ selected.targetRef }}</span> · requested {{ formatTime(selected.requestedAt) }}<span v-if="selected.finishedAt"> · finished {{ formatTime(selected.finishedAt) }}</span></p>
@@ -234,6 +271,7 @@ onUnmounted(() => window.clearInterval(timer))
           </table>
         </div>
         <p class="small">Checks: <span v-for="c in contents.checks" :key="c.command" class="badge" :class="c.exitCode === 0 && !c.timedOut ? 'badge--ok' : 'badge--bad'">{{ c.command }} {{ c.timedOut ? 'timed out' : c.exitCode }}</span></p>
+        <p v-if="contents.tests" class="small">Tests: {{ contents.tests.passed }} passed · {{ contents.tests.failed }} failed · {{ contents.tests.skipped }} skipped (of {{ contents.tests.total }})</p>
         <details><summary>Patch</summary><pre class="code-block">{{ candidate.patch }}</pre></details>
 
         <h3>Reviews</h3>
@@ -254,6 +292,14 @@ onUnmounted(() => window.clearInterval(timer))
             <a class="button" :href="gov(projectId).bundleUrl(selected.id)" :download="integration.bundleFileName">Download {{ integration.bundleFileName }}</a><br />
             SHA-256 <span class="mono">{{ integration.bundleSha256 }}</span> — apply with <span class="mono">git apply</span> on your own branch.
           </p>
+          <div v-if="delivery" class="small">
+            <h3>GitHub delivery</h3>
+            <p><span class="badge" :class="delivery.state === 'Delivered' ? 'badge--ok' : delivery.state === 'Failed' ? 'badge--bad' : 'badge--warn'">{{ delivery.state }}</span>
+              branch <span class="mono">{{ delivery.targetRef }}</span> → PR into <span class="mono">{{ delivery.baseRef }}</span></p>
+            <p v-if="delivery.pullRequestUrl"><a :href="delivery.pullRequestUrl" target="_blank" rel="noopener noreferrer">Pull request #{{ delivery.pullRequestNumber }}</a> — merging is up to you.</p>
+            <p v-if="delivery.commitSha">Commit <span class="mono">{{ delivery.commitSha.slice(0, 12) }}</span></p>
+            <p v-if="delivery.lastError" class="muted">{{ delivery.lastError }}<span v-if="delivery.state !== 'Failed'"> · next try {{ formatTime(delivery.nextAttemptAt) }}</span></p>
+          </div>
         </div>
         <form v-else-if="session.canAdminister" @submit.prevent="decide">
           <p v-if="!acceptedOnDigest" class="alert alert--warn">Integration needs an independent Accept on this digest first.</p>

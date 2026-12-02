@@ -11,9 +11,10 @@ internal static class SandboxProcess
 {
     internal sealed record Result(int ExitCode, bool TimedOut, string Output);
 
-    public static async Task<Result> RunAsync(string[] command, string workDir, string home, TimeSpan timeout, int maxChars, CancellationToken ct)
+    public static async Task<Result> RunAsync(string[] command, string workDir, string home, TimeSpan timeout, int maxChars, CancellationToken ct,
+        IReadOnlyDictionary<string, string>? extraEnvironment = null)
     {
-        using var p = new Process { StartInfo = StartInfo(command, workDir, home) };
+        using var p = new Process { StartInfo = StartInfo(command, workDir, home, extraEnvironment) };
         var output = new StringBuilder();
         void Append(string? line)
         {
@@ -57,7 +58,7 @@ internal static class SandboxProcess
         }
     }
 
-    private static ProcessStartInfo StartInfo(string[] command, string workDir, string home)
+    private static ProcessStartInfo StartInfo(string[] command, string workDir, string home, IReadOnlyDictionary<string, string>? extra)
     {
         var si = new ProcessStartInfo(command[0]) { WorkingDirectory = workDir, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
         foreach (var a in command.Skip(1))
@@ -76,6 +77,11 @@ internal static class SandboxProcess
         si.Environment["DOTNET_NOLOGO"] = "1";
         si.Environment["GIT_CONFIG_NOSYSTEM"] = "1";
         si.Environment["GIT_TERMINAL_PROMPT"] = "0";
+        foreach (var (k, v) in extra ?? new Dictionary<string, string>())
+        {
+            si.Environment[k] = v;   // secrets go through the environment, never the argument list (visible to other users)
+        }
+
         return si;
     }
 

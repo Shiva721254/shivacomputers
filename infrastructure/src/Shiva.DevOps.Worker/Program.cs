@@ -33,6 +33,10 @@ public static class Program
         });
         services.AddSingleton<ExecutionRunner>();
         services.AddHostedService(sp => sp.GetRequiredService<ExecutionRunner>());
+        services.AddSingleton(new MirrorSyncOptions { Interval = TimeSpan.FromMinutes(Math.Max(1, configuration.GetValue("Mirror:IntervalMinutes", 15))) });
+        services.AddSingleton<MirrorSyncWorker>();
+        services.AddHostedService(sp => sp.GetRequiredService<MirrorSyncWorker>());
+        services.AddHostedService<DeliveryWorker>();
         services.AddSingleton<OutboxDispatcher>();
         services.AddHostedService(sp => sp.GetRequiredService<OutboxDispatcher>());
     }

@@ -570,3 +570,46 @@ internal sealed class IntegrationDecisionConfiguration : IEntityTypeConfiguratio
         b.HasIndex(x => x.ExecutionId);
     }
 }
+
+internal sealed class PreparedPatchConfiguration : IEntityTypeConfiguration<PreparedPatch>
+{
+    public void Configure(EntityTypeBuilder<PreparedPatch> b)
+    {
+        b.ToTable("prepared_patches", t => t.HasCheckConstraint("ck_prepared_patches_sha", "sha256 ~ '^[0-9a-f]{64}$'"));
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Patch).IsRequired();
+        b.Property(x => x.Sha256).HasMaxLength(64).IsRequired();
+        GovChecks.ProjectKeyed(b);
+        b.HasOne<DevelopmentTask>().WithMany().HasForeignKey(x => x.TaskId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<AppUser>().WithMany().HasForeignKey(x => x.UploadedBy).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => new { x.TaskId, x.UploadedAt });
+    }
+}
+
+internal sealed class DeliveryConfiguration : IEntityTypeConfiguration<Delivery>
+{
+    public void Configure(EntityTypeBuilder<Delivery> b)
+    {
+        b.ToTable("deliveries", t =>
+        {
+            t.HasCheckConstraint("ck_deliveries_state", Checks.EnumIn<DeliveryState>("state"));
+            t.HasCheckConstraint("ck_deliveries_pushed", "state NOT IN ('Pushed', 'Delivered') OR commit_sha IS NOT NULL");
+            t.HasCheckConstraint("ck_deliveries_delivered", "state <> 'Delivered' OR pull_request_number IS NOT NULL");
+            t.HasCheckConstraint("ck_deliveries_target", "target_ref NOT IN ('main', 'master') AND target_ref NOT LIKE 'release/%'");
+        });
+        b.HasKey(x => x.Id);
+        b.Property(x => x.State).HasConversion<string>().HasMaxLength(16);
+        b.Property(x => x.CandidateDigest).HasMaxLength(64).IsRequired();
+        b.Property(x => x.TargetRef).HasMaxLength(255).IsRequired();
+        b.Property(x => x.BaseRef).HasMaxLength(255).IsRequired();
+        b.Property(x => x.CommitSha).HasMaxLength(40);
+        b.Property(x => x.PullRequestUrl).HasMaxLength(500);
+        b.Property(x => x.LastError).HasMaxLength(500);
+        b.Property(x => x.LeaseOwner).HasMaxLength(100);
+        GovChecks.ProjectKeyed(b);
+        b.HasOne<ExecutionCandidate>().WithOne().HasForeignKey<Delivery>(x => x.CandidateId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => x.CandidateId).IsUnique();
+        b.HasIndex(x => x.ExecutionId).IsUnique();
+        b.HasIndex(x => new { x.State, x.NextAttemptAt });
+    }
+}

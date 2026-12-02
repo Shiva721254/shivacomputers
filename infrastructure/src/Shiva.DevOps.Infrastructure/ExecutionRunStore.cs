@@ -119,7 +119,7 @@ public sealed class ExecutionRunStore(SdmDbContext db, TimeProvider time) : IExe
 
         try
         {
-            db.Add(ExecutionCandidate.Create(r, lease.Fence, lease.Baseline.CommitSha, lease.Baseline.TreeSha, capture.Patch, capture.Files, capture.Checks, now));
+            db.Add(ExecutionCandidate.Create(r, lease.Fence, lease.Baseline.CommitSha, lease.Baseline.TreeSha, capture.Patch, capture.Files, capture.Checks, capture.Tests, now));
             return result;
         }
         catch (GovernanceRuleException ex)

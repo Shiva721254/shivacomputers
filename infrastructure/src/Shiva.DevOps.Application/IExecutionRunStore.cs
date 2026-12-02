@@ -12,7 +12,7 @@ public sealed record ExecutionBaseline(Guid RepositoryId, string CommitSha, stri
 public sealed record AgentResult(bool CandidateReady, string Summary, CandidateCapture? Candidate = null);
 
 /// <summary>What the agent observed in the workspace (F05). The store re-verifies the scope before recording it.</summary>
-public sealed record CandidateCapture(string Patch, IReadOnlyList<FileChange> Files, IReadOnlyList<CheckResult> Checks);
+public sealed record CandidateCapture(string Patch, IReadOnlyList<FileChange> Files, IReadOnlyList<CheckResult> Checks, TestSummary? Tests = null);
 
 /// <summary>
 /// P03-F04 port. The agent works only inside the isolated workspace (F03) and must stop promptly when the token is

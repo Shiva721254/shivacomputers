@@ -7,6 +7,9 @@ public sealed record IntegrationInput(string? CandidateDigest, IntegrationOutcom
 public sealed record IntegrationDto(Guid Id, Guid CandidateId, Guid ExecutionId, string CandidateDigest, string Outcome, Guid DecidedBy, string? Reason,
     string BundleSha256, string BundleFileName, DateTimeOffset DecidedAt);
 
+public sealed record DeliveryDto(Guid Id, string State, string TargetRef, string BaseRef, string? CommitSha, long? PullRequestNumber, string? PullRequestUrl,
+    int Attempts, string? LastError, DateTimeOffset NextAttemptAt, DateTimeOffset UpdatedAt);
+
 public sealed record BundleDto(string FileName, string Sha256, string Patch);
 
 /// <summary>
@@ -58,6 +61,15 @@ public sealed partial class GovernanceApprovalService
         var reviews = await s.ListAsync(s.Query<CandidateReview>().Where(x => x.CandidateId == candidate.Id));
         var decision = IntegrationDecision.Decide(candidate, reviews, c.UserId, r.CandidateDigest, r.Outcome, r.Reason, s.Now);
         s.Add(decision);
+        if (decision.Outcome == IntegrationOutcome.Integrate)
+        {
+            // P04-F04: queue delivery (push to the approved target ref + PR into the baseline ref). It only proceeds while
+            // GitHub:WriteMode=Enabled and no emergency stop is active; merging stays with the owner.
+            var execution = await s.FirstAsync(s.Query<ExecutionRequest>().Where(x => x.Id == executionId));
+            var bindings = await s.ListAsync(s.Query<TaskRepository>().Where(b => b.TaskId == execution!.TaskId));
+            s.Add(Delivery.Plan(candidate, execution!, bindings.Single(b => b.BindingKey == execution!.BindingKey).RefName, s.Now));
+        }
+
         s.Add(GovKernel.Audit(c, evt, AuditOutcome.Succeeded, projectId, $"candidate {candidate.Id} {decision.Outcome} ({candidate.Digest[..12]})", s.Now, op));
         await s.FlushAsync();
         return GovResult<IntegrationDto>.Created(ToDto(decision, candidate), $"/api/v1/projects/{projectId}/executions/{executionId}/candidate/integration");
@@ -92,6 +104,21 @@ public sealed partial class GovernanceApprovalService
             return candidate is null
                 ? GovResult<BundleDto>.Fail(404, "not_found", "No integrated candidate.")
                 : GovResult<BundleDto>.Ok(new BundleDto(BundleName(candidate), candidate.PatchSha256, candidate.Patch));
+        }, ct);
+
+    /// <summary>P04-F05: delivery status of an integrated candidate (404 when none was queued).</summary>
+    public Task<GovResult<DeliveryDto>> GetDeliveryAsync(GovCaller c, Guid projectId, Guid executionId, CancellationToken ct) =>
+        store.ReadAsync(async s =>
+        {
+            var (level, _) = await GovKernel.AccessAsync(s, c, projectId);
+            if (GovKernel.Require<DeliveryDto>(s, c, level, GovNeed.Detail, "governance.delivery.read", projectId) is { } denied)
+            {
+                return denied;
+            }
+
+            var d = await s.FirstAsync(s.Query<Delivery>().Where(x => x.ExecutionId == executionId && x.ProjectId == projectId));
+            return d is null ? GovResult<DeliveryDto>.Fail(404, "not_found", "No delivery.") : GovResult<DeliveryDto>.Ok(new DeliveryDto(d.Id, d.State.ToString(),
+                d.TargetRef, d.BaseRef, d.CommitSha, d.PullRequestNumber, d.PullRequestUrl, d.Attempts, d.LastError, d.NextAttemptAt, d.UpdatedAt));
         }, ct);
 
     private static async Task<GovResult<IntegrationDto>> DecisionById(IGovernanceSession s, Guid projectId, Guid? id)

@@ -56,6 +56,18 @@ public sealed class GovernanceExecutionController(GovernanceApprovalService appr
         return File(System.Text.Encoding.UTF8.GetBytes(bundle.Patch), "text/x-diff", bundle.FileName);
     }
 
+    [HttpPost(P + "tasks/{taskId:guid}/prepared-patch")]
+    public Task<IActionResult> UploadPatch(Guid projectId, Guid taskId, CancellationToken ct) =>
+        Mutate<PatchInput, PreparedPatchDto>((r, m) => approvals.UploadPatchAsync(Caller, projectId, taskId, m, r, ct));
+
+    [HttpGet(P + "tasks/{taskId:guid}/prepared-patch")]
+    public async Task<IActionResult> PreparedPatch(Guid projectId, Guid taskId, CancellationToken ct) =>
+        Result(await approvals.GetPatchAsync(Caller, projectId, taskId, ct));
+
+    [HttpGet(P + "executions/{executionId:guid}/candidate/delivery")]
+    public async Task<IActionResult> Delivery(Guid projectId, Guid executionId, CancellationToken ct) =>
+        Result(await approvals.GetDeliveryAsync(Caller, projectId, executionId, ct));
+
     [HttpPost(P + "executions/{executionId:guid}/cancel")]
     public Task<IActionResult> Cancel(Guid projectId, Guid executionId, CancellationToken ct) =>
         Mutate<CancelExecutionRequest, ExecutionDto>((r, m) => approvals.CancelExecutionAsync(Caller, projectId, executionId, m, r, ct));
