@@ -43,6 +43,12 @@ public sealed class ExecutionRequest
     public string? FinishReason { get; private set; }
     public long Version { get; private set; }
 
+    // P03-F02 runner lease: one worker at a time, renewed by heartbeat, fenced so a stale worker cannot write.
+    public string? LeaseOwner { get; private set; }
+    public DateTimeOffset? LeaseExpiresAt { get; private set; }
+    public long FencingVersion { get; private set; }
+    public DateTimeOffset? StartedAt { get; private set; }
+
     public bool IsActive => State is ExecutionState.Admitted or ExecutionState.Running;
 
     public static ExecutionRequest Admit(Guid projectId, ExecutionGrant grant, Guid taskId, GovernanceOperation operation, string bindingKey,
@@ -78,6 +84,54 @@ public sealed class ExecutionRequest
         };
     }
 
+    /// <summary>True when a runner may take this request now: newly admitted, or running with an expired lease.</summary>
+    public bool IsClaimable(DateTimeOffset now) =>
+        State == ExecutionState.Admitted || (State == ExecutionState.Running && LeaseExpiresAt is { } until && until <= now);
+
+    /// <summary>Takes (or re-takes) the lease. Every claim increments the fencing version.</summary>
+    public long Claim(string workerId, DateTimeOffset now, TimeSpan lease)
+    {
+        if (!IsClaimable(now))
+        {
+            throw new GovernanceRuleException("not_claimable", "This execution cannot be claimed now.");
+        }
+
+        State = ExecutionState.Running;
+        StartedAt ??= now;
+        LeaseOwner = workerId;
+        LeaseExpiresAt = now + lease;
+        FencingVersion++;
+        Version++;
+        return FencingVersion;
+    }
+
+    /// <summary>Renews the lease only for the current holder whose lease has not expired.</summary>
+    public bool Renew(long fence, DateTimeOffset now, TimeSpan lease)
+    {
+        if (!HoldsLease(fence, now))
+        {
+            return false;
+        }
+
+        LeaseExpiresAt = now + lease;
+        return true;
+    }
+
+    /// <summary>Records the runner's outcome; refused for a stale fence or an expired lease.</summary>
+    public bool Complete(long fence, DateTimeOffset now, bool candidateReady, string reason)
+    {
+        if (!HoldsLease(fence, now))
+        {
+            return false;
+        }
+
+        Finish(candidateReady ? ExecutionState.CandidateReady : ExecutionState.Failed, now, reason);
+        return true;
+    }
+
+    public bool HoldsLease(long fence, DateTimeOffset now) =>
+        State == ExecutionState.Running && FencingVersion == fence && LeaseExpiresAt is { } until && until > now;
+
     /// <summary>Owner cancellation or an automatic stop (emergency stop, revocation, drift). Idempotent on terminal states.</summary>
     public bool Cancel(DateTimeOffset now, string reason)
     {
@@ -94,6 +148,8 @@ public sealed class ExecutionRequest
     {
         State = state;
         FinishedAt = now;
+        LeaseOwner = null;
+        LeaseExpiresAt = null;
         FinishReason = reason.Length > 500 ? reason[..500] : reason;
         Version++;
     }

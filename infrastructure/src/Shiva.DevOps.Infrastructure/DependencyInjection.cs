@@ -50,6 +50,8 @@ public static class DependencyInjection
         services.AddScoped<GovernancePlanningService>();
         services.AddScoped<GovernanceApprovalService>();
         services.AddScoped<GovernanceExportService>();
+        services.AddScoped<IExecutionRunStore, ExecutionRunStore>();
+        services.AddSingleton<IExecutionAgent, NoExecutionAgent>();
         return services;
     }
 

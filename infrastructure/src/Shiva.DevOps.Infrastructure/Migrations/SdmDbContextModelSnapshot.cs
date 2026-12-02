@@ -598,6 +598,10 @@ namespace Shiva.DevOps.Infrastructure.Migrations
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("evaluation_reasons");
 
+                    b.Property<long>("FencingVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("fencing_version");
+
                     b.Property<string>("FinishReason")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
@@ -614,6 +618,15 @@ namespace Shiva.DevOps.Infrastructure.Migrations
                     b.Property<Guid>("GrantId")
                         .HasColumnType("uuid")
                         .HasColumnName("grant_id");
+
+                    b.Property<DateTimeOffset?>("LeaseExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("lease_expires_at");
+
+                    b.Property<string>("LeaseOwner")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("lease_owner");
 
                     b.Property<string>("Operation")
                         .IsRequired()
@@ -636,6 +649,10 @@ namespace Shiva.DevOps.Infrastructure.Migrations
                     b.Property<Guid>("RequestedBy")
                         .HasColumnType("uuid")
                         .HasColumnName("requested_by");
+
+                    b.Property<DateTimeOffset?>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
 
                     b.Property<string>("State")
                         .IsRequired()
@@ -681,6 +698,8 @@ namespace Shiva.DevOps.Infrastructure.Migrations
                     b.ToTable("execution_requests", "sdm", t =>
                         {
                             t.HasCheckConstraint("ck_execution_requests_finished", "(state IN ('Admitted', 'Running')) = (finished_at IS NULL)");
+
+                            t.HasCheckConstraint("ck_execution_requests_lease", "(state = 'Running') = (lease_owner IS NOT NULL AND lease_expires_at IS NOT NULL)");
 
                             t.HasCheckConstraint("ck_execution_requests_operation", "operation IN ('LocalImplement', 'LocalVerify')");
 

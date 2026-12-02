@@ -483,6 +483,7 @@ internal sealed class ExecutionRequestConfiguration : IEntityTypeConfiguration<E
             t.HasCheckConstraint("ck_execution_requests_operation", "operation IN ('LocalImplement', 'LocalVerify')");
             t.HasCheckConstraint("ck_execution_requests_finished", "(state IN ('Admitted', 'Running')) = (finished_at IS NULL)");
             t.HasCheckConstraint("ck_execution_requests_version", "version >= 1");
+            t.HasCheckConstraint("ck_execution_requests_lease", "(state = 'Running') = (lease_owner IS NOT NULL AND lease_expires_at IS NOT NULL)");
         });
         b.HasKey(x => x.Id);
         b.Ignore(x => x.IsActive);
@@ -492,6 +493,7 @@ internal sealed class ExecutionRequestConfiguration : IEntityTypeConfiguration<E
         b.Property(x => x.TargetRef).HasMaxLength(255).IsRequired();
         b.Property(x => x.EvaluationReasons).HasMaxLength(2000).IsRequired();
         b.Property(x => x.FinishReason).HasMaxLength(500);
+        b.Property(x => x.LeaseOwner).HasMaxLength(100);
         b.Property(x => x.Version).IsConcurrencyToken();
         GovChecks.ProjectKeyed(b);
         b.HasOne<ExecutionGrant>().WithMany().HasForeignKey(x => new { x.ProjectId, x.GrantId }).HasPrincipalKey(g => new { g.ProjectId, g.Id }).OnDelete(DeleteBehavior.Restrict);
