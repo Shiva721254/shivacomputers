@@ -64,6 +64,10 @@ public sealed class GovernanceExecutionController(GovernanceApprovalService appr
     public async Task<IActionResult> PreparedPatch(Guid projectId, Guid taskId, CancellationToken ct) =>
         Result(await approvals.GetPatchAsync(Caller, projectId, taskId, ct));
 
+    [HttpGet(P + "executions/{executionId:guid}/candidate/delivery")]
+    public async Task<IActionResult> Delivery(Guid projectId, Guid executionId, CancellationToken ct) =>
+        Result(await approvals.GetDeliveryAsync(Caller, projectId, executionId, ct));
+
     [HttpPost(P + "executions/{executionId:guid}/cancel")]
     public Task<IActionResult> Cancel(Guid projectId, Guid executionId, CancellationToken ct) =>
         Mutate<CancelExecutionRequest, ExecutionDto>((r, m) => approvals.CancelExecutionAsync(Caller, projectId, executionId, m, r, ct));

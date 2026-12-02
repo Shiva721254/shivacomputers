@@ -59,6 +59,9 @@ public static class DependencyInjection
         services.AddSingleton<Workspaces.GitMirror>();
         services.AddSingleton(new Workspaces.MirrorRemote());
         services.AddScoped<IMirrorSync, Workspaces.MirrorSyncService>();
+        services.AddSingleton<Workspaces.DeliveryGit>();
+        services.AddSingleton<GitHubWrite.GitHubPullRequests>();
+        services.AddScoped<DeliveryService>();
         return services;
     }
 

@@ -1,6 +1,6 @@
 # SDM Phase 4 plan — GitHub delivery, operations readiness
 
-Status: **approved by the owner on 2 Dec 2026.** Progress: T00 done (P04-T01…T02), F01 done (P04-T03…T05), F02 done (P04-T06…T08), F03 done (P04-T09…T11; 362/362 tests pass).
+Status: **approved by the owner on 2 Dec 2026.** Progress: T00 done (P04-T01…T02), F01 done (P04-T03…T05), F02 done (P04-T06…T08), F03 done (P04-T09…T11), F04 + F05 done (P04-T12…T15; 366/366 tests pass; deliveries push to the grant's approved target ref instead of sdm/…, see ARCHITECTURE.md).
 
 ## Owner decisions (2 Dec 2026)
 | Topic | Decision |

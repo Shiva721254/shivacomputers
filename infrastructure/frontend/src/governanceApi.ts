@@ -44,6 +44,7 @@ export interface Candidate { id: string; executionId: string; taskId: string; fe
 export interface CandidateFile { path: string; changeKind: string; oldBlob: string | null; newBlob: string | null; oldMode: string | null; newMode: string | null; sha256: string | null }
 export interface CandidateCheck { command: string; exitCode: number; timedOut: boolean }
 export interface Review { id: string; candidateId: string; executionId: string; candidateDigest: string; reviewerId: string; verdict: string; notes: string | null; createdAt: string }
+export interface Delivery { id: string; state: string; targetRef: string; baseRef: string; commitSha: string | null; pullRequestNumber: number | null; pullRequestUrl: string | null; attempts: number; lastError: string | null; nextAttemptAt: string; updatedAt: string }
 export interface PreparedPatch { id: string; taskId: string; sha256: string; bytes: number; uploadedBy: string; uploadedAt: string }
 export interface Integration { id: string; candidateId: string; executionId: string; candidateDigest: string; outcome: string; decidedBy: string; reason: string | null; bundleSha256: string; bundleFileName: string; decidedAt: string }
 
@@ -152,6 +153,7 @@ export function gov(projectId: string) {
       mutate<Integration>('POST', `${P}/executions/${id}/candidate/integration`, body, key),
     preparedPatch: (taskId: string) => request<PreparedPatch>('GET', `${P}/tasks/${taskId}/prepared-patch`),
     uploadPatch: (key: string, taskId: string, patch: string) => mutate<PreparedPatch>('POST', `${P}/tasks/${taskId}/prepared-patch`, { patch }, key),
+    delivery: (id: string) => request<Delivery>('GET', `${P}/executions/${id}/candidate/delivery`),
     bundleUrl: (id: string) => `/api/v1${P}/executions/${id}/candidate/bundle`,
   }
 }

@@ -3,7 +3,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { formatTime } from '../api'
 import {
   Action, candidateContents, gov, governanceMessage, useProjectPicker,
-  type Candidate, type Control, type Execution, type GrantDetail, type GrantSummary, type Integration, type PreparedPatch, type Review, type TaskSummary,
+  type Candidate, type Control, type Delivery, type Execution, type GrantDetail, type GrantSummary, type Integration, type PreparedPatch, type Review, type TaskSummary,
 } from '../governanceApi'
 import { useSession } from '../stores/session'
 
@@ -17,6 +17,7 @@ const selected = ref<Execution | null>(null)
 const candidate = ref<Candidate | null>(null)
 const reviews = ref<Review[]>([])
 const integration = ref<Integration | null>(null)
+const delivery = ref<Delivery | null>(null)
 const error = ref<string | null>(null)
 const reloadable = ref(false)
 const notice = ref<string | null>(null)
@@ -32,7 +33,7 @@ let requestAction = new Action()
 let timer: number | undefined
 
 const ACTIVE = ['Admitted', 'Running']
-const anyActive = computed(() => executions.value.some((e) => ACTIVE.includes(e.state)))
+const anyActive = computed(() => executions.value.some((e) => ACTIVE.includes(e.state)) || (delivery.value !== null && ['Pending', 'Pushed'].includes(delivery.value.state)))
 const contents = computed(() => (candidate.value ? candidateContents(candidate.value) : { files: [], checks: [], tests: null }))
 const acceptedOnDigest = computed(() => reviews.value.some((r) => r.verdict === 'Accept' && r.candidateDigest === candidate.value?.digest))
 const changesRequested = computed(() => reviews.value.some((r) => r.verdict === 'ChangesRequested'))
@@ -80,12 +81,14 @@ async function open(id: string, reset = true): Promise<void> {
     candidate.value = null
     reviews.value = []
     integration.value = null
+    delivery.value = null
   }
   selected.value = await g.execution(id)
   if (selected.value.state !== 'CandidateReady') return
   candidate.value = await g.candidate(id)
   reviews.value = await g.reviews(id)
   integration.value = await g.integration(id).catch(() => null)
+  delivery.value = integration.value?.outcome === 'Integrate' ? await g.delivery(id).catch(() => null) : null
 }
 
 async function pickGrant(): Promise<void> {
@@ -289,6 +292,14 @@ onUnmounted(() => window.clearInterval(timer))
             <a class="button" :href="gov(projectId).bundleUrl(selected.id)" :download="integration.bundleFileName">Download {{ integration.bundleFileName }}</a><br />
             SHA-256 <span class="mono">{{ integration.bundleSha256 }}</span> — apply with <span class="mono">git apply</span> on your own branch.
           </p>
+          <div v-if="delivery" class="small">
+            <h3>GitHub delivery</h3>
+            <p><span class="badge" :class="delivery.state === 'Delivered' ? 'badge--ok' : delivery.state === 'Failed' ? 'badge--bad' : 'badge--warn'">{{ delivery.state }}</span>
+              branch <span class="mono">{{ delivery.targetRef }}</span> → PR into <span class="mono">{{ delivery.baseRef }}</span></p>
+            <p v-if="delivery.pullRequestUrl"><a :href="delivery.pullRequestUrl" target="_blank" rel="noopener noreferrer">Pull request #{{ delivery.pullRequestNumber }}</a> — merging is up to you.</p>
+            <p v-if="delivery.commitSha">Commit <span class="mono">{{ delivery.commitSha.slice(0, 12) }}</span></p>
+            <p v-if="delivery.lastError" class="muted">{{ delivery.lastError }}<span v-if="delivery.state !== 'Failed'"> · next try {{ formatTime(delivery.nextAttemptAt) }}</span></p>
+          </div>
         </div>
         <form v-else-if="session.canAdminister" @submit.prevent="decide">
           <p v-if="!acceptedOnDigest" class="alert alert--warn">Integration needs an independent Accept on this digest first.</p>
