@@ -13,7 +13,26 @@ interface LoginResult { next: 'totp' | 'totp_setup' | 'done'; otpauthUri?: strin
 const router = useRouter()
 const { busy, error, run } = useAction()
 const step = ref<'password' | 'code'>('password')
-const form = ref({ email: '', password: '', code: '', remember: false })
+// The last e-mail used on this browser is filled in again (only the address, never the password).
+const LAST_EMAIL_KEY = 'scbms.lastEmail'
+
+function lastEmail(): string {
+  try {
+    return localStorage.getItem(LAST_EMAIL_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+function rememberEmail(email: string): void {
+  try {
+    localStorage.setItem(LAST_EMAIL_KEY, email)
+  } catch {
+    // storage unavailable (private mode): nothing to remember
+  }
+}
+
+const form = ref({ email: lastEmail(), password: '', code: '', remember: false })
 const setup = ref<LoginResult | null>(null)
 const qrDataUrl = ref('')
 
@@ -24,6 +43,9 @@ function grouped(secret = ''): string {
 
 async function submitPassword(): Promise<void> {
   const result = await run(() => api<LoginResult>('POST', '/auth/login', { email: form.value.email, password: form.value.password }))
+  if (result) {
+    rememberEmail(form.value.email)
+  }
   if (result?.next === 'done' && result.csrfToken) {
     await finish(result.csrfToken)   // this computer was remembered: no code needed
     return
@@ -54,8 +76,8 @@ async function finish(csrfToken: string): Promise<void> {
       <h1>Shiva <span class="muted">{{ t('appName') }}</span></h1>
       <ErrorBanner :message="error" />
       <template v-if="step === 'password'">
-        <label>{{ t('email') }}<input v-model="form.email" type="email" autocomplete="username" required /></label>
-        <label>{{ t('password') }}<input v-model="form.password" type="password" autocomplete="current-password" required /></label>
+        <label>{{ t('email') }}<input v-model="form.email" type="email" autocomplete="username" placeholder="naam@voorbeeld.nl" required :autofocus="form.email === ''" /></label>
+        <label>{{ t('password') }}<input v-model="form.password" type="password" autocomplete="current-password" required :autofocus="form.email !== ''" /></label>
       </template>
       <template v-else>
         <div v-if="setup" class="setup">
