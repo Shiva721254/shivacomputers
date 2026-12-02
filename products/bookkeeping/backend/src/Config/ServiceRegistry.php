@@ -66,7 +66,7 @@ final class ServiceRegistry
             $c->get(I\INumberSequenceRepository::class), $journal($c),
         ));
         $c->set(Services\PurchaseService::class, fn (Container $c) => new Services\PurchaseService($db, $c->get(I\IPurchaseRepository::class), $journal($c)));
-        $c->set(Services\VatService::class, fn (Container $c) => new Services\VatService($c->get(I\ICompanyRepository::class), $c->get(I\IJournalRepository::class), $journal($c)));
+        $c->set(Services\VatService::class, fn (Container $c) => new Services\VatService($c->get(I\ICompanyRepository::class), $c->get(I\IJournalRepository::class), $journal($c), $c->get(I\IPeriodLockRepository::class)));
         $c->set(Services\DashboardService::class, fn (Container $c) => new Services\DashboardService($c->get(I\ICompanyRepository::class), $c->get(I\IJournalRepository::class), $c->get(I\IInvoiceRepository::class)));
     }
 
