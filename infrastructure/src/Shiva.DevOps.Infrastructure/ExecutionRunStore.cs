@@ -130,5 +130,5 @@ public sealed class ExecutionRunStore(SdmDbContext db, TimeProvider time) : IExe
 public sealed class NoExecutionAgent : IExecutionAgent
 {
     public Task<AgentResult> RunAsync(ExecutionLease lease, CancellationToken ct) =>
-        Task.FromResult(new AgentResult(false, "No execution agent is registered (SDM-P03-F04 pending)."));
+        Task.FromResult(new AgentResult(false, "No execution agent is enabled (Agent:Mode=None)."));
 }

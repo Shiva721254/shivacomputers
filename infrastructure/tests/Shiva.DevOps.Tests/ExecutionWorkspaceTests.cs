@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using System.Diagnostics;
 using System.Net;
 using Microsoft.Extensions.DependencyInjection;
@@ -154,5 +155,71 @@ public sealed class ExecutionWorkspaceTests : IDisposable
         Assert.NotNull(lease);
         Assert.Equal(await f.Db.ScalarAsync<string>($"SELECT commit_sha FROM sdm.task_repositories WHERE task_id = '{taskId}'"), lease!.Baseline.CommitSha);
         Assert.Equal(await f.Db.ScalarAsync<string>($"SELECT tree_sha FROM sdm.task_repositories WHERE task_id = '{taskId}'"), lease.Baseline.TreeSha);
+    }
+
+    private const string Patch = "diff --git a/app.cs b/app.cs\n--- a/app.cs\n+++ b/app.cs\n@@ -1 +1 @@\n-// v1\n+// patched\n";
+
+    private (ScriptedExecutionAgent Agent, ExecutionLease Lease) Scripted(ExecutionBaseline baseline, string? patch, string testScript,
+        GovernanceOperation operation = GovernanceOperation.LocalImplement)
+    {
+        var lease = Lease(baseline) with { Operation = operation };
+        var scripts = Directory.CreateDirectory(Path.Combine(temp, "scripts")).FullName;
+        if (patch is not null)
+        {
+            File.WriteAllText(Path.Combine(scripts, $"{lease.TaskId:N}.patch"), patch);
+        }
+
+        var options = Options(o =>
+        {
+            o.Commands[WorkspaceCommand.Restore] = ["true"];
+            o.Commands[WorkspaceCommand.Build] = ["true"];
+            o.Commands[WorkspaceCommand.Test] = ["sh", "-c", testScript];
+        });
+        return (new ScriptedExecutionAgent(new GitWorkspaceFactory(options), new ScriptedAgentOptions { ScriptRoot = scripts }), lease);
+    }
+
+    [Fact]
+    [Trait("Scenario", "P03-T16")]
+    public async Task ScriptedAgentAppliesThePreparedPatchAndPassesTheChecks()
+    {
+        var (agent, lease) = Scripted(Mirror(), Patch, "grep -q patched app.cs");
+        var result = await agent.RunAsync(lease, CancellationToken.None);
+        Assert.True(result.CandidateReady, result.Summary);
+        Assert.Equal("patch applied (1 files); restore ok; build ok; test ok", result.Summary);
+        Assert.Empty(Directory.GetFileSystemEntries(Path.Combine(temp, "ws")));   // workspace removed afterwards
+    }
+
+    [Fact]
+    [Trait("Scenario", "P03-T17")]
+    public async Task ScriptedAgentFailsSafelyWithoutAValidPatchOrWithFailingTests()
+    {
+        var baseline = Mirror();
+        var (noPatch, l1) = Scripted(baseline, null, "true");
+        Assert.Equal("No prepared patch for this task.", (await noPatch.RunAsync(l1, CancellationToken.None)).Summary);
+
+        var (badPatch, l2) = Scripted(baseline, Patch.Replace("// v1", "// other"), "true");
+        var rejected = await badPatch.RunAsync(l2, CancellationToken.None);
+        Assert.False(rejected.CandidateReady);
+        Assert.Equal("Workspace refused: patch_rejected", rejected.Summary);
+
+        var (failing, l3) = Scripted(baseline, Patch, "exit 3");
+        var failed = await failing.RunAsync(l3, CancellationToken.None);
+        Assert.False(failed.CandidateReady);
+        Assert.EndsWith("test exit 3", failed.Summary);
+
+        var (verify, l4) = Scripted(baseline, null, "grep -q v1 app.cs", GovernanceOperation.LocalVerify);   // verify needs no patch
+        Assert.True((await verify.RunAsync(l4, CancellationToken.None)).CandidateReady);
+    }
+
+    [Fact]
+    [Trait("Scenario", "P03-T18")]
+    public void UnknownAgentModeStopsStartup()
+    {
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:Sdm"] = "Host=localhost", ["Agent:Mode"] = "OpenAI",
+        }).Build();
+        var ex = Assert.Throws<InvalidOperationException>(() => { Shiva.DevOps.Infrastructure.DependencyInjection.AddSdmInfrastructure(new ServiceCollection(), config); });
+        Assert.Contains("Agent:Mode", ex.Message);
     }
 }

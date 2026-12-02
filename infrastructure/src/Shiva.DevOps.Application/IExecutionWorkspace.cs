@@ -25,6 +25,9 @@ public interface IExecutionWorkspace : IAsyncDisposable
     ExecutionBaseline Baseline { get; }
 
     Task<CommandResult> RunAsync(WorkspaceCommand command, CancellationToken ct);
+
+    /// <summary>Applies a unified diff with <c>git apply</c> (checked first, all-or-nothing). Throws <see cref="WorkspaceException"/> (patch_rejected).</summary>
+    Task<IReadOnlyList<string>> ApplyPatchAsync(string patch, CancellationToken ct);
 }
 
 public interface IWorkspaceFactory

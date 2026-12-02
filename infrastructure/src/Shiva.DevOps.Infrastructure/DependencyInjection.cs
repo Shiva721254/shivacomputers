@@ -51,9 +51,9 @@ public static class DependencyInjection
         services.AddScoped<GovernanceApprovalService>();
         services.AddScoped<GovernanceExportService>();
         services.AddScoped<IExecutionRunStore, ExecutionRunStore>();
-        services.AddSingleton<IExecutionAgent, NoExecutionAgent>();
         services.AddSingleton(Workspaces.WorkspaceOptions.From(configuration));
         services.AddSingleton<IWorkspaceFactory, Workspaces.GitWorkspaceFactory>();
+        AddExecutionAgent(services, configuration);
         return services;
     }
 
@@ -84,5 +84,22 @@ public static class DependencyInjection
             .Options;
         await using var db = new SdmDbContext(options);
         await db.Database.MigrateAsync(ct);
+    }
+
+    /// <summary>Phase 3 allows only "None" (default, always fails safely) or "Scripted". Anything else stops startup.</summary>
+    private static void AddExecutionAgent(IServiceCollection services, IConfiguration configuration)
+    {
+        switch (configuration["Agent:Mode"] ?? "None")
+        {
+            case "None":
+                services.AddSingleton<IExecutionAgent, NoExecutionAgent>();
+                break;
+            case "Scripted":
+                services.AddSingleton(Workspaces.ScriptedAgentOptions.From(configuration));
+                services.AddSingleton<IExecutionAgent, Workspaces.ScriptedExecutionAgent>();
+                break;
+            default:
+                throw new InvalidOperationException("Agent:Mode must be None or Scripted in Phase 3. Startup stopped.");
+        }
     }
 }

@@ -68,6 +68,28 @@ internal sealed class GitWorkspace(string root, ExecutionBaseline baseline, Work
         return new CommandResult(command, r.ExitCode, r.TimedOut, overDisk, r.Output);
     }
 
+    public async Task<IReadOnlyList<string>> ApplyPatchAsync(string patch, CancellationToken ct)
+    {
+        var file = Path.Combine(Home, "change.patch");
+        Directory.CreateDirectory(Home);
+        await File.WriteAllTextAsync(file, patch, ct);
+        try
+        {
+            await GitAsync(Root, ct, "apply", "--check", "--whitespace=nowarn", file);
+            var files = await GitAsync(Root, ct, "apply", "--numstat", file);
+            await GitAsync(Root, ct, "apply", "--whitespace=nowarn", file);
+            return files.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => l.Split('\t')[^1].Trim()).ToList();
+        }
+        catch (WorkspaceException)
+        {
+            throw new WorkspaceException("patch_rejected", "The prepared patch does not apply to the declared baseline.");
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
     internal async Task<string> GitAsync(string workDir, CancellationToken ct, params string[] args)
     {
         Directory.CreateDirectory(Home);

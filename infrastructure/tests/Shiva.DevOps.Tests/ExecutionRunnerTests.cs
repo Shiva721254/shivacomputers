@@ -58,7 +58,7 @@ public sealed class ExecutionRunnerTests
 
         Assert.True(await Runner(h, h.Services.GetRequiredService<IExecutionAgent>()).RunOnceAsync(CancellationToken.None));
         Assert.Equal("Failed", await State(f, id));
-        Assert.Contains("SDM-P03-F04", await f.Db.ScalarAsync<string>($"SELECT finish_reason FROM sdm.execution_requests WHERE id = '{id}'"));
+        Assert.Contains("Agent:Mode=None", await f.Db.ScalarAsync<string>($"SELECT finish_reason FROM sdm.execution_requests WHERE id = '{id}'"));
     }
 
     [Fact]
