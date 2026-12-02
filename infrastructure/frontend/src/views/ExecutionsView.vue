@@ -29,7 +29,7 @@ let timer: number | undefined
 
 const ACTIVE = ['Admitted', 'Running']
 const anyActive = computed(() => executions.value.some((e) => ACTIVE.includes(e.state)))
-const contents = computed(() => (candidate.value ? candidateContents(candidate.value) : { files: [], checks: [] }))
+const contents = computed(() => (candidate.value ? candidateContents(candidate.value) : { files: [], checks: [], tests: null }))
 const acceptedOnDigest = computed(() => reviews.value.some((r) => r.verdict === 'Accept' && r.candidateDigest === candidate.value?.digest))
 const changesRequested = computed(() => reviews.value.some((r) => r.verdict === 'ChangesRequested'))
 
@@ -234,6 +234,7 @@ onUnmounted(() => window.clearInterval(timer))
           </table>
         </div>
         <p class="small">Checks: <span v-for="c in contents.checks" :key="c.command" class="badge" :class="c.exitCode === 0 && !c.timedOut ? 'badge--ok' : 'badge--bad'">{{ c.command }} {{ c.timedOut ? 'timed out' : c.exitCode }}</span></p>
+        <p v-if="contents.tests" class="small">Tests: {{ contents.tests.passed }} passed · {{ contents.tests.failed }} failed · {{ contents.tests.skipped }} skipped (of {{ contents.tests.total }})</p>
         <details><summary>Patch</summary><pre class="code-block">{{ candidate.patch }}</pre></details>
 
         <h3>Reviews</h3>

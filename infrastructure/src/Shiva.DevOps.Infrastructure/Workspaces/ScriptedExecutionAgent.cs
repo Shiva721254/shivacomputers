@@ -42,13 +42,14 @@ public sealed class ScriptedExecutionAgent(IWorkspaceFactory workspaces, Scripte
 
             var checks = new List<CheckResult>();
             var result = await RunCommandsAsync(ws, steps, checks, ct);
+            var tests = await ws.CollectTestReportAsync(ct);   // P04-T00: also on failure, and removed before capture
             if (!result.CandidateReady)
             {
-                return result;
+                return tests is { Failed: > 0 } t ? result with { Summary = $"{result.Summary}; failing: {string.Join(", ", t.FailingTests.Take(5))}" } : result;
             }
 
             var (diff, files) = await ws.CaptureAsync(ct);   // F05: captured before the workspace is deleted
-            return result with { Candidate = new CandidateCapture(diff, files, checks) };
+            return result with { Candidate = new CandidateCapture(diff, files, checks, tests) };
         }
         catch (WorkspaceException ex)
         {

@@ -1,6 +1,6 @@
 # SDM Phase 4 plan — GitHub delivery, operations readiness
 
-Status: **approved by the owner on 2 Dec 2026.** Progress: not started.
+Status: **approved by the owner on 2 Dec 2026.** Progress: T00 done (P04-T01…T02; 353/353 tests pass).
 
 ## Owner decisions (2 Dec 2026)
 | Topic | Decision |

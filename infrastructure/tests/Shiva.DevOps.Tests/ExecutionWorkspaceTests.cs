@@ -227,4 +227,41 @@ public sealed class ExecutionWorkspaceTests : IDisposable
         var ex = Assert.Throws<InvalidOperationException>(() => { Shiva.DevOps.Infrastructure.DependencyInjection.AddSdmInfrastructure(new ServiceCollection(), config); });
         Assert.Contains("Agent:Mode", ex.Message);
     }
+
+    private static string Trx(int total, int passed, int failed, string? failingName = null) =>
+        "<?xml version=\"1.0\"?><TestRun xmlns=\"http://microsoft.com/schemas/VisualStudio/TeamTest/2010\"><Results>"
+        + (failingName is null ? "" : $"<UnitTestResult testName=\"{failingName}\" outcome=\"Failed\" />")
+        + $"</Results><ResultSummary><Counters total=\"{total}\" executed=\"{total}\" passed=\"{passed}\" failed=\"{failed}\" /></ResultSummary></TestRun>";
+
+    private static string WriteTrx(string xml, int exit) =>
+        $"mkdir -p TestResults && printf '%s' '{xml}' > TestResults/run.trx && grep -q patched app.cs && exit {exit}";
+
+    [Fact]
+    [Trait("Scenario", "P04-T01")]
+    public async Task TestReportIsParsedIntoTheCandidateAndNeverCaptured()
+    {
+        var (agent, lease) = Scripted(Mirror(), Patch, WriteTrx(Trx(3, 3, 0), 0));
+        var result = await agent.RunAsync(lease, CancellationToken.None);
+        Assert.True(result.CandidateReady, result.Summary);
+        Assert.Equal(new[] { "app.cs" }, result.Candidate!.Files.Select(f => f.Path));   // the TRX file is not part of the change
+        var tests = result.Candidate.Tests!;
+        Assert.Equal((3, 3, 0, 0), (tests.Total, tests.Passed, tests.Failed, tests.Skipped));
+    }
+
+    [Fact]
+    [Trait("Scenario", "P04-T02")]
+    public async Task FailingTestsAreNamedAndHostileReportsAreIgnored()
+    {
+        var baseline = Mirror();
+        var (failing, l1) = Scripted(baseline, Patch, WriteTrx(Trx(2, 1, 1, "Billing.RoundsVat"), 1));
+        var failed = await failing.RunAsync(l1, CancellationToken.None);
+        Assert.False(failed.CandidateReady);
+        Assert.EndsWith("failing: Billing.RoundsVat", failed.Summary);
+
+        var dtd = "<?xml version=\"1.0\"?><!DOCTYPE x [<!ENTITY e SYSTEM \"file:///etc/passwd\">]><TestRun>&e;</TestRun>";
+        var (hostile, l2) = Scripted(baseline, Patch, WriteTrx(dtd, 0));
+        var ok = await hostile.RunAsync(l2, CancellationToken.None);
+        Assert.True(ok.CandidateReady, ok.Summary);
+        Assert.Null(ok.Candidate!.Tests);   // DTDs are refused; the report is ignored, not trusted
+    }
 }

@@ -31,6 +31,12 @@ public interface IExecutionWorkspace : IAsyncDisposable
 
     /// <summary>Every change against the baseline (index + working tree, untracked files included) and its binary-safe patch.</summary>
     Task<(string Patch, IReadOnlyList<Shiva.DevOps.Domain.FileChange> Files)> CaptureAsync(CancellationToken ct);
+
+    /// <summary>
+    /// P04-T00: reads every TRX report the test command left in the workspace (files git does not track), sums them and
+    /// deletes them so they never become part of the candidate. Null when there is no report.
+    /// </summary>
+    Task<Shiva.DevOps.Domain.TestSummary?> CollectTestReportAsync(CancellationToken ct);
 }
 
 public interface IWorkspaceFactory

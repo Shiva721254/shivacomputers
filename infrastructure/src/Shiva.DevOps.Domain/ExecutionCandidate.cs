@@ -6,6 +6,13 @@ namespace Shiva.DevOps.Domain;
 /// <summary>One changed file as observed in the workspace after the agent ran (git blob ids, file modes, SHA-256).</summary>
 public sealed record FileChange(string Path, ChangeKind Kind, string? OldBlob, string? NewBlob, string? OldMode, string? NewMode, string? Sha256);
 
+/// <summary>Parsed test report (P04-T00): counts plus a bounded list of failing test names.</summary>
+public sealed record TestSummary(int Total, int Passed, int Failed, int Skipped, IReadOnlyList<string> FailingTests)
+{
+    public const int MaxFailingNames = 20;
+    public const int MaxNameLength = 300;
+}
+
 /// <summary>Outcome of one allowlisted command, recorded with the candidate.</summary>
 public sealed record CheckResult(string Command, int ExitCode, bool TimedOut);
 
@@ -88,7 +95,7 @@ public sealed class ExecutionCandidate
     public DateTimeOffset CreatedAt { get; private set; }
 
     public static ExecutionCandidate Create(ExecutionRequest execution, long fence, string commit, string tree, string patch,
-        IReadOnlyList<FileChange> files, IReadOnlyList<CheckResult> checks, DateTimeOffset now)
+        IReadOnlyList<FileChange> files, IReadOnlyList<CheckResult> checks, TestSummary? tests, DateTimeOffset now)
     {
         if (Encoding.UTF8.GetByteCount(patch) > MaxPatchBytes)
         {
@@ -104,8 +111,10 @@ public sealed class ExecutionCandidate
             ("files", files.OrderBy(f => f.Path, StringComparer.Ordinal).Select(FileObject).ToList()),
             ("kind", "execution-candidate"),
             ("patchSha256", patchSha),
-            ("schemaVersion", 1),
-            ("taskId", execution.TaskId)));
+            ("schemaVersion", 2),
+            ("taskId", execution.TaskId),
+            ("tests", tests is null ? null : Canonical.Obj(("failed", tests.Failed), ("failingTests", tests.FailingTests.Select(n => (object?)n).ToList()),
+                ("passed", tests.Passed), ("skipped", tests.Skipped), ("total", tests.Total)))));
         return new ExecutionCandidate
         {
             Id = Guid.CreateVersion7(),

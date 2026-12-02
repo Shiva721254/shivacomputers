@@ -47,9 +47,10 @@ export interface Review { id: string; candidateId: string; executionId: string; 
 export interface Integration { id: string; candidateId: string; executionId: string; candidateDigest: string; outcome: string; decidedBy: string; reason: string | null; bundleSha256: string; bundleFileName: string; decidedAt: string }
 
 /** Files and checks from the candidate's canonical document (the digest covers exactly this document). */
-export function candidateContents(c: Candidate): { files: CandidateFile[]; checks: CandidateCheck[] } {
-  const doc = JSON.parse(c.document) as { files?: CandidateFile[]; checks?: CandidateCheck[] }
-  return { files: doc.files ?? [], checks: doc.checks ?? [] }
+export interface CandidateTests { total: number; passed: number; failed: number; skipped: number; failingTests: string[] }
+export function candidateContents(c: Candidate): { files: CandidateFile[]; checks: CandidateCheck[]; tests: CandidateTests | null } {
+  const doc = JSON.parse(c.document) as { files?: CandidateFile[]; checks?: CandidateCheck[]; tests?: CandidateTests | null }
+  return { files: doc.files ?? [], checks: doc.checks ?? [], tests: doc.tests ?? null }
 }
 
 export const PLANNING_BANNER = 'PLANNING EXPORT — NOT AN EXECUTION AUTHORIZATION'
