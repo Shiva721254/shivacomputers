@@ -570,3 +570,18 @@ internal sealed class IntegrationDecisionConfiguration : IEntityTypeConfiguratio
         b.HasIndex(x => x.ExecutionId);
     }
 }
+
+internal sealed class PreparedPatchConfiguration : IEntityTypeConfiguration<PreparedPatch>
+{
+    public void Configure(EntityTypeBuilder<PreparedPatch> b)
+    {
+        b.ToTable("prepared_patches", t => t.HasCheckConstraint("ck_prepared_patches_sha", "sha256 ~ '^[0-9a-f]{64}$'"));
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Patch).IsRequired();
+        b.Property(x => x.Sha256).HasMaxLength(64).IsRequired();
+        GovChecks.ProjectKeyed(b);
+        b.HasOne<DevelopmentTask>().WithMany().HasForeignKey(x => x.TaskId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<AppUser>().WithMany().HasForeignKey(x => x.UploadedBy).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => new { x.TaskId, x.UploadedAt });
+    }
+}

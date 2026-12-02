@@ -264,4 +264,29 @@ public sealed class ExecutionWorkspaceTests : IDisposable
         Assert.True(ok.CandidateReady, ok.Summary);
         Assert.Null(ok.Candidate!.Tests);   // DTDs are refused; the report is ignored, not trusted
     }
+
+    private sealed class UploadedPatches(string patch) : IPreparedPatches
+    {
+        public Task<(string Patch, string Sha256)?> LatestAsync(Guid taskId, CancellationToken ct) =>
+            Task.FromResult<(string Patch, string Sha256)?>((patch, "x"));
+    }
+
+    [Fact]
+    [Trait("Scenario", "P04-T11")]
+    public async Task UploadedPatchTakesPrecedenceOverTheFileDrop()
+    {
+        var baseline = Mirror();
+        var (fileAgent, lease) = Scripted(baseline, Patch.Replace("// v1", "// other"), "grep -q uploaded app.cs");   // the file would not apply
+        var options = Options(o =>
+        {
+            o.Commands[WorkspaceCommand.Restore] = ["true"];
+            o.Commands[WorkspaceCommand.Build] = ["true"];
+            o.Commands[WorkspaceCommand.Test] = ["sh", "-c", "grep -q uploaded app.cs"];
+        });
+        var agent = new ScriptedExecutionAgent(new GitWorkspaceFactory(options), new ScriptedAgentOptions { ScriptRoot = Path.Combine(temp, "scripts") },
+            new UploadedPatches(Patch.Replace("+// patched", "+// uploaded")));
+        var result = await agent.RunAsync(lease, CancellationToken.None);
+        Assert.True(result.CandidateReady, result.Summary);
+        Assert.False((await fileAgent.RunAsync(lease, CancellationToken.None)).CandidateReady);
+    }
 }

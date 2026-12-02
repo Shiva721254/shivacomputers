@@ -1782,6 +1782,58 @@ namespace Shiva.DevOps.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Shiva.DevOps.Domain.PreparedPatch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Patch")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("patch");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("sha256");
+
+                    b.Property<Guid>("TaskId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("task_id");
+
+                    b.Property<DateTimeOffset>("UploadedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("uploaded_at");
+
+                    b.Property<Guid>("UploadedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("uploaded_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_prepared_patches");
+
+                    b.HasIndex("ProjectId")
+                        .HasDatabaseName("ix_prepared_patches_project_id");
+
+                    b.HasIndex("UploadedBy")
+                        .HasDatabaseName("ix_prepared_patches_uploaded_by");
+
+                    b.HasIndex("TaskId", "UploadedAt")
+                        .HasDatabaseName("ix_prepared_patches_task_id_uploaded_at");
+
+                    b.ToTable("prepared_patches", "sdm", t =>
+                        {
+                            t.HasCheckConstraint("ck_prepared_patches_sha", "sha256 ~ '^[0-9a-f]{64}$'");
+                        });
+                });
+
             modelBuilder.Entity("Shiva.DevOps.Domain.Project", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3335,6 +3387,30 @@ namespace Shiva.DevOps.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_policy_assignments_governance_policies_project_id_policy_id");
+                });
+
+            modelBuilder.Entity("Shiva.DevOps.Domain.PreparedPatch", b =>
+                {
+                    b.HasOne("Shiva.DevOps.Domain.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_prepared_patches_projects_project_id");
+
+                    b.HasOne("Shiva.DevOps.Domain.DevelopmentTask", null)
+                        .WithMany()
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_prepared_patches_development_tasks_task_id");
+
+                    b.HasOne("Shiva.DevOps.Infrastructure.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UploadedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_prepared_patches_asp_net_users_uploaded_by");
                 });
 
             modelBuilder.Entity("Shiva.DevOps.Domain.ProjectMembership", b =>

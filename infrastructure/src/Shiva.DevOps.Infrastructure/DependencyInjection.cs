@@ -55,6 +55,7 @@ public static class DependencyInjection
         services.AddSingleton<IWorkspaceFactory, Workspaces.GitWorkspaceFactory>();
         AddExecutionAgent(services, configuration);
         AddGitHubWrite(services, configuration);
+        services.AddSingleton<IPreparedPatches, PreparedPatches>();
         services.AddSingleton<Workspaces.GitMirror>();
         services.AddSingleton(new Workspaces.MirrorRemote());
         services.AddScoped<IMirrorSync, Workspaces.MirrorSyncService>();

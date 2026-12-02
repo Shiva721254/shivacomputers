@@ -3,7 +3,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { formatTime } from '../api'
 import {
   Action, candidateContents, gov, governanceMessage, useProjectPicker,
-  type Candidate, type Control, type Execution, type GrantDetail, type GrantSummary, type Integration, type Review,
+  type Candidate, type Control, type Execution, type GrantDetail, type GrantSummary, type Integration, type PreparedPatch, type Review, type TaskSummary,
 } from '../governanceApi'
 import { useSession } from '../stores/session'
 
@@ -24,6 +24,10 @@ const form = ref({ grantId: '', taskId: '', operation: 'LocalImplement', binding
 const reviewForm = ref({ verdict: 'Accept', notes: '' })
 const decisionForm = ref({ outcome: 'Integrate', reason: '', confirmed: false })
 const cancelReason = ref('')
+const tasks = ref<TaskSummary[]>([])
+const patchTaskId = ref('')
+const patchInfo = ref<PreparedPatch | null>(null)
+const patchText = ref('')
 let requestAction = new Action()
 let timer: number | undefined
 
@@ -63,6 +67,7 @@ async function load(): Promise<void> {
     control.value = await g.control()
     executions.value = (await g.executions()).items
     grants.value = (await g.grants()).items.filter((x) => x.status === 'Active')
+    if (session.canAdminister) tasks.value = (await g.tasks()).items
     if (selected.value) await open(selected.value.id, false)
   } catch (e) {
     fail(e)
@@ -98,6 +103,24 @@ async function requestExecution(): Promise<void> {
     notice.value = 'Execution admitted. The runner picks it up shortly; this page refreshes while it is active.'
     await load()
     await open(created.id)
+  } catch (e) {
+    fail(e)
+  }
+}
+
+async function pickPatchTask(): Promise<void> {
+  patchInfo.value = patchTaskId.value ? await gov(projectId.value).preparedPatch(patchTaskId.value).catch(() => null) : null
+}
+
+async function readPatchFile(event: Event): Promise<void> {
+  const file = (event.target as HTMLInputElement).files?.[0]
+  patchText.value = file ? await file.text() : ''
+}
+
+async function uploadPatch(): Promise<void> {
+  try {
+    patchInfo.value = await gov(projectId.value).uploadPatch(new Action().key, patchTaskId.value, patchText.value)
+    notice.value = `Patch stored (SHA-256 ${patchInfo.value.sha256.slice(0, 12)}…). The scripted agent uses the newest upload for this task.`
   } catch (e) {
     fail(e)
   }
@@ -214,6 +237,17 @@ onUnmounted(() => window.clearInterval(timer))
         </form>
       </section>
     </div>
+
+    <section v-if="session.canAdminister" class="card" aria-labelledby="patch-upload">
+      <h2 id="patch-upload">Prepared patch</h2>
+      <p class="muted small">The scripted agent applies the newest patch uploaded for the task (a unified diff, for example from <span class="mono">git diff</span>, at most about 1 MB). Every upload is kept on record.</p>
+      <form class="inline-form" @submit.prevent="uploadPatch">
+        <label>Task <select v-model="patchTaskId" required @change="pickPatchTask"><option value="" disabled>Select…</option><option v-for="t in tasks" :key="t.id" :value="t.id">{{ t.code }} — {{ t.title }}</option></select></label>
+        <label>Patch file <input type="file" accept=".patch,.diff,text/plain" required @change="readPatchFile" /></label>
+        <button class="button button--secondary" type="submit" :disabled="!patchText">Upload</button>
+      </form>
+      <p v-if="patchInfo" class="small">Current: SHA-256 <span class="mono">{{ patchInfo.sha256.slice(0, 16) }}…</span>, {{ patchInfo.bytes }} bytes, uploaded {{ formatTime(patchInfo.uploadedAt) }}</p>
+    </section>
 
     <section v-if="selected" class="card" aria-labelledby="exec-detail">
       <h2 id="exec-detail">Execution <span class="mono small">{{ selected.id.slice(0, 8) }}</span> <span class="badge" :class="badge(selected.state)">{{ selected.state }}</span></h2>
