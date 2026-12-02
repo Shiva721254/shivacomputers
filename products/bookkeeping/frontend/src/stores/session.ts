@@ -26,9 +26,15 @@ export function selectCompany(id: number): void {
 
 export async function logout(): Promise<void> {
   await api('POST', '/auth/logout').catch(() => undefined)
+  forgetSession()
+}
+
+/** Clears local login state only (the server session is already gone). */
+export function forgetSession(): void {
   sessionStorage.clear()
   session.loggedIn = false
   session.companyId = 0
+  session.companies = []
 }
 
 export function companyPath(path: string): string {
