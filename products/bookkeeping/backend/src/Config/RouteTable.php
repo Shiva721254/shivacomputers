@@ -15,6 +15,7 @@ use ScBms\Controllers\BankController;
 use ScBms\Controllers\DocumentController;
 use ScBms\Controllers\ReportController;
 use ScBms\Controllers\WorkHoursController;
+use ScBms\Controllers\OpeningBalanceController;
 use ScBms\Controllers\VatController;
 use ScBms\Framework\Route;
 use ScBms\Middleware\AuthenticatedMiddleware;
@@ -39,6 +40,7 @@ final class RouteTable
         $r->addGroup('/api/companies/{companyId:\d+}', static fn (RouteCollector $r) => self::documentRoutes($r, $company));
         $r->addGroup('/api/companies/{companyId:\d+}/hours', static fn (RouteCollector $r) => self::hourRoutes($r, $company));
         $r->addGroup('/api/companies/{companyId:\d+}/reports', static fn (RouteCollector $r) => self::reportRoutes($r, $company));
+        $r->addGroup('/api/companies/{companyId:\d+}/opening-balance', static fn (RouteCollector $r) => self::openingBalanceRoutes($r, $company));
     }
 
     /** @param list<class-string> $company */
@@ -58,6 +60,13 @@ final class RouteTable
         $r->addRoute('POST', '/purchases', new Route(PurchaseController::class, 'book', $company));
         $r->addRoute('GET', '/vat', new Route(VatController::class, 'show', $company));
         $r->addRoute('POST', '/vat/filed', new Route(VatController::class, 'markFiled', $company));
+    }
+
+    /** @param list<class-string> $company */
+    private static function openingBalanceRoutes(RouteCollector $r, array $company): void
+    {
+        $r->addRoute('GET', '', new Route(OpeningBalanceController::class, 'show', $company));
+        $r->addRoute('PUT', '', new Route(OpeningBalanceController::class, 'save', $company));
     }
 
     /** @param list<class-string> $company */

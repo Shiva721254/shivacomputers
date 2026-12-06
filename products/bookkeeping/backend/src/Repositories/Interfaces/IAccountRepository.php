@@ -11,4 +11,7 @@ interface IAccountRepository
     public function saveChart(int $companyId, ChartOfAccounts $chart): void;
 
     public function exists(int $companyId, string $code): bool;
+
+    /** @return list<\ScBms\Domain\Account> every account of the company, ordered by code */
+    public function listForCompany(int $companyId): array;
 }

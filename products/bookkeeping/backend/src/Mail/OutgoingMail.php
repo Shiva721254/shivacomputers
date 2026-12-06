@@ -14,6 +14,8 @@ final readonly class OutgoingMail
         public string $fromName,
         public string $replyTo,
         public string $bcc,
+        public string $attachmentName = '',
+        public string $attachment = '',
     ) {
     }
 }

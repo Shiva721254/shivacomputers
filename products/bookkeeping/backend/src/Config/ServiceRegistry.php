@@ -125,6 +125,10 @@ final class ServiceRegistry
         $c->set(Services\WorkHoursService::class, fn (Container $c) => new Services\WorkHoursService($c->get(I\IWorkHoursRepository::class)));
         $c->set(Controllers\WorkHoursController::class, fn (Container $c) => new Controllers\WorkHoursController($c->get(Services\WorkHoursService::class)));
         $c->set(Services\ReportService::class, fn (Container $c) => new Services\ReportService($c->get(I\IJournalRepository::class), $c->get(I\IWorkHoursRepository::class)));
+        $c->set(Services\OpeningBalanceService::class, fn (Container $c) => new Services\OpeningBalanceService(
+            $c->get(I\ICompanyRepository::class), $c->get(I\IAccountRepository::class), $c->get(I\IJournalRepository::class), $c->get(Services\Interfaces\IJournalService::class),
+        ));
+        $c->set(Controllers\OpeningBalanceController::class, fn (Container $c) => new Controllers\OpeningBalanceController($c->get(Services\OpeningBalanceService::class)));
         $c->set(Controllers\ReportController::class, fn (Container $c) => new Controllers\ReportController($c->get(Services\ReportService::class)));
     }
 }

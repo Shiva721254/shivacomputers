@@ -2,6 +2,7 @@
 
 export const messages = {
   en: {
+    openingBalance: 'Opening balance', openingHelp: 'Enter what you had and what you owed on the day your bookkeeping starts. Assets: the value. Debts: the amount you owe. Owner equity is calculated for you. Saving again books only the change, so nothing is erased.', openingDate: 'Opening balance date', openingAssets: 'What you have', openingLiabilities: 'What you owe', ownerEquity: 'Owner equity (calculated)', openingSaved: 'Saved as journal entry', openingUnchanged: 'Nothing changed, nothing booked.', openingPosted: 'Booked', openingNotPosted: 'Not booked yet',
     appName: 'Bookkeeping', login: 'Log in', email: 'E-mail', password: 'Password', code: '6-digit code',
     verify: 'Verify', logout: 'Log out', setupTitle: 'Set up two-factor authentication',
     setupText: 'Add this account to an authenticator app (Microsoft or Google Authenticator), then enter the code it shows.',
@@ -41,6 +42,7 @@ export const messages = {
     language: 'Nederlands', cancel: 'Cancel', choose: 'Choose…',
   },
   nl: {
+    openingBalance: 'Openingsbalans', openingHelp: 'Vul in wat je had en wat je schuldig was op de dag dat je boekhouding begint. Bezittingen: de waarde. Schulden: het bedrag dat je moet betalen. Het eigen vermogen wordt berekend. Opnieuw opslaan boekt alleen het verschil, er wordt niets gewist.', openingDate: 'Datum openingsbalans', openingAssets: 'Wat je hebt', openingLiabilities: 'Wat je schuldig bent', ownerEquity: 'Eigen vermogen (berekend)', openingSaved: 'Opgeslagen als journaalpost', openingUnchanged: 'Niets gewijzigd, niets geboekt.', openingPosted: 'Geboekt', openingNotPosted: 'Nog niet geboekt',
     appName: 'Boekhouding', login: 'Inloggen', email: 'E-mail', password: 'Wachtwoord', code: '6-cijferige code',
     verify: 'Controleren', logout: 'Uitloggen', setupTitle: 'Tweestapsverificatie instellen',
     setupText: 'Voeg dit account toe aan een authenticator-app (Microsoft of Google Authenticator) en vul de code in.',

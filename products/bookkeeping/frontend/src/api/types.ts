@@ -64,3 +64,19 @@ export interface DocumentLineInput {
   amount: string
   vatCode: string
 }
+
+export interface OpeningBalanceAccount {
+  code: string
+  nameNl: string
+  nameEn: string
+  type: 'asset' | 'liability'
+  amountCents: number
+}
+
+export interface OpeningBalance {
+  date: string
+  posted: boolean
+  equityCents: number
+  accounts: OpeningBalanceAccount[]
+  entryNumber?: number | null
+}
