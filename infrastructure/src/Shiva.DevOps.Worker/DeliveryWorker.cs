@@ -7,7 +7,7 @@ namespace Shiva.DevOps.Worker;
 /// <summary>SDM-P04-F04: drains due deliveries every 30 seconds. Deliveries wait while GitHub writes are off or a stop is active.</summary>
 public sealed partial class DeliveryWorker(IServiceScopeFactory scopes, ILogger<DeliveryWorker> logger) : BackgroundService
 {
-    private readonly string workerId = $"delivery:{Environment.MachineName}:{Guid.NewGuid():N}"[..48];
+    private readonly string workerId = Truncate($"delivery:{Environment.MachineName}:{Guid.NewGuid():N}", 48);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -33,4 +33,7 @@ public sealed partial class DeliveryWorker(IServiceScopeFactory scopes, ILogger<
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Delivery worker failure: {Category}")]
     private static partial void LogFailure(ILogger logger, string category);
+
+    /// <summary>Worker ids are at most 48 characters; short machine names must not crash the constructor.</summary>
+    private static string Truncate(string value, int max) => value.Length <= max ? value : value[..max];
 }

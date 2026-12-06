@@ -29,6 +29,17 @@ docker compose -f deploy/compose.yml --env-file deploy/.env run --rm -e SDM_PROV
 ```
 Sign in through the reverse proxy and enrol TOTP MFA; store the recovery codes offline.
 
+## Check that everything runs
+Open **System** in the sidebar. It refreshes every 30 seconds and shows:
+| Row | Green when | If not |
+|---|---|---|
+| Database | reachable | `docker compose ... logs postgres` |
+| Worker | heartbeat in the last 2 minutes | `docker compose ... ps` / `logs worker` |
+| Backups | newest `sdm-*.dump` younger than 26 hours | `logs backup`; "Not visible" means the backup folder is not readable by the API (harmless) |
+| Disk | at least 10% free | clean up or add storage |
+| Background queue | no failed messages | `logs worker` |
+`GET /api/v1/system/status` returns the same as JSON (signed-in users only; no secrets or paths).
+
 ## Second account for reviews (decision A)
 Integration needs an independent Accept. Create a second account (a Member, never an Owner) with its own e-mail and give it the **Auditor** role on the project:
 ```bash
