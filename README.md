@@ -10,6 +10,7 @@ Monorepo for everything built by Shiva Computers (KVK-registered, est. 2019): th
 | `sites/assist-site/` | assist.shivacomputers.nl, the product site and update API for Shiva Assist | `ShivaComputers-nl/shiva-assist-site` |
 | `sites/rescue-site/` | rescue.shivacomputers.nl, the product page for Shiva Rescue OS | `ShivaComputers-nl/shiva-rescue-site` |
 | `products/shiva-assist/` | Shiva Assist, a read-only health check for Windows PCs | `ShivaComputers-nl/shiva-assist` |
+| `products/bookkeeping/` | SC-BMS, bookkeeping web app live at boekhouding.shivacomputers.nl | built in this repo |
 | `products/rescue-os/` | Shiva Rescue OS, a diagnostics, repair and recovery framework | `ShivaComputers-nl/shiva-rescue-os` |
 | `engineering/` | Engineering notes and standards | `ShivaComputers-nl/shiva-engineering` |
 | `infrastructure/` | Shiva DevOps Manager (SDM), the private control plane | `Shiva721254/shivacomputers-devops-control-plane` |
@@ -19,11 +20,14 @@ Each folder keeps its own README, build setup and full commit history. The repos
 ## How to open it
 Double-click `shivacomputers.code-workspace`. VS Code shows each project as its own clearly named entry.
 
-## Open work on branches
+## Branches
+- `main`: what is released. `develop`: integration branch; feature branches merge into `develop` by PR, and `develop` goes to `main` only when the owner approves a release.
+- Deploys to STRATO are run by the owner (`tools/deploy.ps1` in each project); they are never automatic.
+
 | Branch | What it holds | Next step |
 |---|---|---|
-| `local-work/assist-site` | Uncommitted assist-site work from the old local folder. It overlaps merged PR #1 | Compare with `main` and keep the better version |
-| `local-work/main-web-deployment` | Deployment working copy of the main website (STRATO runbook, release docs) | Compare with `main` and merge what's needed |
+| `local-work/assist-site` | Older assist-site copy with extra manifest hardening (1 MiB limit, JSON depth, download path policy), but it also deletes `.htaccess` and `HANDOFF.md` | Port the hardening into `main` with tests; do not merge as is |
+| `local-work/main-web-deployment` | Older copy of `sites/main-web` from before the redesign; merging it would overwrite 116 newer files. `main` already has its runbooks (STRATO safety, release runbook, smoke test) | Nothing to keep; delete |
 
 ## CI / GitHub Actions
 The workflows live in the root `.github/workflows/`, one per project, and each runs only when its own folder changes:
