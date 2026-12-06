@@ -3,7 +3,9 @@
 Multi-company bookkeeping app by Shiva Computers. Design: *SC-BMS v3 — Product design for a Dutch ZZP bookkeeping app* (Claude project doc).
 Will run at `boekhouding.shivacomputers.nl`. Real bookkeeping for Shiva Computers starts 1 January 2027.
 
-## Status: Phase 1 step 2 — core, database and JSON API (screens next)
+## Status: live (release of 6 Dec 2026)
+
+Running at boekhouding.shivacomputers.nl. Screens: dashboard, companies, contacts, invoices and credit notes (with e-mail), purchases with receipt uploads, bank, hours (urencriterium), reports and journal CSV export, VAT return ready for filing, settings. Real bookkeeping starts 1 January 2027. Deploy: `tools/deploy.ps1`, run by the owner (see [docs/DEPLOY.md](docs/DEPLOY.md)).
 
 Rules for contributors: [AGENTS.md](AGENTS.md).
 
