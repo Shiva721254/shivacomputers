@@ -15,6 +15,7 @@ export const router = createRouter({
     { path: '/reports', component: () => import('./views/ReportsView.vue'), meta: { company: true } },
     { path: '/hours', component: () => import('./views/HoursView.vue'), meta: { company: true } },
     { path: '/settings', component: () => import('./views/SettingsView.vue'), meta: { company: true } },
+    { path: '/opening-balance', component: () => import('./views/OpeningBalanceView.vue'), meta: { company: true } },
     { path: '/vat', component: () => import('./views/VatView.vue'), meta: { company: true } },
   ],
 })

@@ -15,6 +15,16 @@ export function parseAmount(input: string): number {
   return Math.round(Number(normalised) * 100)
 }
 
+/** Cents → "1234,56" for an input field; "" for zero. */
+export function centsToInput(cents: number): string {
+  if (cents === 0) {
+    return ''
+  }
+  const sign = cents < 0 ? '-' : ''
+  const abs = Math.abs(cents)
+  return `${sign}${Math.floor(abs / 100)},${String(abs % 100).padStart(2, '0')}`
+}
+
 export const VAT_RATES: Record<string, number> = {
   sales_21: 21, sales_9: 9, purchase_21: 21, purchase_9: 9,
 }

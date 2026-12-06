@@ -35,3 +35,33 @@ frontend in `public/`. Tests and dev tools are left out.
 
 Upload a new release folder, copy the `.env` across, run `migrate`, then switch the
 document root. The previous folder stays as an instant rollback.
+
+## 5. Backups
+
+What is backed up: the whole database (all companies, invoices, journal, hours), compressed and encrypted.
+Receipts (photos/PDFs) live as files in `scbms/shared/documents`; `tools/backup.ps1` copies them too.
+
+### One-time setup
+1. Make a key: SSH in and run `cd scbms/current && php bin/console.php backup-key`.
+2. Add to `scbms/shared/.env`:
+   ```
+   BACKUP_KEY=<the key from step 1>
+   BACKUP_EMAIL=<an address outside shivacomputers.nl, e.g. your Gmail>
+   ```
+3. **Save the key in your password manager.** Without it a backup cannot be opened, by anyone.
+4. Test once: `php bin/console.php backup`. The file appears in `scbms/shared/backups/` and the e-mail arrives.
+
+### Every day, automatically
+- **STRATO cronjob** (Kunden-Login → package → Verwaltung → Cron-Jobs; only on plans that have it), daily at 03:00:
+  `cd $HOME/scbms/current && php bin/console.php backup`
+- **If your plan has no cronjobs:** run `.\tools\backup.ps1` from Windows Task Scheduler, or by hand every week
+  and before every VAT return. It makes a backup and downloads all backups and receipts to
+  `Documents\SC-BMS backups`.
+
+The server keeps the newest 30 backups. The e-mail copy is the one outside STRATO; keep those e-mails
+(Dutch law: 7 years for the books).
+
+### Restore
+1. `php bin/console.php decrypt-backup scbms-YYYYMMDD-HHMMSS.sql.gz.enc` (needs the same `BACKUP_KEY`) → writes `….sql`.
+2. Import it: `mysql -h <host> -u <user> -p <database> < file.sql`. This replaces the tables with the backup.
+   Ask Claude first: restoring overwrites everything booked after the backup.

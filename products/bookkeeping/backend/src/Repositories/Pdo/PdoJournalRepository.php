@@ -88,6 +88,21 @@ final class PdoJournalRepository implements IJournalRepository
         return Money::cents((int) $stmt->fetchColumn());
     }
 
+    public function balancesByReference(int $companyId, string $reference): array
+    {
+        $stmt = $this->db->pdo()->prepare(
+            'SELECT l.account_code, SUM(l.debit_cents - l.credit_cents) AS cents FROM journal_lines l
+             JOIN journal_entries e ON e.id = l.entry_id
+             WHERE e.company_id = ? AND e.reference = ? GROUP BY l.account_code'
+        );
+        $stmt->execute([$companyId, $reference]);
+        $balances = [];
+        foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            $balances[(string) $row['account_code']] = Money::cents((int) $row['cents']);
+        }
+        return $balances;
+    }
+
     /** @param list<JournalLine> $lines */
     private function saveLines(int $entryId, array $lines): void
     {
