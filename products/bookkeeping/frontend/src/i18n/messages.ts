@@ -2,6 +2,7 @@
 
 export const messages = {
   en: {
+    openingInvoices: 'Unpaid invoices from before the start', openingInvoicesHelp: 'Invoices you sent before your bookkeeping starts that are still unpaid. They are added to Receivables (1300) above, and a payment in the new year is matched to them automatically. Their VAT belongs to the old year.', addOpeningInvoice: 'Add unpaid invoice', invoiceNumber: 'Invoice number', amountInclVat: 'Amount incl. VAT', openingInvoiceTag: 'from before the start', noOpeningInvoices: 'None yet.',
     openingBalance: 'Opening balance', openingHelp: 'Enter what you had and what you owed on the day your bookkeeping starts. Assets: the value. Debts: the amount you owe. Owner equity is calculated for you. Saving again books only the change, so nothing is erased.', openingDate: 'Opening balance date', openingAssets: 'What you have', openingLiabilities: 'What you owe', ownerEquity: 'Owner equity (calculated)', openingSaved: 'Saved as journal entry', openingUnchanged: 'Nothing changed, nothing booked.', openingPosted: 'Booked', openingNotPosted: 'Not booked yet',
     appName: 'Bookkeeping', login: 'Log in', email: 'E-mail', password: 'Password', code: '6-digit code',
     verify: 'Verify', logout: 'Log out', setupTitle: 'Set up two-factor authentication',
@@ -42,6 +43,7 @@ export const messages = {
     language: 'Nederlands', cancel: 'Cancel', choose: 'Choose…',
   },
   nl: {
+    openingInvoices: 'Openstaande facturen van vóór de start', openingInvoicesHelp: 'Facturen die je vóór de start van je boekhouding stuurde en die nog niet betaald zijn. Ze tellen mee in Debiteuren (1300) hierboven, en een betaling in het nieuwe jaar wordt er automatisch aan gekoppeld. De btw hoort bij het oude jaar.', addOpeningInvoice: 'Openstaande factuur toevoegen', invoiceNumber: 'Factuurnummer', amountInclVat: 'Bedrag incl. btw', openingInvoiceTag: 'van vóór de start', noOpeningInvoices: 'Nog geen.',
     openingBalance: 'Openingsbalans', openingHelp: 'Vul in wat je had en wat je schuldig was op de dag dat je boekhouding begint. Bezittingen: de waarde. Schulden: het bedrag dat je moet betalen. Het eigen vermogen wordt berekend. Opnieuw opslaan boekt alleen het verschil, er wordt niets gewist.', openingDate: 'Datum openingsbalans', openingAssets: 'Wat je hebt', openingLiabilities: 'Wat je schuldig bent', ownerEquity: 'Eigen vermogen (berekend)', openingSaved: 'Opgeslagen als journaalpost', openingUnchanged: 'Niets gewijzigd, niets geboekt.', openingPosted: 'Geboekt', openingNotPosted: 'Nog niet geboekt',
     appName: 'Boekhouding', login: 'Inloggen', email: 'E-mail', password: 'Wachtwoord', code: '6-cijferige code',
     verify: 'Controleren', logout: 'Uitloggen', setupTitle: 'Tweestapsverificatie instellen',

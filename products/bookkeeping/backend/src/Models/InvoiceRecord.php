@@ -23,6 +23,7 @@ final readonly class InvoiceRecord
         public array $lines,
         public Money $total,
         public int $journalEntryNumber,
+        public bool $isOpening = false,
     ) {
     }
 }
