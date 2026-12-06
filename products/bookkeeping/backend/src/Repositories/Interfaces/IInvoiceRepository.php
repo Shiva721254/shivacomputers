@@ -24,6 +24,11 @@ interface IInvoiceRepository
 
     public function markSent(int $companyId, int $invoiceId): void;
 
+    public function numberExists(int $companyId, string $number): bool;
+
+    /** @return list<array<string, mixed>> invoices from before the bookkeeping start, with customer name */
+    public function openingInvoices(int $companyId): array;
+
     public function markPaid(int $companyId, int $invoiceId): void;
 
     /** @return array{count: int, total_cents: int} */

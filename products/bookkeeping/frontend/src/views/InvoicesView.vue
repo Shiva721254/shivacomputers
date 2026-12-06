@@ -67,7 +67,7 @@ onMounted(() => run(load))
       <tbody>
         <tr v-for="inv in invoices" :key="inv.id">
           <td><RouterLink :to="`/invoices/${inv.id}`">{{ inv.invoice_number }}</RouterLink></td><td>{{ inv.customer }}</td><td>{{ formatDate(inv.invoice_date) }}</td>
-          <td>{{ formatDate(inv.due_date) }}</td><td class="num">{{ formatCents(inv.total_cents) }}</td><td><span class="badge" :class="`badge--${inv.status}`">{{ t(`status_${inv.status}`) }}</span><span v-if="inv.sent_at" class="muted"> ✉</span></td>
+          <td>{{ formatDate(inv.due_date) }}</td><td class="num">{{ formatCents(inv.total_cents) }}</td><td><span class="badge" :class="`badge--${inv.status}`">{{ t(`status_${inv.status}`) }}</span><span v-if="inv.sent_at" class="muted"> ✉</span><span v-if="Number(inv.is_opening) === 1" class="muted"> · {{ t('openingInvoiceTag') }}</span></td>
         </tr>
       </tbody>
     </table>

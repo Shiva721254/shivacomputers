@@ -22,6 +22,7 @@ export interface InvoiceRow {
   total_cents: number
   status: 'issued' | 'paid' | 'credited'
   sent_at: string | null
+  is_opening?: number | string
   customer: string
 }
 
