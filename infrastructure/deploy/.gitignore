@@ -2,3 +2,4 @@
 backups/
 *.pem
 !github-app.pem.placeholder
+!.env.example
