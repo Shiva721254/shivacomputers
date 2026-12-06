@@ -30,4 +30,7 @@ interface IJournalRepository
 
     /** Debit minus credit for one account of one company. */
     public function balance(int $companyId, string $accountCode): Money;
+
+    /** @return array<string, Money> account code => debit minus credit over all entries with this reference */
+    public function balancesByReference(int $companyId, string $reference): array;
 }
