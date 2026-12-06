@@ -15,7 +15,8 @@ param(
     [string]$CreateUser = "",
     [string]$DbHost = "database-5022031213.webspace-host.com",
     [string]$DbName = "dbs16400708",
-    [string]$DbUser = "dbu4264136"
+    [string]$DbUser = "dbu4264136",
+    [switch]$AllowAnyBranch
 )
 $ErrorActionPreference = "Stop"
 $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
@@ -27,6 +28,17 @@ function New-EnvFile {
     $plain = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
     "APP_ENV=production`nDB_DSN=mysql:host=$DbHost;dbname=$DbName;charset=utf8mb4`nDB_USER=$DbUser`nDB_PASSWORD=$plain`n" |
         Set-Content -NoNewline -Encoding ascii $envFile
+}
+
+# Refuse to deploy anything but the latest main with no local changes (6 Dec 2026: an old checkout was deployed).
+if (-not $AllowAnyBranch) {
+    git fetch --quiet origin main
+    if ($LASTEXITCODE -ne 0) { throw "git fetch failed - check your internet connection." }
+    $head = (git rev-parse HEAD).Trim()
+    $latest = (git rev-parse origin/main).Trim()
+    if ($head -ne $latest) { throw "This folder is not on the latest main ($($head.Substring(0,7)) vs $($latest.Substring(0,7))). Run: git checkout main; git pull origin main" }
+    if (git status --porcelain -- .) { throw "There are uncommitted changes in products/bookkeeping. Commit or discard them first." }
+    Write-Host "Deploying main at $($head.Substring(0,7))."
 }
 
 Write-Host "1/4 Building the release..."
@@ -59,4 +71,5 @@ ssh -t "$User@$Server" $remote
 if ($LASTEXITCODE -ne 0) { throw "Install on the server failed - nothing was switched. Send the output above to Claude." }
 
 if (Test-Path $envFile) { Remove-Item -Force $envFile }
-Write-Host "4/4 Done. Release $stamp is uploaded. Tell Claude: it switches boekhouding.shivacomputers.nl to scbms/releases/$stamp/public."
+Write-Host "4/4 Done. Release $stamp is uploaded but NOT live yet."
+Write-Host "Go live: STRATO > Domeinen > boekhouding.shivacomputers.nl > Forward intern > scbms/releases/$stamp/public (or ask Claude)."
