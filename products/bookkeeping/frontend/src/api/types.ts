@@ -53,6 +53,10 @@ export interface VatReturn {
   reclaimableCents: number
   balanceCents: number
   form: Record<string, number>
+  filed: boolean
+  previousDate: string
+  nextDate: string
+  kor: { status: 'ok' | 'warning' | 'exceeded'; turnoverCents: number; thresholdCents: number } | null
 }
 
 export interface DocumentLineInput {

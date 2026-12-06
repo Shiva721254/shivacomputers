@@ -88,3 +88,5 @@ button, a.primary, a.secondary { font: inherit; cursor: pointer; border-radius: 
 .badge--issued { background: var(--warn-soft); color: var(--warn); } .badge--credited { background: var(--line); color: var(--muted); }
 .progress { height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; }
 .progress__bar { height: 100%; background: var(--accent); } .progress__bar--warn { background: var(--warn); }
+.banner--warning { background: var(--warn-soft); color: var(--warn); padding: 10px 14px; border-radius: 8px; }
+.small { font-size: .85rem; } tr.strong td { font-weight: 600; }
