@@ -128,6 +128,19 @@ public sealed partial class SystemSetting
         return new SystemSetting { Key = key!, Value = value, Version = 1, UpdatedAt = now.ToUniversalTime() };
     }
 
+    /// <summary>Replaces the value; the version moves on so concurrent writers are detected.</summary>
+    public void Update(string value, DateTimeOffset now)
+    {
+        if (value is null || value.Length > 2000 || value.Any(char.IsControl))
+        {
+            throw new DomainValidationException("value", "Setting values are at most 2000 printable characters.");
+        }
+
+        Value = value;
+        Version++;
+        UpdatedAt = now.ToUniversalTime();
+    }
+
     [GeneratedRegex("^[a-z][a-z0-9.-]{1,99}$", RegexOptions.CultureInvariant)]
     private static partial Regex KeyPattern();
 }

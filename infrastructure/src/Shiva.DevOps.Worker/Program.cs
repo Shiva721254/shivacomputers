@@ -37,6 +37,8 @@ public static class Program
         services.AddSingleton<MirrorSyncWorker>();
         services.AddHostedService(sp => sp.GetRequiredService<MirrorSyncWorker>());
         services.AddHostedService<DeliveryWorker>();
+        services.AddSingleton<WorkerHeartbeat>();
+        services.AddHostedService(sp => sp.GetRequiredService<WorkerHeartbeat>());
         services.AddSingleton<OutboxDispatcher>();
         services.AddHostedService(sp => sp.GetRequiredService<OutboxDispatcher>());
     }
