@@ -6,6 +6,7 @@
     { "name": "🌐 Website – Rescue", "path": "sites/rescue-site" },
     { "name": "🛠️ Product – Shiva Assist", "path": "products/shiva-assist" },
     { "name": "🛠️ Product – Rescue OS", "path": "products/rescue-os" },
+    { "name": "🧾 Product – Bookkeeping (SC-BMS)", "path": "products/bookkeeping" },
     { "name": "📐 Engineering", "path": "engineering" },
     { "name": "⚙️ Infrastructure (DevOps)", "path": "infrastructure" }
   ],
