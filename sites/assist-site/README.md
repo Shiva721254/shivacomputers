@@ -106,7 +106,7 @@ Add an entry to `data/releases.json`:
 }
 ```
 
-Every field is validated: semantic version listed only once, `stable` or `preview` channel, a real `YYYY-MM-DD` date, HTTPS download URL on an **allowed host** (`DOWNLOAD_HOSTS`) without credentials, 64-character SHA-256, positive size, unique architectures, and notes keyed by two-letter language codes. Shipped releases need English and Dutch notes. The full contract, and the release gates that must be met before an entry is added, are in [`docs/RELEASE-DISTRIBUTION.md`](docs/RELEASE-DISTRIBUTION.md). One invalid entry makes the download page and API return an error instead of offering a wrong file. Run the tests after every change to the manifest. The download page shows the newest `stable` release; a `preview` release is only mentioned, not linked.
+Every field is validated: SemVer 2.0.0 version (no `+build` metadata) listed only once, `stable` or `preview` channel, a real `YYYY-MM-DD` date, a canonical `https://host/path` download URL on an **allowed host** (`DOWNLOAD_HOSTS`; no credentials, port, query, fragment, percent-encoding or dot segments), 64-character SHA-256, positive size, unique architectures, and notes keyed by two-letter language codes. Shipped releases need English and Dutch notes. The full contract, and the release gates that must be met before an entry is added, are in [`docs/RELEASE-DISTRIBUTION.md`](docs/RELEASE-DISTRIBUTION.md). One invalid entry makes the download page and API return an error instead of offering a wrong file. Run the tests after every change to the manifest. The file may be at most 1 MiB. The download page shows the newest `stable` release by SemVer precedence; a `preview` release is only mentioned, not linked.
 
 ## Configuration
 
@@ -131,7 +131,7 @@ composer install
 composer test
 ```
 
-Test cases: every page in every language (status, canonical, hreflang, one `<h1>`, no inline styles or scripts), redirects, 404s and 405s, security headers and CSP, HSTS rules, no error details in production, no cookies, release validation (20 invalid-field cases, look-alike hosts, impossible dates, credentials in URLs), repository behaviour, manifest integrity (schema, duplicate versions, EN/NL notes on shipped releases), API responses, identical translation structure for every language, and a simulated third language to prove the language menu, routes and sitemap scale. CI runs them on PHP 8.2, 8.3, 8.4 and 8.5 (the modernization target).
+Test cases: every page in every language (status, canonical, hreflang, one `<h1>`, no inline styles or scripts), redirects, 404s and 405s, security headers and CSP, HSTS rules, no error details in production, no cookies, release validation (40 invalid-field cases: look-alike hosts, impossible dates, credentials, ports, queries, encoded or dot-segment paths, SemVer grammar), SemVer precedence, manifest size and shape limits, repository behaviour, manifest integrity (schema, duplicate versions, EN/NL notes on shipped releases), API responses, identical translation structure for every language, and a simulated third language to prove the language menu, routes and sitemap scale. CI runs them on PHP 8.2, 8.3, 8.4 and 8.5 (the modernization target).
 
 ## Deploying on STRATO
 
