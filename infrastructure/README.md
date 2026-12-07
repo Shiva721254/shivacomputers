@@ -1,9 +1,9 @@
-# Shiva DevOps Manager (SDM) — Phase 2 governance candidate (SDM-P02 rev 1.0)
+# Shiva DevOps Manager (SDM)
 
 A private, single-owner control plane that **observes** GitHub repositories, branches, pull requests and CI runs and groups them into internal projects. Phase 1 is read-only and runs on **synthetic data only**: no live GitHub connection, no repository writes, no AI services. Phase 2 adds local governance — milestones, requirements, tasks, exact programme proposals, human approval, immutable grants, policy previews, emergency stop, decisions, risks and handoffs — still with **no execution capability**: a grant only enables previews (`executionAllowed` is always `false`).
 
-## Status
-SDM-P01 R02 is the accepted baseline (`88e531e`). This tree is the SDM-P02 candidate on the local branch `feature/sdm-p02-governance`. Implementation self-review is complete; **independent ChatGPT acceptance is pending** and must happen before any GitHub publication, push or merge.
+## Status (7 Dec 2026)
+Phases 1 to 4 are merged into `develop` of the `Shiva721254/shivacomputers` monorepo (Phase 3 contained execution: PR #17; Phase 4 GitHub delivery and operations readiness: PR #18; System health page: PR #28). The latest acceptance record is [docs/ACCEPTANCE-P04.md](docs/ACCEPTANCE-P04.md). GitHub writes and agent execution stay **off by default** (`GitHub:WriteMode=Off`, `Agent:Mode=None`). Not deployed; the home-server package is in `deploy/`. **SDM is paused until January 2027.** Next when resumed: an owner retry/cancel action for failed deliveries (see ACCEPTANCE-P04, finding 4). The phase descriptions below the stack table are kept as history. Agents: read the root [AGENTS.md](../AGENTS.md) first.
 
 ## Stack (actual versions used)
 | Area | Version |

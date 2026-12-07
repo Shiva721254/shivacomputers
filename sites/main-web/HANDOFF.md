@@ -1,5 +1,10 @@
 # Shiva Computers — Continuation checkpoint
 
+> **Monorepo note (7 Dec 2026):** this file comes from before this project moved into the
+> `Shiva721254/shivacomputers` monorepo. Start with the root [AGENTS.md](../../AGENTS.md). Its branch, PR and
+> authority rules replace any repository name, branch name, "do not commit/push/run tests" restriction or
+> acceptance step below. The engineering rules and architecture notes below still apply.
+
 **Checkpoint SC-WEB-RELEASE-001 R04 (29 November 2026).** Authorized final security closeout (`R04-F01` stable non-unlinked lock identity, `R04-F02` dangling/live symlink & unexpected filesystem object validation, `R04-F03` 139-file rehearsal reconciliation) and isolated Linux Docker runtime verification across PHP `8.2.36`, `8.3.37`, and `8.5.13` completed atop `develop` (`ff90aafe4af6da1db46dcf95e00f4b4504f2df34`, tree `c43585c332dc9be4bccf4528ccb7c68dd3d53034`), superseding R03 candidate `4d92cb045e04fbd7abe95b8bf7232248d86a9060`. Production `main` (`9e18f6ac194a3e43205b2c243c821d5430cdfba0`) and STRATO remain unchanged. No GitHub writes, pushes, PRs, merges, CI triggers, workflow edits, or STRATO modifications were performed.
 
 ## Current checkpoint (`SC-WEB-RELEASE-001` R04 final security closeout & Linux runtime verification)

@@ -168,7 +168,7 @@ For the owner (not for the agent):
 
 ## 9. Older instruction files in sub-folders
 
-Several sub-folders carry `AGENTS.md`, `CLAUDE.md` or `HANDOFF.md` from before the monorepo. Their **engineering
+Several sub-folders carry `AGENTS.md`, `CLAUDE.md` or `HANDOFF.md` from before the monorepo; each now starts with a "Monorepo note" pointing here. Their **engineering
 rules and architecture notes still apply**. Their **repository names, branch names (`master`,
 `codex/software-inventory`, local candidate branches), "do not commit/push/run tests" restrictions and
 ChatGPT-acceptance steps describe earlier one-off assignments** and are superseded by sections 1 and 3 of this file.

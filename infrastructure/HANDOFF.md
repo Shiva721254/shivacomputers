@@ -1,5 +1,7 @@
 # Handoff — SDM-P02-R02 canonicalization remediation candidate (on SDM-P02-R01 candidate fb11f1d)
 
+> **Outdated (7 Dec 2026):** this handoff describes the SDM-P02-R02 candidate. Phases 3 and 4 have since been merged into `develop`; see [README.md](README.md) (Status) and [docs/ACCEPTANCE-P04.md](docs/ACCEPTANCE-P04.md). Start with the root [AGENTS.md](../AGENTS.md).
+
 ## Candidate lineage
 | Stage | Commit | Tree | Branch (local only) |
 |---|---|---|---|
