@@ -1,5 +1,10 @@
 # Agent instructions: shiva-assist-site
 
+> **Monorepo note (7 Dec 2026):** this file comes from before this project moved into the
+> `Shiva721254/shivacomputers` monorepo. Start with the root [AGENTS.md](../../AGENTS.md). Its branch, PR and
+> authority rules replace any repository name, branch name, "do not commit/push/run tests" restriction or
+> acceptance step below. The engineering rules and architecture notes below still apply.
+
 Product website and read-only update API for Shiva Assist (`assist.shivacomputers.nl`). Part of the Shiva Computers programme SC-MASTER-002.
 
 ## Before you change anything
