@@ -29,12 +29,13 @@ normal uninstall and preservation of a customer-data marker. UI smoke checks cov
 closing the window. Real UAC, network failures, cancellation timing, signing and ARM64 installation
 still need manual Windows tests; ARM64 is packaged but not executed on the x64 CI runner.
 
-## Produce a public release (GitHub Actions → Release)
+## Produce a public release (GitHub Actions → "shiva-assist · Release")
 
-The workflow `.github/workflows/release.yml` builds, signs and packages everything. It never deploys to the website.
+The workflow `.github/workflows/shiva-assist-release.yml` at the **monorepo root** builds (the copy in this
+folder's `.github/` no longer runs). It builds, signs and packages everything. It never deploys to the website.
 
-**Rehearsal (works today, no signing):** push a tag `rehearsal-<anything>` (for example `git tag rehearsal-1` then
-`git push origin rehearsal-1`), or, once the workflow is on `main`, run it from Actions with "Rehearsal" ticked. The
+**Rehearsal (works today, no signing):** push a tag `shiva-assist-rehearsal-<anything>` (for example
+`git tag shiva-assist-rehearsal-1` then `git push origin shiva-assist-rehearsal-1`), or, once the workflow is on `main`, run it from Actions with "Rehearsal" ticked. The
 artifact `website-upload-<version>-REHEARSAL` has the exact folder layout to upload, so the SFTP upload can be practised
 on a test folder. The public setup refuses these unsigned files by design: never put them on the live site.
 
@@ -62,7 +63,7 @@ on a test folder. The public setup refuses these unsigned files by design: never
    with the profile: Properties → Digital Signatures → Details → View Certificate → Details → Enhanced Key Usage.
    It is public, not a secret. Artifact Signing certificates renew daily and are valid for 72 hours, so the setup pins this
    durable identity value instead of a certificate hash, and requires a valid, timestamped Authenticode signature.
-5. Set the new three-part version in `Directory.Build.props`, push, then run **Release** with "Rehearsal" unticked.
+5. Set the new three-part version in `Directory.Build.props`, push, then run **shiva-assist · Release** with "Rehearsal" unticked.
    The workflow signs the six programs, builds and signs both MSIs, builds the setup with the identity embedded, signs it,
    and `New-ReleaseManifest.ps1` rejects anything that is unsigned, untimestamped or signed by another identity.
 6. Download the artifact `website-upload-<version>` and upload with SFTP to the assist site (document root `public/`):
