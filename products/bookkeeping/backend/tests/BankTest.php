@@ -9,6 +9,7 @@ use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use ScBms\Bank\BankTransaction;
 use ScBms\Bank\Camt053Parser;
+use ScBms\Bank\CamtWithoutEntriesException;
 use ScBms\Bank\GrossAmountSplitter;
 use ScBms\Bank\PaymentMatcher;
 use ScBms\Domain\Money;
@@ -33,6 +34,19 @@ final class BankTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
         (new Camt053Parser())->parse('not xml');
+    }
+
+    public function testRejectsXmlWithoutStatementLines(): void
+    {
+        $this->expectException(CamtWithoutEntriesException::class);
+        (new Camt053Parser())->parse('<?xml version="1.0"?><Document><BkToCstmrStmt/></Document>');
+    }
+
+    public function testReadsLatin1DeclaredFileThatTheBrowserTurnedIntoUtf8(): void
+    {
+        $xml = str_replace(['encoding="UTF-8"', 'Test Klant BV'], ['encoding="ISO-8859-1"', 'Café Müller'],
+            (string) file_get_contents(__DIR__ . '/fixtures/camt053-sample.xml'));
+        self::assertSame('Café Müller', (new Camt053Parser())->parse($xml)[0]->counterparty);
     }
 
     public function testMatchNeedsExactAmountAndInvoiceNumber(): void

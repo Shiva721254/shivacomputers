@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace ScBms\Services;
 
+use DomainException;
 use InvalidArgumentException;
 use ScBms\Bank\BankTransaction;
 use ScBms\Bank\Camt053Parser;
+use ScBms\Bank\CamtWithoutEntriesException;
 use ScBms\Bank\PaymentMatcher;
 use ScBms\Framework\Database;
 use ScBms\Framework\ValidationException;
@@ -47,22 +49,38 @@ final class BankService
     {
         try {
             return (new Camt053Parser())->parse($xml);
+        } catch (CamtWithoutEntriesException) {
+            throw new ValidationException(['file' => 'camt_without_entries']);
         } catch (InvalidArgumentException) {
             throw new ValidationException(['file' => 'invalid_camt']);
         }
     }
 
+    /**
+     * Books the payment when it matches an open invoice. A booking the ledger refuses (for example a
+     * locked period) leaves the line unmatched for manual handling instead of aborting the whole import.
+     */
     private function tryMatch(int $companyId, int $userId, int $id, BankTransaction $tx): bool
     {
         $invoice = (new PaymentMatcher())->match($tx, $this->invoices->openInvoices($companyId));
         if ($invoice === null) {
             return false;
         }
+        try {
+            $this->bookPayment($companyId, $userId, $id, $tx, $invoice);
+        } catch (DomainException) {
+            return false;
+        }
+        return true;
+    }
+
+    /** @param array<string, mixed> $invoice */
+    private function bookPayment(int $companyId, int $userId, int $id, BankTransaction $tx, array $invoice): void
+    {
         $entry = (new PostingService())->customerPayment($companyId, $tx->bookingDate, $invoice['invoice_number'], $tx->amount);
         $this->db->transaction(function () use ($companyId, $userId, $id, $invoice, $entry): void {
             $this->transactions->markMatched($id, $invoice['id'], $this->journal->post($entry, $userId));
             $this->invoices->markPaid($companyId, $invoice['id']);
         });
-        return true;
     }
 }

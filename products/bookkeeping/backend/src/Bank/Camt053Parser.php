@@ -20,16 +20,36 @@ final class Camt053Parser
     /** @return list<BankTransaction> */
     public function parse(string $xml): array
     {
-        $doc = new DOMDocument();
-        if (trim($xml) === '' || !@$doc->loadXML($xml, LIBXML_NONET)) {
-            throw new InvalidArgumentException('This is not a valid CAMT.053 file.');
-        }
-        $xpath = new DOMXPath($doc);
+        $xpath = new DOMXPath($this->load($xml));
         $transactions = [];
         foreach ($xpath->query('//*[local-name()="Ntry"]') ?: [] as $entry) {
             $transactions[] = $this->transaction($xpath, $entry);
         }
+        if ($transactions === []) {
+            throw new CamtWithoutEntriesException('The file holds no bank statement lines.');
+        }
         return $transactions;
+    }
+
+    private function load(string $xml): DOMDocument
+    {
+        $doc = new DOMDocument();
+        if (trim($xml) === '' || !@$doc->loadXML(self::asUtf8Declaration($xml), LIBXML_NONET)) {
+            throw new InvalidArgumentException('This is not a valid CAMT.053 file.');
+        }
+        return $doc;
+    }
+
+    /**
+     * The browser already turned the file into UTF-8 text; a bank file that still says
+     * encoding="ISO-8859-1" would otherwise make names like "Café" come out garbled.
+     */
+    private static function asUtf8Declaration(string $xml): string
+    {
+        if (!mb_check_encoding($xml, 'UTF-8')) {
+            return $xml;
+        }
+        return (string) preg_replace('/^(\s*<\?xml[^>]*encoding=)(["\'])[^"\']*\2/i', '$1"UTF-8"', $xml, 1);
     }
 
     private function transaction(DOMXPath $x, DOMElement $e): BankTransaction

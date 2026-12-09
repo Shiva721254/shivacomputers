@@ -57,4 +57,14 @@ final class PdoBankTransactionRepository implements IBankTransactionRepository
         $stmt->execute([$companyId]);
         return $stmt->fetchAll();
     }
+
+    public function listBetween(int $companyId, string $from, string $to): array
+    {
+        $stmt = $this->db->pdo()->prepare(
+            'SELECT booking_date, amount_cents, counterparty, iban, description FROM bank_transactions
+             WHERE company_id = ? AND booking_date BETWEEN ? AND ? ORDER BY booking_date, id'
+        );
+        $stmt->execute([$companyId, $from, $to]);
+        return $stmt->fetchAll();
+    }
 }

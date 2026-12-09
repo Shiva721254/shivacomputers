@@ -77,6 +77,7 @@ final class RouteTable
     {
         $r->addRoute('GET', '', new Route(BankController::class, 'index', $company));
         $r->addRoute('POST', '/import', new Route(BankController::class, 'import', $company));
+        $r->addRoute('GET', '/analytics', new Route(BankController::class, 'analytics', $company));
         $r->addRoute('POST', '/{lineId:\d+}/expense', new Route(BankController::class, 'bookExpense', $company));
         $r->addRoute('POST', '/{lineId:\d+}/match', new Route(BankController::class, 'matchInvoice', $company));
         $r->addRoute('POST', '/{lineId:\d+}/ignore', new Route(BankController::class, 'ignore', $company));
