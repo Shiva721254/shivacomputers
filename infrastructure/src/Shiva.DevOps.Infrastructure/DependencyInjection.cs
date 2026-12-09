@@ -37,6 +37,9 @@ public static class DependencyInjection
         services.AddSingleton<SyntheticProviderState>();
         services.AddSingleton<IGitHubObserver, SyntheticGitHubObserver>();
         services.AddScoped<IProjectStore, ProjectStore>();
+        services.AddScoped<ISystemStatusStore, SystemStatusStore>();
+        services.AddSingleton(new HostInspectorOptions { BackupDirectory = configuration["Health:BackupDirectory"] });
+        services.AddSingleton<IHostInspector, HostInspector>();
         services.AddScoped<ISyncJobStore, SyncJobStore>();
         services.AddScoped<IAuditStore, AuditStore>();
         services.AddScoped<AccessEvaluator>();

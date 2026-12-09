@@ -55,6 +55,7 @@ final class ServiceRegistry
         self::registerBank($c, $db);
         self::registerInvoiceExtras($c, $db);
         self::registerRecords($c);
+        self::registerOpening($c);
     }
 
     private static function registerBookkeepingServices(Container $c, Database $db): void
@@ -97,8 +98,12 @@ final class ServiceRegistry
             $db, $c->get(I\IBankTransactionRepository::class), $c->get(I\IInvoiceRepository::class),
             $c->get(I\IPurchaseRepository::class), $c->get(Services\Interfaces\IJournalService::class),
         ));
+        $c->set(Services\BankAnalyticsService::class, fn (Container $c) => new Services\BankAnalyticsService(
+            $c->get(I\IBankTransactionRepository::class),
+        ));
         $c->set(Controllers\BankController::class, fn (Container $c) => new Controllers\BankController(
             $c->get(Services\BankService::class), $c->get(Services\BankLineService::class), $c->get(I\IBankTransactionRepository::class),
+            $c->get(Services\BankAnalyticsService::class),
         ));
     }
 
@@ -125,10 +130,19 @@ final class ServiceRegistry
         $c->set(Services\WorkHoursService::class, fn (Container $c) => new Services\WorkHoursService($c->get(I\IWorkHoursRepository::class)));
         $c->set(Controllers\WorkHoursController::class, fn (Container $c) => new Controllers\WorkHoursController($c->get(Services\WorkHoursService::class)));
         $c->set(Services\ReportService::class, fn (Container $c) => new Services\ReportService($c->get(I\IJournalRepository::class), $c->get(I\IWorkHoursRepository::class)));
+        $c->set(Controllers\ReportController::class, fn (Container $c) => new Controllers\ReportController($c->get(Services\ReportService::class)));
+    }
+
+    /** Opening balance and invoices open on the bookkeeping start date. */
+    private static function registerOpening(Container $c): void
+    {
         $c->set(Services\OpeningBalanceService::class, fn (Container $c) => new Services\OpeningBalanceService(
             $c->get(I\ICompanyRepository::class), $c->get(I\IAccountRepository::class), $c->get(I\IJournalRepository::class), $c->get(Services\Interfaces\IJournalService::class),
         ));
         $c->set(Controllers\OpeningBalanceController::class, fn (Container $c) => new Controllers\OpeningBalanceController($c->get(Services\OpeningBalanceService::class)));
-        $c->set(Controllers\ReportController::class, fn (Container $c) => new Controllers\ReportController($c->get(Services\ReportService::class)));
+        $c->set(Services\OpeningInvoiceService::class, fn (Container $c) => new Services\OpeningInvoiceService(
+            $c->get(Database::class), $c->get(I\ICompanyRepository::class), $c->get(I\IContactRepository::class), $c->get(I\IInvoiceRepository::class), $c->get(Services\Interfaces\IJournalService::class),
+        ));
+        $c->set(Controllers\OpeningInvoiceController::class, fn (Container $c) => new Controllers\OpeningInvoiceController($c->get(Services\OpeningInvoiceService::class)));
     }
 }

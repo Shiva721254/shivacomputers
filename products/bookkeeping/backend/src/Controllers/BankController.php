@@ -7,6 +7,7 @@ namespace ScBms\Controllers;
 use ScBms\Framework\Request;
 use ScBms\Framework\Response;
 use ScBms\Repositories\Interfaces\IBankTransactionRepository;
+use ScBms\Services\BankAnalyticsService;
 use ScBms\Services\BankLineService;
 use ScBms\Services\BankService;
 
@@ -16,12 +17,21 @@ final class BankController
         private readonly BankService $service,
         private readonly BankLineService $lines,
         private readonly IBankTransactionRepository $transactions,
+        private readonly BankAnalyticsService $analytics,
     ) {
     }
 
     public function index(Request $request): Response
     {
         return Response::json(['transactions' => $this->transactions->listForCompany($request->routeInt('companyId'))]);
+    }
+
+    /** Query: ?from=YYYY-MM-DD&to=YYYY-MM-DD (both optional). */
+    public function analytics(Request $request): Response
+    {
+        $from = (string) ($request->query['from'] ?? '');
+        $to = (string) ($request->query['to'] ?? '');
+        return Response::json($this->analytics->spending($request->routeInt('companyId'), $from, $to));
     }
 
     /** Body: {"xml": "<the CAMT.053 file contents>"} */

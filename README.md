@@ -26,8 +26,9 @@ Double-click `shivacomputers.code-workspace`. VS Code shows each project as its 
 
 | Branch | What it holds | Next step |
 |---|---|---|
-| `local-work/assist-site` | Older assist-site copy with extra manifest hardening (1 MiB limit, JSON depth, download path policy), but it also deletes `.htaccess` and `HANDOFF.md` | Port the hardening into `main` with tests; do not merge as is |
-| `local-work/main-web-deployment` | Older copy of `sites/main-web` from before the redesign; merging it would overwrite 116 newer files. `main` already has its runbooks (STRATO safety, release runbook, smoke test) | Nothing to keep; delete |
+| `local-work/assist-site` | Older assist-site copy; its manifest hardening is ported in PR #29 | Delete after PR #29 is merged; do not merge as is |
+
+AI agents: start with [AGENTS.md](AGENTS.md) (Gemini reads it through [GEMINI.md](GEMINI.md)).
 
 ## CI / GitHub Actions
 The workflows live in the root `.github/workflows/`, one per project, and each runs only when its own folder changes:

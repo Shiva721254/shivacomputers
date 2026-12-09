@@ -1,5 +1,10 @@
 # Shiva Computers — Agent instructions
 
+> **Monorepo note (7 Dec 2026):** this file comes from before this project moved into the
+> `Shiva721254/shivacomputers` monorepo. Start with the root [AGENTS.md](../../AGENTS.md). Its branch, PR and
+> authority rules replace any repository name, branch name, "do not commit/push/run tests" restriction or
+> acceptance step below. The engineering rules and architecture notes below still apply.
+
 **Checkpoint SC-WEB-RELEASE-001 R04 (29 November 2026).** Bounded local remediation, final security closeout (`R04-F01`–`R04-F03`), isolated Linux Docker PHP `8.2`/`8.3`/`8.5` verification, and release preparation completed atop `develop` (`ff90aafe4af6da1db46dcf95e00f4b4504f2df34`, tree `c43585c332dc9be4bccf4528ccb7c68dd3d53034`). The redesign and `SC-WEB-RELEASE-001` R04 candidate are **not deployed**: `main` (`9e18f6ac194a3e43205b2c243c821d5430cdfba0`) and production STRATO hosting remain unchanged. Independent ChatGPT review and explicit owner release grants remain pending. Historical sections marked *baseline* or *SC-WEB-R02* are retained as provenance; current readiness and evidence are in [`docs/RELEASE-READINESS.md`](docs/RELEASE-READINESS.md), [`docs/STRATO-DEPLOYMENT-SAFETY.md`](docs/STRATO-DEPLOYMENT-SAFETY.md), [`docs/CONTENT-APPROVAL.md`](docs/CONTENT-APPROVAL.md), and [`docs/WEBSITE_ACCEPTANCE.md`](docs/WEBSITE_ACCEPTANCE.md).
 
 ## Current checkpoint (read this first)

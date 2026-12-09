@@ -18,11 +18,11 @@ final class PdoInvoiceRepository implements IInvoiceRepository
     public function save(InvoiceRecord $i): int
     {
         $this->db->pdo()->prepare(
-            'INSERT INTO invoices (company_id, contact_id, invoice_number, invoice_date, supply_date, due_date, notes, total_cents, journal_entry_number)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            'INSERT INTO invoices (company_id, contact_id, invoice_number, invoice_date, supply_date, due_date, notes, total_cents, journal_entry_number, is_opening)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         )->execute([
             $i->companyId, $i->contactId, $i->number, $i->invoiceDate->format('Y-m-d'), $i->supplyDate->format('Y-m-d'),
-            $i->dueDate->format('Y-m-d'), $i->notes, $i->total->cents, $i->journalEntryNumber,
+            $i->dueDate->format('Y-m-d'), $i->notes, $i->total->cents, $i->journalEntryNumber, (int) $i->isOpening,
         ]);
         $id = (int) $this->db->pdo()->lastInsertId();
         $this->saveLines($id, $i->lines);
@@ -32,7 +32,7 @@ final class PdoInvoiceRepository implements IInvoiceRepository
     public function listForCompany(int $companyId): array
     {
         $stmt = $this->db->pdo()->prepare(
-            'SELECT i.id, i.invoice_number, i.invoice_date, i.due_date, i.total_cents, i.status, i.sent_at, c.name AS customer
+            'SELECT i.id, i.invoice_number, i.invoice_date, i.due_date, i.total_cents, i.status, i.sent_at, i.is_opening, c.name AS customer
              FROM invoices i JOIN contacts c ON c.id = i.contact_id WHERE i.company_id = ? ORDER BY i.invoice_date DESC, i.id DESC'
         );
         $stmt->execute([$companyId]);
@@ -78,6 +78,23 @@ final class PdoInvoiceRepository implements IInvoiceRepository
     public function markSent(int $companyId, int $invoiceId): void
     {
         $this->db->pdo()->prepare('UPDATE invoices SET sent_at = NOW() WHERE company_id = ? AND id = ?')->execute([$companyId, $invoiceId]);
+    }
+
+    public function numberExists(int $companyId, string $number): bool
+    {
+        $stmt = $this->db->pdo()->prepare('SELECT 1 FROM invoices WHERE company_id = ? AND invoice_number = ?');
+        $stmt->execute([$companyId, $number]);
+        return $stmt->fetchColumn() !== false;
+    }
+
+    public function openingInvoices(int $companyId): array
+    {
+        $stmt = $this->db->pdo()->prepare(
+            'SELECT i.id, i.invoice_number, i.invoice_date, i.due_date, i.total_cents, i.status, c.name AS customer
+             FROM invoices i JOIN contacts c ON c.id = i.contact_id WHERE i.company_id = ? AND i.is_opening = 1 ORDER BY i.invoice_number'
+        );
+        $stmt->execute([$companyId]);
+        return $stmt->fetchAll();
     }
 
     public function markPaid(int $companyId, int $invoiceId): void

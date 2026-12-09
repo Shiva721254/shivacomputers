@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { api } from '../api/client'
 import type { OpeningBalance, OpeningBalanceAccount } from '../api/types'
 import ErrorBanner from '../components/ErrorBanner.vue'
+import OpeningInvoices from '../components/OpeningInvoices.vue'
 import { useAction } from '../components/useAction'
 import { language, t } from '../i18n'
 import { centsToInput, formatCents, parseAmount } from '../money'
@@ -39,12 +40,14 @@ function show(data: OpeningBalance): void {
   inputs.value = Object.fromEntries(data.accounts.map((a) => [a.code, centsToInput(a.amountCents)]))
 }
 
-onMounted(async () => {
+async function reload(): Promise<void> {
   const data = await run(() => api<OpeningBalance>('GET', companyPath('/opening-balance')))
   if (data) {
     show(data)
   }
-})
+}
+
+onMounted(reload)
 
 async function save(): Promise<void> {
   result.value = ''
@@ -81,5 +84,6 @@ async function save(): Promise<void> {
         <span v-if="result" class="muted">{{ result }}</span>
       </div>
     </form>
+    <OpeningInvoices v-if="state" :start-date="state.date" @added="reload" />
   </section>
 </template>

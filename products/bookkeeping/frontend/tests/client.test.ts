@@ -23,4 +23,9 @@ describe('api client', () => {
     await expect(api('POST', '/auth/login', {})).rejects.toThrow('Wrong.')
     expect(expired).not.toHaveBeenCalled()
   })
+
+  it('turns a non-JSON error page into an ApiError with the status code', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('<html>Too large</html>', { status: 413, statusText: 'Payload Too Large' })))
+    await expect(api('POST', '/companies/1/bank/import', {})).rejects.toMatchObject({ status: 413, body: { code: 'http_413' } })
+  })
 })

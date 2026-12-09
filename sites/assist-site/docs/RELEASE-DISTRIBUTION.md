@@ -31,15 +31,18 @@ Shiva Assist uses three separate release contracts. They have similar names but 
 
 Rules enforced in code (`Release`, `JsonReleaseRepository`):
 
-- `schema` is exactly `shiva.assist.releases/1.0`; `releases` is a JSON array.
-- `version` is semantic (`1.2.3` or `1.2.3-preview.1`) and appears **once** in the whole manifest.
+- The file is at most 1 MiB (checked before it is decoded) and is not empty. A valid empty `releases` list is the normal state before the first release.
+- The top level is a JSON object; `schema` is exactly `shiva.assist.releases/1.0`; `releases` is a JSON array of objects.
+- `version` is SemVer 2.0.0 without `+build` metadata (`1.2.3` or `1.2.3-preview.1`; no leading zeros, at most 64 characters) and appears **once** in the whole manifest. "Newest" follows SemVer precedence, not PHP's `version_compare()`.
 - `channel` is `stable` or `preview`.
 - `published` is a real calendar date in `YYYY-MM-DD` (`2027-02-30` is rejected).
-- `downloadUrl` is HTTPS, contains no user name or password, and its host is in `download_hosts` (`DOWNLOAD_HOSTS`). Look-alike hosts are rejected.
+- `downloadUrl` is exactly `https://host/path`: no user name or password, no port (not even an empty one), no query and no fragment, at most 2048 characters. The host is in `download_hosts` (`DOWNLOAD_HOSTS`), compared exactly in lower case; look-alike hosts are rejected. The path is canonical: segments of letters, digits and `.` `_` `~` `-` only, no percent-encoding, no empty segment and no `.` or `..` segment.
+- An optional download path policy (`pathPrefixes`, each ending in `/`) can restrict the path to approved folders. It is off (`null`) until the owner approves the folders.
 - `sha256` is 64 hex characters; it is stored in lower case.
 - `sizeBytes` is a positive JSON integer.
 - `architectures` is a non-empty list of `x64` and/or `arm64`, each at most once.
 - `notes` maps two-letter language codes to non-empty text.
+- Error messages never repeat values from the manifest, so a mistyped URL with credentials cannot end up in a log.
 
 Rule enforced by the integrity tests (`tests/ReleaseManifestIntegrityTest.php`) for the shipped file:
 

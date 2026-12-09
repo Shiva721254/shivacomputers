@@ -61,6 +61,26 @@ final class ReleaseTest extends TestCase
             'nested architecture' => ['architectures', [['x64']]],
             'note language not a code' => ['notes', ['english' => 'First']],
             'empty note' => ['notes', ['en' => ' ']],
+            'build metadata' => ['version', '1.0.0+build.5'],
+            'leading zero in core' => ['version', '01.0.0'],
+            'leading zero in numeric pre-release' => ['version', '1.0.0-01'],
+            'empty pre-release identifier' => ['version', '1.0.0-alpha..1'],
+            'version with trailing newline' => ['version', "1.0.0\n"],
+            'overlong version' => ['version', '1.0.0-' . str_repeat('a', 64)],
+            'checksum with trailing newline' => ['sha256', str_repeat('a', 64) . "\n"],
+            'explicit port' => ['downloadUrl', 'https://assist.shivacomputers.nl:8443/setup.exe'],
+            'empty port' => ['downloadUrl', 'https://assist.shivacomputers.nl:/setup.exe'],
+            'query string' => ['downloadUrl', 'https://assist.shivacomputers.nl/setup.exe?v=1'],
+            'fragment' => ['downloadUrl', 'https://assist.shivacomputers.nl/setup.exe#x'],
+            'user without password' => ['downloadUrl', 'https://user@assist.shivacomputers.nl/setup.exe'],
+            'upper-case host' => ['downloadUrl', 'https://ASSIST.shivacomputers.nl/setup.exe'],
+            'percent-encoding' => ['downloadUrl', 'https://assist.shivacomputers.nl/files/set%75p.exe'],
+            'dot-dot segment' => ['downloadUrl', 'https://assist.shivacomputers.nl/files/../setup.exe'],
+            'dot segment' => ['downloadUrl', 'https://assist.shivacomputers.nl/./setup.exe'],
+            'empty path segment' => ['downloadUrl', 'https://assist.shivacomputers.nl/files//setup.exe'],
+            'backslash in path' => ['downloadUrl', 'https://assist.shivacomputers.nl/files\\setup.exe'],
+            'no path' => ['downloadUrl', 'https://assist.shivacomputers.nl'],
+            'overlong URL' => ['downloadUrl', 'https://assist.shivacomputers.nl/' . str_repeat('a', 2048)],
         ];
     }
 
@@ -72,6 +92,56 @@ final class ReleaseTest extends TestCase
 
         $this->expectException(InvalidReleaseData::class);
         Release::fromArray($data, self::HOSTS);
+    }
+
+    public function testErrorMessagesDoNotRepeatManifestValues(): void
+    {
+        $data = self::valid();
+        $data['downloadUrl'] = 'https://user:s3cret@assist.shivacomputers.nl/setup.exe';
+
+        try {
+            Release::fromArray($data, self::HOSTS);
+            self::fail('Expected the URL to be rejected');
+        } catch (InvalidReleaseData $e) {
+            self::assertStringNotContainsString('s3cret', $e->getMessage());
+        }
+    }
+
+    public function testPathPrefixRestrictsTheDownloadFolder(): void
+    {
+        self::assertSame('1.0.0', Release::fromArray(self::valid(), self::HOSTS, ['/files/'])->version);
+
+        $this->expectException(InvalidReleaseData::class);
+        Release::fromArray(self::valid(), self::HOSTS, ['/releases/']);
+    }
+
+    public function testPathPrefixWithoutTrailingSlashMatchesNothing(): void
+    {
+        $this->expectException(InvalidReleaseData::class);
+        Release::fromArray(self::valid(), self::HOSTS, ['/files']);
+    }
+
+    /** @return array<string, array{string, string, int}> */
+    public static function precedence(): array
+    {
+        return [
+            'patch' => ['1.0.1', '1.0.0', 1],
+            'numeric not textual' => ['1.10.0', '1.9.0', 1],
+            'release above pre-release' => ['1.0.0', '1.0.0-rc.1', 1],
+            'pre-release words' => ['1.0.0-zeta', '1.0.0-alpha', 1],
+            'numeric identifiers' => ['1.0.0-alpha.10', '1.0.0-alpha.2', 1],
+            'numeric below alphanumeric' => ['1.0.0-alpha.1', '1.0.0-alpha.beta', -1],
+            'more identifiers win' => ['1.0.0-alpha.1', '1.0.0-alpha', 1],
+            'equal' => ['2.0.0-rc.1', '2.0.0-rc.1', 0],
+            'beyond integer range' => ['1.0.0-99999999999999999999', '1.0.0-9999999999999999999', 1],
+        ];
+    }
+
+    #[DataProvider('precedence')]
+    public function testVersionsFollowSemVerPrecedence(string $a, string $b, int $expected): void
+    {
+        self::assertSame($expected, Release::compareVersions($a, $b));
+        self::assertSame(-$expected, Release::compareVersions($b, $a));
     }
 
     public function testRepositoryReturnsTheNewestVersionPerChannel(): void

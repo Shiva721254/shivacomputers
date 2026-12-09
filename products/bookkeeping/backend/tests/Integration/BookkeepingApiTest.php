@@ -86,6 +86,22 @@ final class BookkeepingApiTest extends ApiTestCase
         self::assertSame(422, $this->call('POST', "/api/companies/{$company}/bank/import", ['xml' => 'nope'])->status);
     }
 
+    public function testBankAnalyticsSummarisesSpendingForAPeriod(): void
+    {
+        $company = $this->createCompany('Shiva Computers');
+        $xml = (string) file_get_contents(dirname(__DIR__) . '/fixtures/camt053-sample.xml');
+        $this->call('POST', "/api/companies/{$company}/bank/import", ['xml' => $xml]);
+        $url = "/api/companies/{$company}/bank/analytics";
+        $result = $this->call('GET', $url, [], ['from' => '2027-02-01', 'to' => '2027-02-28'])->body;
+        self::assertSame(5000, $result['summary']['spentCents']);
+        self::assertSame(['STRATO AG', 'one_off'], [$result['payees'][0]['name'], $result['payees'][0]['kind']]);
+        self::assertSame([], $this->call('GET', $url, [], ['from' => '2027-03-01', 'to' => '2027-03-31'])->body['payees']);
+        self::assertSame(422, $this->call('GET', $url, [], ['from' => '2027-13-01'])->status);
+        $empty = '<?xml version="1.0"?><Document><BkToCstmrStmt/></Document>';
+        $refused = $this->call('POST', "/api/companies/{$company}/bank/import", ['xml' => $empty]);
+        self::assertSame(['file' => 'camt_without_entries'], $refused->body['error']['details']);
+    }
+
     public function testUnmatchedBankLinesCanBeBookedOrIgnored(): void
     {
         $company = $this->createCompany('Shiva Computers');

@@ -16,6 +16,7 @@ use ScBms\Controllers\DocumentController;
 use ScBms\Controllers\ReportController;
 use ScBms\Controllers\WorkHoursController;
 use ScBms\Controllers\OpeningBalanceController;
+use ScBms\Controllers\OpeningInvoiceController;
 use ScBms\Controllers\VatController;
 use ScBms\Framework\Route;
 use ScBms\Middleware\AuthenticatedMiddleware;
@@ -67,6 +68,8 @@ final class RouteTable
     {
         $r->addRoute('GET', '', new Route(OpeningBalanceController::class, 'show', $company));
         $r->addRoute('PUT', '', new Route(OpeningBalanceController::class, 'save', $company));
+        $r->addRoute('GET', '/invoices', new Route(OpeningInvoiceController::class, 'index', $company));
+        $r->addRoute('POST', '/invoices', new Route(OpeningInvoiceController::class, 'add', $company));
     }
 
     /** @param list<class-string> $company */
@@ -74,6 +77,7 @@ final class RouteTable
     {
         $r->addRoute('GET', '', new Route(BankController::class, 'index', $company));
         $r->addRoute('POST', '/import', new Route(BankController::class, 'import', $company));
+        $r->addRoute('GET', '/analytics', new Route(BankController::class, 'analytics', $company));
         $r->addRoute('POST', '/{lineId:\d+}/expense', new Route(BankController::class, 'bookExpense', $company));
         $r->addRoute('POST', '/{lineId:\d+}/match', new Route(BankController::class, 'matchInvoice', $company));
         $r->addRoute('POST', '/{lineId:\d+}/ignore', new Route(BankController::class, 'ignore', $company));

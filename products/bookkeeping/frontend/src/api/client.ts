@@ -37,7 +37,7 @@ export async function api<T>(method: string, path: string, body?: unknown): Prom
     credentials: 'same-origin',
     body: body === undefined ? undefined : JSON.stringify(body),
   })
-  const data = await response.json()
+  const data = await readJson(response)
   if (response.status === 401 && !path.startsWith('/auth/')) {
     onSessionExpired()
   }
@@ -45,4 +45,16 @@ export async function api<T>(method: string, path: string, body?: unknown): Prom
     throw new ApiError(response.status, data.error)
   }
   return data as T
+}
+
+/**
+ * The server can answer with an HTML page instead of JSON, for example "413 Request Entity Too Large"
+ * from the web server when an upload is too big. Turn that into a normal ApiError instead of a crash.
+ */
+async function readJson(response: Response): Promise<{ error: ApiErrorBody } & Record<string, unknown>> {
+  try {
+    return await response.json()
+  } catch {
+    return { error: { code: `http_${response.status}`, message: `HTTP ${response.status} ${response.statusText}`.trim(), details: {} } }
+  }
 }

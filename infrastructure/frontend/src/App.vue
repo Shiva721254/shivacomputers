@@ -22,6 +22,7 @@ const links = [
   { to: '/governance', label: 'Governance' },
   { to: '/knowledge', label: 'Knowledge' },
   { to: '/audit', label: 'Audit' },
+  { to: '/system', label: 'System' },
   { to: '/account', label: 'Account' },
 ]
 

@@ -20,4 +20,7 @@ interface IBankTransactionRepository
 
     /** @return list<array<string, mixed>> newest first, with the matched invoice number */
     public function listForCompany(int $companyId): array;
+
+    /** @return list<array<string, mixed>> lines booked from $from to $to inclusive (Y-m-d), oldest first */
+    public function listBetween(int $companyId, string $from, string $to): array;
 }

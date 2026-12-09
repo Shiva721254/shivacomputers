@@ -29,6 +29,22 @@ export interface Installation { id: string; accountLogin: string; installationId
 export interface SyncAccepted { jobId: string; state: string; providerMode: string; statusUrl: string }
 export interface AuditEvent { id: string; actor: string; operationId: string; eventType: string; projectId: string | null; repositoryId: string | null; outcome: string; correlationId: string; detail: string | null; createdAt: string }
 export interface Health { status: string; database: string; providerMode: string; checkedAt: string; version: string }
+export interface SystemStatus {
+  status: 'Healthy' | 'Degraded' | 'Unavailable'
+  database: string
+  worker: 'Running' | 'Stale' | 'NotSeen'
+  workerSeenAt: string | null
+  workerVersion: string | null
+  pendingOutbox: number
+  failedOutbox: number
+  lastSyncFinishedAt: string | null
+  lastSyncDisposition: string | null
+  backup: { state: 'NotConfigured' | 'None' | 'Recent' | 'Old'; latestAt: string | null; latestBytes: number | null; count: number }
+  disk: { freeBytes: number; totalBytes: number; freePercent: number; state: 'Ok' | 'Low' } | null
+  providerMode: string
+  version: string
+  checkedAt: string
+}
 
 let csrfToken: string | null = null
 
@@ -96,6 +112,7 @@ export const api = {
   job: (id: string) => request<SyncJob>('GET', `/sync-jobs/${id}`),
   audit: (cursor?: string) => request<Page<AuditEvent>>('GET', `/audit${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`),
   health: () => request<Health>('GET', '/system/health'),
+  systemStatus: () => request<SystemStatus>('GET', '/system/status'),
 }
 
 export function formatTime(value: string | null | undefined): string {

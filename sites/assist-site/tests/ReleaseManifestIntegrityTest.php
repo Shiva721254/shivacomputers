@@ -68,7 +68,7 @@ final class ReleaseManifestIntegrityTest extends TestCase
         $this->repository(['schema' => JsonReleaseRepository::SCHEMA, 'releases' => [$entry, $entry]])->all();
     }
 
-    /** @return array<string, array{array<string, mixed>}> */
+    /** @return array<string, array{array<mixed>}> */
     public static function badManifests(): array
     {
         return [
@@ -76,10 +76,12 @@ final class ReleaseManifestIntegrityTest extends TestCase
             'missing schema' => [['releases' => []]],
             'releases as map' => [['schema' => JsonReleaseRepository::SCHEMA, 'releases' => ['a' => self::entry('1.0.0')]]],
             'entry not an object' => [['schema' => JsonReleaseRepository::SCHEMA, 'releases' => ['1.0.0']]],
+            'entry as list' => [['schema' => JsonReleaseRepository::SCHEMA, 'releases' => [['1.0.0']]]],
+            'manifest as list' => [[JsonReleaseRepository::SCHEMA, []]],
         ];
     }
 
-    /** @param array<string, mixed> $manifest */
+    /** @param array<mixed> $manifest */
     #[DataProvider('badManifests')]
     public function testMalformedManifestIsRejected(array $manifest): void
     {
@@ -92,6 +94,40 @@ final class ReleaseManifestIntegrityTest extends TestCase
         $manifest = ['schema' => JsonReleaseRepository::SCHEMA, 'releases' => [self::entry('1.0.0'), self::entry('1.0.1')]];
 
         self::assertSame('1.0.1', $this->repository($manifest)->latest('stable')?->version);
+    }
+
+    public function testNewestPreReleaseFollowsSemVerPrecedence(): void
+    {
+        $alpha = ['channel' => 'preview'] + self::entry('2.0.0-alpha');
+        $zeta = ['channel' => 'preview'] + self::entry('2.0.0-zeta');
+        $manifest = ['schema' => JsonReleaseRepository::SCHEMA, 'releases' => [$zeta, $alpha]];
+
+        self::assertSame('2.0.0-zeta', $this->repository($manifest)->latest('preview')?->version);
+    }
+
+    public function testEmptyFileIsRejected(): void
+    {
+        $this->expectException(InvalidReleaseData::class);
+        $this->expectExceptionMessage('empty');
+        (new JsonReleaseRepository($this->tempFile(" \n"), self::HOSTS))->all();
+    }
+
+    public function testOversizedManifestIsRefusedBeforeDecoding(): void
+    {
+        $content = json_encode(['schema' => JsonReleaseRepository::SCHEMA, 'releases' => []], JSON_THROW_ON_ERROR);
+        $padded = $content . str_repeat(' ', JsonReleaseRepository::MAX_BYTES + 1 - strlen($content));
+
+        $this->expectException(InvalidReleaseData::class);
+        $this->expectExceptionMessage('exceeds');
+        (new JsonReleaseRepository($this->tempFile($padded), self::HOSTS))->all();
+    }
+
+    public function testManifestAtTheSizeLimitIsAccepted(): void
+    {
+        $content = json_encode(['schema' => JsonReleaseRepository::SCHEMA, 'releases' => []], JSON_THROW_ON_ERROR);
+        $padded = $content . str_repeat(' ', JsonReleaseRepository::MAX_BYTES - strlen($content));
+
+        self::assertSame([], (new JsonReleaseRepository($this->tempFile($padded), self::HOSTS))->all());
     }
 
     private static function shippedManifest(): string
@@ -115,13 +151,18 @@ final class ReleaseManifestIntegrityTest extends TestCase
         ];
     }
 
-    /** @param array<string, mixed> $manifest */
+    /** @param array<mixed> $manifest */
     private function repository(array $manifest): JsonReleaseRepository
+    {
+        return new JsonReleaseRepository($this->tempFile(json_encode($manifest, JSON_THROW_ON_ERROR)), self::HOSTS);
+    }
+
+    private function tempFile(string $content): string
     {
         $file = (string) tempnam(sys_get_temp_dir(), 'sas-manifest-');
         $this->tempFiles[] = $file;
-        file_put_contents($file, json_encode($manifest, JSON_THROW_ON_ERROR));
+        file_put_contents($file, $content);
 
-        return new JsonReleaseRepository($file, self::HOSTS);
+        return $file;
     }
 }

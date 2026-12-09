@@ -1,5 +1,10 @@
 # Shiva Assist: developer handoff (historical context plus current audited appendix)
 
+> **Monorepo note (7 Dec 2026):** this file comes from before this project moved into the
+> `Shiva721254/shivacomputers` monorepo. Start with the root [AGENTS.md](../../AGENTS.md). Its branch, PR and
+> authority rules replace any repository name, branch name, "do not commit/push/run tests" restriction or
+> acceptance step below. The engineering rules and architecture notes below still apply.
+
 Historical body last updated: 17 November 2026. **Authoritative 24 November 2026 status is in the final audit appendix below.**
 This file is the starting point for anyone (person or AI assistant) who continues development. Read it fully
 before changing code; the rules in "Non-negotiable rules" protect customers' PCs.
