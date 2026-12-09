@@ -102,6 +102,25 @@ final class BookkeepingApiTest extends ApiTestCase
         self::assertSame(['file' => 'camt_without_entries'], $refused->body['error']['details']);
     }
 
+    public function testCategoryRulesAlertsAndForecast(): void
+    {
+        $company = $this->createCompany('Shiva Computers');
+        $xml = (string) file_get_contents(dirname(__DIR__) . '/fixtures/camt053-sample.xml');
+        $this->call('POST', "/api/companies/{$company}/bank/import", ['xml' => $xml]);
+        $base = "/api/companies/{$company}/bank";
+        $before = $this->call('GET', "{$base}/analytics")->body['payees'][0];
+        self::assertSame(['strato ag', 'software_hosting', 'guess'], [$before['key'], $before['category'], $before['categorySource']]);
+        self::assertSame(200, $this->call('PUT', "{$base}/categories", ['payeeKey' => 'strato ag', 'category' => 'other'])->status);
+        self::assertSame(422, $this->call('PUT', "{$base}/categories", ['payeeKey' => 'strato ag', 'category' => 'nonsense'])->status);
+        $after = $this->call('GET', "{$base}/analytics")->body;
+        self::assertSame(['other', 'rule'], [$after['payees'][0]['category'], $after['payees'][0]['categorySource']]);
+        self::assertSame('other', $after['categoryTrend']['categories'][0]['category']);
+        $forecast = $this->call('GET', "{$base}/forecast")->body;
+        self::assertSame(['statement', '2027-02-28', 107100], [$forecast['balanceSource'], $forecast['balanceDate'], $forecast['startCents']]);
+        self::assertSame([], $this->call('GET', "{$base}/alerts")->body['alerts']);
+        self::assertSame(200, $this->call('POST', "{$base}/alerts/dismiss", ['key' => 'missing_payment:x:2027-01-01'])->status);
+    }
+
     public function testUnmatchedBankLinesCanBeBookedOrIgnored(): void
     {
         $company = $this->createCompany('Shiva Computers');
