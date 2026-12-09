@@ -27,7 +27,8 @@ final class SpendingAnalysis
     public function analyse(array $lines, DateTimeImmutable $from, DateTimeImmutable $to): array
     {
         $months = max(1.0, ((int) $from->diff($to)->days + 1) / self::DAYS_PER_MONTH);
-        $payees = array_map(fn (array $group): array => $this->payee($group, $months), $this->groupOutgoing($lines));
+        $groups = $this->groupOutgoing($lines);
+        $payees = array_map(fn (int|string $key, array $group): array => ['key' => (string) $key] + $this->payee($group, $months), array_keys($groups), $groups);
         usort($payees, static fn (array $a, array $b): int => $b['totalCents'] <=> $a['totalCents']);
         return ['summary' => $this->summary($lines, $payees), 'payees' => $payees];
     }
@@ -36,7 +37,7 @@ final class SpendingAnalysis
      * @param list<array<string, mixed>> $lines
      * @return array<string, list<array<string, mixed>>> payee key => its outgoing lines, oldest first
      */
-    private function groupOutgoing(array $lines): array
+    public function groupOutgoing(array $lines): array
     {
         usort($lines, static fn (array $a, array $b): int => strcmp((string) $a['booking_date'], (string) $b['booking_date']));
         $groups = [];
@@ -94,6 +95,7 @@ final class SpendingAnalysis
             'monthlyCostCents' => intdiv($found['typicalCents'] * $rhythm->perMonthMilli(), 1000),
             'nextExpected' => $rhythm->nextAfter($payments[count($payments) - 1]['date'])->format('Y-m-d'),
             'confirmed' => count($payments) >= self::CONFIRMED_AFTER,
+            'lastCents' => $payments[count($payments) - 1]['cents'], 'previousCents' => $payments[count($payments) - 2]['cents'],
         ];
     }
 

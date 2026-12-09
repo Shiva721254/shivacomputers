@@ -31,6 +31,35 @@ final class Camt053Parser
         return $transactions;
     }
 
+    /**
+     * The newest closing balance (CLBD) in the file: what the bank account held at the end of the statement.
+     *
+     * @return array{date: DateTimeImmutable, amount: Money}|null null when the bank did not include one
+     */
+    public function closingBalance(string $xml): ?array
+    {
+        $xpath = new DOMXPath($this->load($xml));
+        $newest = null;
+        foreach ($xpath->query('//*[local-name()="Bal"][.//*[local-name()="Cd"]="CLBD"]') ?: [] as $balance) {
+            $candidate = $this->balance($xpath, $balance);
+            if ($newest === null || $candidate['date'] >= $newest['date']) {
+                $newest = $candidate;
+            }
+        }
+        return $newest;
+    }
+
+    /** @return array{date: DateTimeImmutable, amount: Money} */
+    private function balance(DOMXPath $x, DOMElement $e): array
+    {
+        $amount = Money::fromString($this->value($x, $e, self::path('Amt')));
+        $isDebit = $this->value($x, $e, self::path('CdtDbtInd')) === 'DBIT';
+        return [
+            'date' => new DateTimeImmutable(substr($this->value($x, $e, self::path('Dt', '*')), 0, 10)),
+            'amount' => $isDebit ? $amount->negate() : $amount,
+        ];
+    }
+
     private function load(string $xml): DOMDocument
     {
         $doc = new DOMDocument();

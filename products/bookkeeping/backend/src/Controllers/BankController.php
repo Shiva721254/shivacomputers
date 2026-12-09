@@ -7,7 +7,9 @@ namespace ScBms\Controllers;
 use ScBms\Framework\Request;
 use ScBms\Framework\Response;
 use ScBms\Repositories\Interfaces\IBankTransactionRepository;
+use DateTimeImmutable;
 use ScBms\Services\BankAnalyticsService;
+use ScBms\Services\BankInsightService;
 use ScBms\Services\BankLineService;
 use ScBms\Services\BankService;
 
@@ -18,6 +20,7 @@ final class BankController
         private readonly BankLineService $lines,
         private readonly IBankTransactionRepository $transactions,
         private readonly BankAnalyticsService $analytics,
+        private readonly BankInsightService $insights,
     ) {
     }
 
@@ -32,6 +35,33 @@ final class BankController
         $from = (string) ($request->query['from'] ?? '');
         $to = (string) ($request->query['to'] ?? '');
         return Response::json($this->analytics->spending($request->routeInt('companyId'), $from, $to));
+    }
+
+    /** Body: {"payeeKey": "strato ag", "category": "software_hosting"} */
+    public function setCategory(Request $request): Response
+    {
+        $key = is_string($request->body['payeeKey'] ?? null) ? $request->body['payeeKey'] : '';
+        $category = is_string($request->body['category'] ?? null) ? $request->body['category'] : '';
+        $this->analytics->setCategory($request->routeInt('companyId'), $request->userId(), $key, $category);
+        return Response::json(['ok' => true]);
+    }
+
+    public function alerts(Request $request): Response
+    {
+        return Response::json(['alerts' => $this->insights->alerts($request->routeInt('companyId'), new DateTimeImmutable('today'))]);
+    }
+
+    /** Body: {"key": "<alert key>"} */
+    public function dismissAlert(Request $request): Response
+    {
+        $key = is_string($request->body['key'] ?? null) ? $request->body['key'] : '';
+        $this->insights->dismissAlert($request->routeInt('companyId'), $request->userId(), $key);
+        return Response::json(['ok' => true]);
+    }
+
+    public function forecast(Request $request): Response
+    {
+        return Response::json($this->insights->forecast($request->routeInt('companyId'), new DateTimeImmutable('today')));
     }
 
     /** Body: {"xml": "<the CAMT.053 file contents>"} */
