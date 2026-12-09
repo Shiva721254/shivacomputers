@@ -923,7 +923,7 @@ public sealed partial class MainViewModel : Observable
             var operation = RepairCatalogue.Find(entry.OperationId);
             var name = operation?.Name.Render(catalog) ?? entry.OperationId;
             var outcome = operation?.IsUndo == true
-                ? (entry.Completed ? T("Undone: everything is back the way it was") : new Message("The undo did not complete: {reason}", ("reason", catalog.Translate(entry.Detail))).Render(catalog))
+                ? (entry.Completed ? T("Undo finished. Scan again to confirm everything is back the way it was.") : new Message("The undo did not complete: {reason}", ("reason", catalog.Translate(entry.Detail))).Render(catalog))
                 : VerdictText(entry);
             if (RepairHistory.WasUndone(entry, entries))
             {
@@ -961,7 +961,7 @@ public sealed partial class MainViewModel : Observable
         {
             var result = await Task.Run(() => new RepairRunner(IsElevated).UndoAsync(original, CancellationToken.None));
             Status = result.Completed
-                ? T("Undone: everything is back the way it was")
+                ? T("Undo finished. Scan again to confirm everything is back the way it was.")
                 : new Message("The undo did not complete: {reason}", ("reason", catalog.Translate(result.Detail))).Render(catalog);
         }
         finally

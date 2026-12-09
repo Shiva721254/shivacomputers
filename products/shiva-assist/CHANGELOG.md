@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased (release preparation for 0.2.0)
+
+- Undo no longer claims "everything is back the way it was": it says the undo finished and asks for a new scan to
+  confirm (matches the Inconclusive verdict recorded in History). English and Dutch.
+- Release workflow ported to the monorepo root as `.github/workflows/shiva-assist-release.yml`
+  (rehearsal tag `shiva-assist-rehearsal-*`); the copy in this folder no longer runs.
+- New `docs/SECOND-PC-TEST.md` (replaces the Phase A checklist) and `docs/RELEASE-STEPS.md`.
+
 ## 0.2.0 (2026-11-24) — Wave A & Wave B PC Maintenance Upgrade
 
 - **CI & Wi-Fi service test fix:** Fixed `ServicesTests.AllRunningIsHealthyWithoutRepairs` fixture to include `WlanSvc` and `WifiAdapterPresent: true` and added an `Unknown` regression test without weakening `Unknown != Healthy`.

@@ -524,7 +524,7 @@
     "Undo": "Ongedaan maken",
     "Open System Restore": "Systeemherstel openen",
     "A restore point was made before this repair. Windows System Restore can take the PC back to that moment.": "Voor deze reparatie is een herstelpunt gemaakt. Met Systeemherstel van Windows kan de pc terug naar dat moment.",
-    "Undone: everything is back the way it was": "Ongedaan gemaakt: alles is weer zoals het was",
+    "Undo finished. Scan again to confirm everything is back the way it was.": "Ongedaan maken is klaar. Scan opnieuw om te controleren of alles weer is zoals het was.",
     "undone later": "later ongedaan gemaakt",
     "Do you want to undo this repair now?": "Wilt u deze reparatie nu ongedaan maken?",
     "Switch startup programs on again": "Opstartprogramma's weer inschakelen",
