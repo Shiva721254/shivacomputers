@@ -1,18 +1,22 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { api } from '../api/client'
+import BankAlertList from '../components/BankAlertList.vue'
+import CategoryTrend from '../components/CategoryTrend.vue'
 import ErrorBanner from '../components/ErrorBanner.vue'
 import StatTile from '../components/StatTile.vue'
 import { useAction } from '../components/useAction'
 import { formatDate } from '../dates'
 import { t } from '../i18n'
 import type { MessageKey } from '../i18n/messages'
+import { CATEGORIES, categoryLabel } from '../insights'
 import { formatCents } from '../money'
 import { barPercent, PERIOD_PRESETS, periodFor, type Period, type PeriodPreset } from '../spending'
 import { companyPath } from '../stores/session'
 
 type Kind = 'subscription' | 'repeat' | 'one_off'
 interface Payee {
+  key: string; category: string; categorySource: 'rule' | 'guess' | 'none'
   name: string; iban: string; totalCents: number; count: number; averageCents: number; perMonth: number
   firstDate: string; lastDate: string; kind: Kind
   rhythm?: 'weekly' | 'monthly' | 'quarterly' | 'yearly'; typicalCents?: number; monthlyCostCents?: number
@@ -22,7 +26,11 @@ interface Summary {
   spentCents: number; receivedCents: number; payeeCount: number; paymentCount: number
   subscriptionCount: number; subscriptionMonthlyCents: number; oneOffCount: number; oneOffCents: number
 }
-interface Analytics { from: string; to: string; summary: Summary; payees: Payee[] }
+interface CategoryRow { category: string; totalCents: number; payeeCount: number; months: number[] }
+interface Analytics {
+  from: string; to: string; summary: Summary; payees: Payee[]
+  categoryTrend: { months: string[]; categories: CategoryRow[] }
+}
 
 const TOP_COUNT = 10
 const PRESET_LABELS: Record<PeriodPreset, MessageKey> = {
@@ -35,6 +43,7 @@ const preset = ref<PeriodPreset>('all')
 const custom = ref<Period>({ from: '', to: '' })
 const kindFilter = ref<Kind | 'all'>('all')
 const data = ref<Analytics | null>(null)
+const saved = ref('')
 
 const top = computed(() => data.value?.payees.slice(0, TOP_COUNT) ?? [])
 const largest = computed(() => top.value[0]?.totalCents ?? 0)
@@ -46,6 +55,17 @@ async function load(): Promise<void> {
   const period = periodFor(preset.value, new Date(), custom.value)
   const query = new URLSearchParams(Object.entries(period).filter(([, v]) => v !== '')).toString()
   data.value = await api<Analytics>('GET', companyPath(`/bank/analytics${query ? `?${query}` : ''}`))
+}
+
+// The owner's choice becomes a rule for this payee: past and future payments all get this category.
+async function setCategory(p: Payee, event: Event): Promise<void> {
+  const category = (event.target as HTMLSelectElement).value
+  saved.value = ''
+  await run(async () => {
+    await api('PUT', companyPath('/bank/categories'), { payeeKey: p.key, category })
+    await load()
+    saved.value = t('categorySaved')
+  })
 }
 
 function kindText(kind: Kind): string {
@@ -64,9 +84,13 @@ onMounted(() => run(load))
   <section class="page">
     <header class="page__header">
       <h1>{{ t('spendingNav') }}</h1>
-      <RouterLink to="/bank" class="secondary">{{ t('bankNav') }}</RouterLink>
+      <div class="page__actions">
+        <RouterLink to="/bank/forecast" class="secondary">{{ t('forecastNav') }}</RouterLink>
+        <RouterLink to="/bank" class="secondary">{{ t('bankNav') }}</RouterLink>
+      </div>
     </header>
     <p class="muted">{{ t('spendingHelp') }}</p>
+    <BankAlertList />
 
     <div class="filters">
       <label>{{ t('periodShown') }}
@@ -99,6 +123,10 @@ onMounted(() => run(load))
           </li>
         </ol>
 
+        <h2 class="section-title">{{ t('categoryTrendTitle') }}</h2>
+        <p class="muted">{{ t('categoryHelp') }}</p>
+        <CategoryTrend :months="data.categoryTrend.months" :categories="data.categoryTrend.categories" />
+
         <h2 class="section-title">{{ t('subscriptionsTitle') }}</h2>
         <p class="muted">{{ t('subscriptionRule') }}</p>
         <div v-if="subscriptions.length" class="table-scroll">
@@ -125,12 +153,19 @@ onMounted(() => run(load))
             </select>
           </label>
         </div>
+        <div v-if="saved" class="banner banner--success" role="status">{{ saved }}</div>
         <div class="table-scroll">
           <table class="table">
-            <thead><tr><th>{{ t('payeeName') }}</th><th>{{ t('kindLabel') }}</th><th class="num">{{ t('paymentCount') }}</th><th class="num">{{ t('perMonthFrequency') }}</th><th class="num">{{ t('averageAmount') }}</th><th class="num">{{ t('totalSpent') }}</th><th>{{ t('firstPaid') }}</th><th>{{ t('lastPaid') }}</th></tr></thead>
+            <thead><tr><th>{{ t('payeeName') }}</th><th>{{ t('categoryLabel') }}</th><th>{{ t('kindLabel') }}</th><th class="num">{{ t('paymentCount') }}</th><th class="num">{{ t('perMonthFrequency') }}</th><th class="num">{{ t('averageAmount') }}</th><th class="num">{{ t('totalSpent') }}</th><th>{{ t('firstPaid') }}</th><th>{{ t('lastPaid') }}</th></tr></thead>
             <tbody>
               <tr v-for="p in shownPayees" :key="p.name">
                 <td>{{ p.name }}<div v-if="p.iban" class="muted"><small>{{ p.iban }}</small></div></td>
+                <td>
+                  <select :value="p.category" :disabled="busy" :aria-label="`${t('categoryLabel')} ${p.name}`" @change="setCategory(p, $event)">
+                    <option v-for="c in CATEGORIES" :key="c" :value="c">{{ categoryLabel(c) }}</option>
+                  </select>
+                  <div v-if="p.categorySource === 'guess'" class="muted"><small>{{ t('categoryGuessed') }}</small></div>
+                </td>
                 <td><span class="badge" :class="`badge--${p.kind}`">{{ kindText(p.kind) }}<template v-if="p.rhythm"> · {{ rhythmText(p).toLowerCase() }}</template></span></td>
                 <td class="num">{{ p.count }}</td><td class="num">{{ p.perMonth.toLocaleString() }}</td>
                 <td class="num">{{ formatCents(p.averageCents) }}</td><td class="num">{{ formatCents(p.totalCents) }}</td>

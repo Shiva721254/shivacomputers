@@ -29,6 +29,7 @@ final class ServiceRegistry
     private const REPOSITORIES = [
         'Company', 'Account', 'Journal', 'NumberSequence', 'PeriodLock', 'AuditLog', 'User', 'CompanyUser',
         'Contact', 'Invoice', 'Purchase', 'LoginAttempt', 'BankTransaction', 'WorkHours', 'Document', 'TrustedDevice',
+        'BankCategoryRule', 'BankAlertDismissal', 'BankBalance',
     ];
 
     private static function registerRepositories(Container $c): void
@@ -93,17 +94,27 @@ final class ServiceRegistry
     {
         $c->set(Services\BankService::class, fn (Container $c) => new Services\BankService(
             $db, $c->get(I\IBankTransactionRepository::class), $c->get(I\IInvoiceRepository::class), $c->get(Services\Interfaces\IJournalService::class),
+            $c->get(I\IBankBalanceRepository::class),
         ));
         $c->set(Services\BankLineService::class, fn (Container $c) => new Services\BankLineService(
             $db, $c->get(I\IBankTransactionRepository::class), $c->get(I\IInvoiceRepository::class),
             $c->get(I\IPurchaseRepository::class), $c->get(Services\Interfaces\IJournalService::class),
         ));
-        $c->set(Services\BankAnalyticsService::class, fn (Container $c) => new Services\BankAnalyticsService(
-            $c->get(I\IBankTransactionRepository::class),
-        ));
+        self::registerBankInsights($c);
         $c->set(Controllers\BankController::class, fn (Container $c) => new Controllers\BankController(
             $c->get(Services\BankService::class), $c->get(Services\BankLineService::class), $c->get(I\IBankTransactionRepository::class),
-            $c->get(Services\BankAnalyticsService::class),
+            $c->get(Services\BankAnalyticsService::class), $c->get(Services\BankInsightService::class),
+        ));
+    }
+
+    private static function registerBankInsights(Container $c): void
+    {
+        $c->set(Services\BankAnalyticsService::class, fn (Container $c) => new Services\BankAnalyticsService(
+            $c->get(I\IBankTransactionRepository::class), $c->get(I\IBankCategoryRuleRepository::class), $c->get(I\IAuditLogRepository::class),
+        ));
+        $c->set(Services\BankInsightService::class, fn (Container $c) => new Services\BankInsightService(
+            $c->get(I\IBankTransactionRepository::class), $c->get(I\IInvoiceRepository::class), $c->get(I\IBankAlertDismissalRepository::class),
+            $c->get(I\IBankBalanceRepository::class), $c->get(I\IJournalRepository::class), $c->get(I\IAuditLogRepository::class),
         ));
     }
 

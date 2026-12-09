@@ -13,6 +13,7 @@ use ScBms\Bank\PaymentMatcher;
 use ScBms\Framework\Database;
 use ScBms\Framework\ValidationException;
 use ScBms\Posting\PostingService;
+use ScBms\Repositories\Interfaces\IBankBalanceRepository;
 use ScBms\Repositories\Interfaces\IBankTransactionRepository;
 use ScBms\Repositories\Interfaces\IInvoiceRepository;
 use ScBms\Services\Interfaces\IJournalService;
@@ -25,6 +26,7 @@ final class BankService
         private readonly IBankTransactionRepository $transactions,
         private readonly IInvoiceRepository $invoices,
         private readonly IJournalService $journal,
+        private readonly IBankBalanceRepository $balances,
     ) {
     }
 
@@ -41,7 +43,17 @@ final class BankService
             $result['imported']++;
             $result['matched'] += (int) $this->tryMatch($companyId, $userId, $id, $tx);
         }
+        $this->rememberClosingBalance($companyId, $xml);
         return $result;
+    }
+
+    /** The statement's closing balance is the starting point of the cash-flow forecast. */
+    private function rememberClosingBalance(int $companyId, string $xml): void
+    {
+        $balance = (new Camt053Parser())->closingBalance($xml);
+        if ($balance !== null) {
+            $this->balances->save($companyId, $balance['date']->format('Y-m-d'), $balance['amount']->cents);
+        }
     }
 
     /** @return list<BankTransaction> */

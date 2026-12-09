@@ -36,6 +36,17 @@ enum Recurrence: string
         };
     }
 
+    /** Days a payment may be late before it counts as "did not arrive". */
+    public function graceDays(): int
+    {
+        return match ($this) {
+            self::Weekly => 3,
+            self::Monthly => 7,
+            self::Quarterly => 14,
+            self::Yearly => 30,
+        };
+    }
+
     public function nextAfter(DateTimeImmutable $date): DateTimeImmutable
     {
         return $date->modify(match ($this) {
