@@ -30,7 +30,7 @@ and are no longer the place to work.
 | `sites/rescue-site/` | rescue.shivacomputers.nl, product page | PHP | Live as "in development" page |
 | `products/shiva-assist/` | **Shiva Assist**, Windows diagnose-and-safe-repair app | C# / .NET 10, WPF, xUnit | Owner testing on a second PC; unsigned |
 | `products/rescue-os/` | **Shiva Rescue OS**, read-only diagnostics on Linux | C# / .NET 10, shell | **Paused** |
-| `infrastructure/` | **Shiva DevOps Manager (SDM)**, private control plane | .NET 10 API + worker, EF Core/PostgreSQL, Vue 3 SPA | **Paused until January 2027** |
+| `infrastructure/` | **Shiva DevOps Manager (SDM)**, private control plane | .NET 10 API + worker, EF Core/PostgreSQL, Vue 3 SPA | Active again (9 Dec 2026); not deployed |
 | `engineering/` | Engineering notes, standards, evidence | Markdown | Reference |
 
 Open the whole repo in VS Code with `shivacomputers.code-workspace`. The owner's local copy is
@@ -141,7 +141,7 @@ Rules that protect customers' PCs: detection is read-only; only allowlisted cata
 explicit consent; never claim a fix without verification; "unknown" is never shown as healthy; no registry cleaners,
 RAM boosters, automatic driver updates or fake health scores. Binaries are unsigned; code signing is not decided.
 
-**SDM (`infrastructure/`)**: paused until January 2027. Phases 1-4 are merged into `develop`; the latest status is
+**SDM (`infrastructure/`)**: resumed 9 Dec 2026. Phases 1-4 are merged into `develop`; the latest status is
 `docs/ACCEPTANCE-P04.md` (its `README.md` and `HANDOFF.md` still describe Phase 2 and are outdated). Hard rules:
 GitHub writes off by default (`GitHub:WriteMode=Off`, `Agent:Mode=None`); the only GitHub write is creating a PR;
 no merge/delete calls; schema changes only via EF migrations; every state-changing endpoint needs authorization,
@@ -156,8 +156,8 @@ reviewer accepts it; the implementing agent's self-review never counts.
 For the agent:
 1. **PR #29** `assist-site: port release manifest hardening` (`feature/assist-site-manifest-hardening` → `develop`):
    mergeable, waiting for the owner to merge. After merge, the branch and `local-work/assist-site` can be deleted.
-2. **SDM delivery retry/cancel** (low priority, after the January restart): `docs/ACCEPTANCE-P04.md` notes there is
-   no explicit owner retry/cancel button for a failed delivery yet.
+2. **SDM delivery retry/cancel**: built on `feature/sdm-delivery-retry-cancel` (9 Dec 2026), waiting for an
+   independent review. The owner resumed SDM work on 9 Dec 2026; next are the home-server install and a dry-run delivery.
 3. `sites/main-web` redesign release and Shiva Assist go-live (signing, download page) wait on owner decisions.
 
 For the owner (not for the agent):

@@ -154,6 +154,8 @@ export function gov(projectId: string) {
     preparedPatch: (taskId: string) => request<PreparedPatch>('GET', `${P}/tasks/${taskId}/prepared-patch`),
     uploadPatch: (key: string, taskId: string, patch: string) => mutate<PreparedPatch>('POST', `${P}/tasks/${taskId}/prepared-patch`, { patch }, key),
     delivery: (id: string) => request<Delivery>('GET', `${P}/executions/${id}/candidate/delivery`),
+    retryDelivery: (key: string, id: string) => mutate<Delivery>('POST', `${P}/executions/${id}/candidate/delivery/retry`, {}, key),
+    cancelDelivery: (key: string, id: string, reason: string) => mutate<Delivery>('POST', `${P}/executions/${id}/candidate/delivery/cancel`, { reason }, key),
     bundleUrl: (id: string) => `/api/v1${P}/executions/${id}/candidate/bundle`,
   }
 }
