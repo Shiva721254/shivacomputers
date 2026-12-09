@@ -19,7 +19,7 @@
 
 ### Immediate continuation (Wave C — Go-Live Readiness)
 
-1. Run a zero-cost `rehearsal-v0.2.0` tag via `.github/workflows/release.yml` to verify the exact `website-upload` layout before purchasing signing.
+1. Run a zero-cost `shiva-assist-rehearsal-1` tag via the root `.github/workflows/shiva-assist-release.yml` (see `docs/RELEASE-STEPS.md`) to verify the exact `website-upload` layout before purchasing signing.
 2. Complete Azure Artifact Signing Organization Public Trust validation (NL KVK *eenmanszaak*, Pay-As-You-Go) and configure GitHub OIDC secrets/variables + `PUBLISHER_IDENTITY_OID`.
 3. Stage and verify `assist.shivacomputers.nl` on STRATO, publish signed binaries first and `releases.json` last, and test clean x64 + ARM64 customer installs.
 4. Keep future feature increments strictly on the **read-only diagnose → allowlisted safe repair → independent postcheck** contract.
