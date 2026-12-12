@@ -24,8 +24,10 @@ cp deploy/.env.example deploy/.env && chmod 600 deploy/.env
 # fill in the four passwords (openssl rand -base64 32) and SDM_HOSTNAME
 docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
 docker compose -f deploy/compose.yml --env-file deploy/.env ps        # all healthy, migrate exited 0
-# create the owner account (password is asked for, never stored)
+# create the owner account: the password is read from SDM_PROVISION_PASSWORD (typed hidden, never stored)
+read -rsp "SDM password: " SDM_PROVISION_PASSWORD && export SDM_PROVISION_PASSWORD && echo
 docker compose -f deploy/compose.yml --env-file deploy/.env run --rm -e SDM_PROVISION_PASSWORD api /app/api/Shiva.DevOps.Api.dll provision-user you@shivacomputers.nl Owner
+unset SDM_PROVISION_PASSWORD
 ```
 Sign in through the reverse proxy and enrol TOTP MFA; store the recovery codes offline.
 
