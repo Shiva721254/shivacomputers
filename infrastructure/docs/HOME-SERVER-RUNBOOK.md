@@ -27,7 +27,7 @@ docker compose -f deploy/compose.yml --env-file deploy/.env ps        # all heal
 # create the owner account (password is asked for, never stored)
 docker compose -f deploy/compose.yml --env-file deploy/.env run --rm -e SDM_PROVISION_PASSWORD api /app/api/Shiva.DevOps.Api.dll provision-user you@shivacomputers.nl Owner
 ```
-Sign in through the reverse proxy and enrol TOTP MFA; store the recovery codes offline.
+Sign in and enrol TOTP MFA; store the recovery codes offline. Without a reverse proxy yet, open SDM through an SSH tunnel: `ssh -L 8080:127.0.0.1:8080 <user>@<server>` and browse to **http://localhost:8080** (not 127.0.0.1; `AllowedHosts` is `localhost`). This works because `SDM_LOCALHOST_TUNNEL=true` (the default) treats requests addressed to localhost as HTTPS; set it to `false` once a TLS reverse proxy serves SDM on its own host name.
 
 ## Check that everything runs
 Open **System** in the sidebar. It refreshes every 30 seconds and shows:
