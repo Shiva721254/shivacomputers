@@ -6,6 +6,7 @@ public enum DeliveryState
     Pushed = 1,
     Delivered = 2,
     Failed = 3,
+    Cancelled = 4,
 }
 
 /// <summary>
@@ -107,6 +108,41 @@ public sealed class Delivery
         Attempts = Math.Max(0, Attempts - 1);
         NextAttemptAt = GovText.Micro(now + TimeSpan.FromMinutes(1));
         Release(now, reason);
+    }
+
+    /// <summary>True while a worker holds the lease; owner actions wait until it is released or has expired.</summary>
+    public bool IsLeased(DateTimeOffset now) => LeaseExpiresAt is { } expires && expires > now;
+
+    /// <summary>A delivery can be cancelled until it is delivered (or already cancelled).</summary>
+    public bool CanCancel => State is DeliveryState.Pending or DeliveryState.Pushed or DeliveryState.Failed;
+
+    /// <summary>
+    /// Owner retry of a failed delivery: the attempt budget starts again and the next run is due now. A delivery whose
+    /// commit is already on GitHub resumes at the pull request step; pushing again is idempotent in any case.
+    /// </summary>
+    public void Retry(DateTimeOffset now)
+    {
+        if (State != DeliveryState.Failed)
+        {
+            throw new InvalidOperationException("Only a failed delivery can be retried.");
+        }
+
+        State = CommitSha is null ? DeliveryState.Pending : DeliveryState.Pushed;
+        Attempts = 0;
+        NextAttemptAt = GovText.Micro(now);
+        Release(now, null);
+    }
+
+    /// <summary>Owner cancel: the worker never picks the delivery up again. A branch already pushed stays on GitHub.</summary>
+    public void Cancel(DateTimeOffset now, string reason)
+    {
+        if (!CanCancel)
+        {
+            throw new InvalidOperationException("This delivery can no longer be cancelled.");
+        }
+
+        State = DeliveryState.Cancelled;
+        Release(now, "Cancelled by owner: " + reason);
     }
 
     public void Release(DateTimeOffset now, string? error)

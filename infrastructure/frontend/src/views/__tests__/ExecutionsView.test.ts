@@ -12,6 +12,9 @@ const candidate = {
   patch: 'diff --git a/src/new.cs b/src/new.cs', createdAt: '2026-12-02T10:01:00Z',
 }
 
+const integrated = { outcome: 'Integrate', decidedAt: '2026-12-02T10:05:00Z', bundleSha256: 'd'.repeat(64), bundleFileName: 'x.patch', reason: null }
+const failedDelivery = { id: 'd1', state: 'Failed', targetRef: 'feature/x', baseRef: 'develop', commitSha: null, pullRequestNumber: null, pullRequestUrl: null, attempts: 5, lastError: 'installation_missing: none', nextAttemptAt: '2026-12-02T11:00:00Z', updatedAt: '2026-12-02T10:30:00Z' }
+
 let reviews: { id: string; verdict: string; candidateDigest: string; createdAt: string; notes: string | null }[] = []
 const api = {
   control: vi.fn(async () => ({ isStopped: false, version: '"1"' })),
@@ -26,6 +29,8 @@ const api = {
   delivery: vi.fn(async () => { throw new Error('none') }),
   decide: vi.fn(async () => ({ outcome: 'Integrate', decidedAt: '2026-12-02T10:05:00Z', bundleSha256: 'd'.repeat(64), bundleFileName: 'x.patch', reason: null })),
   bundleUrl: () => '/bundle',
+  retryDelivery: vi.fn(async () => ({ ...failedDelivery, state: 'Pending', attempts: 0, lastError: null })),
+  cancelDelivery: vi.fn(async () => ({ ...failedDelivery, state: 'Cancelled' })),
 }
 
 vi.mock('../../governanceApi', async (importOriginal) => {
@@ -94,5 +99,30 @@ describe('ExecutionsView (P04-F07)', () => {
     await stop.trigger('click')
     await flushPromises()
     expect(api.stop).toHaveBeenCalled()
+  })
+
+  it('offers retry and cancel for a failed delivery (owner actions)', async () => {
+    api.integration.mockImplementationOnce(async () => integrated as never)
+    api.delivery.mockImplementationOnce(async () => failedDelivery as never)
+    const w = await mountAsOwner()
+    await w.findAll('button').find((b) => b.text() === 'Retry delivery')!.trigger('click')
+    await flushPromises()
+    expect(api.retryDelivery).toHaveBeenCalledWith(expect.any(String), 'e1')
+    expect(w.text()).toContain('Delivery queued again')
+    expect(w.findAll('button').some((b) => b.text() === 'Retry delivery')).toBe(false)
+  })
+
+  it('requires a reason to cancel a delivery', async () => {
+    api.integration.mockImplementationOnce(async () => integrated as never)
+    api.delivery.mockImplementationOnce(async () => failedDelivery as never)
+    const w = await mountAsOwner()
+    const form = w.findAll('form').find((f) => f.text().includes('Cancel delivery'))!
+    await form.trigger('submit')
+    expect(api.cancelDelivery).not.toHaveBeenCalled()
+    await form.find('input').setValue('Wrong branch')
+    await form.trigger('submit')
+    await flushPromises()
+    expect(api.cancelDelivery).toHaveBeenCalledWith(expect.any(String), 'e1', 'Wrong branch')
+    expect(w.text()).toContain('Delivery cancelled.')
   })
 })

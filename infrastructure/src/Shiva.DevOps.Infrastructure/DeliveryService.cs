@@ -99,6 +99,7 @@ public sealed class DeliveryService(SdmDbContext db, TimeProvider time, IGitHubW
         }
 
         await HoldIfStoppedAsync(d, ct);
+        await StopIfCancelledAsync(d, ct);
         var pr = await pulls.FindOpenAsync(token.Token, repo.Name, d.TargetRef, ct)
             ?? await pulls.CreateAsync(token.Token, repo.Name, d.TargetRef, d.BaseRef, $"SDM {task.Code}: {task.Title}",
                 $"Delivered by Shiva DevOps Manager after an independent review and the owner's Integrate decision.\n\nCandidate digest: `{candidate.Digest}`\nExecution: `{execution.Id}`\n\nMerging is up to the owner.", ct);
@@ -132,6 +133,14 @@ public sealed class DeliveryService(SdmDbContext db, TimeProvider time, IGitHubW
         }
     }
 
+    private async Task StopIfCancelledAsync(Delivery d, CancellationToken ct)
+    {
+        if (await db.Set<Delivery>().AsNoTracking().AnyAsync(x => x.Id == d.Id && x.State == DeliveryState.Cancelled, ct))
+        {
+            throw new HeldException("Cancelled by the owner before the pull request was opened.");
+        }
+    }
+
     internal static IReadOnlyList<FileChange> Files(ExecutionCandidate c)
     {
         using var doc = JsonDocument.Parse(c.Document);
@@ -146,6 +155,11 @@ public sealed class DeliveryService(SdmDbContext db, TimeProvider time, IGitHubW
         db.ChangeTracker.Clear();
         await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
         var d = await db.Set<Delivery>().SingleAsync(x => x.Id == id, ct);
+        if (d.State == DeliveryState.Cancelled)
+        {
+            return;   // the owner cancelled while this step ran (only possible after the lease expired): keep the cancel
+        }
+
         change(d);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);

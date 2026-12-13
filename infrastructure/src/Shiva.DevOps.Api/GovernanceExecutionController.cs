@@ -68,6 +68,16 @@ public sealed class GovernanceExecutionController(GovernanceApprovalService appr
     public async Task<IActionResult> Delivery(Guid projectId, Guid executionId, CancellationToken ct) =>
         Result(await approvals.GetDeliveryAsync(Caller, projectId, executionId, ct));
 
+    /// <summary>Owner retry of a failed delivery (MFA, recent session; blocked by an emergency stop).</summary>
+    [HttpPost(P + "executions/{executionId:guid}/candidate/delivery/retry")]
+    public Task<IActionResult> RetryDelivery(Guid projectId, Guid executionId, CancellationToken ct) =>
+        Mutate<DeliveryActionInput, DeliveryDto>((_, m) => approvals.RetryDeliveryAsync(Caller, projectId, executionId, m, ct));
+
+    /// <summary>Owner cancel of a delivery that is not delivered yet (MFA, recent session; reason required).</summary>
+    [HttpPost(P + "executions/{executionId:guid}/candidate/delivery/cancel")]
+    public Task<IActionResult> CancelDelivery(Guid projectId, Guid executionId, CancellationToken ct) =>
+        Mutate<DeliveryActionInput, DeliveryDto>((r, m) => approvals.CancelDeliveryAsync(Caller, projectId, executionId, m, r, ct));
+
     [HttpPost(P + "executions/{executionId:guid}/cancel")]
     public Task<IActionResult> Cancel(Guid projectId, Guid executionId, CancellationToken ct) =>
         Mutate<CancelExecutionRequest, ExecutionDto>((r, m) => approvals.CancelExecutionAsync(Caller, projectId, executionId, m, r, ct));

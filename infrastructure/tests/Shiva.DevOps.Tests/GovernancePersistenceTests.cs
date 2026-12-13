@@ -46,7 +46,7 @@ public sealed class GovernancePersistenceTests
             Assert.Equal(1L, await db.ScalarAsync<long>($"SELECT count(*) FROM information_schema.tables WHERE table_schema = 'sdm' AND table_name = '{t}'"));
         }
 
-        Assert.Equal(9L, await db.ScalarAsync<long>("SELECT count(*) FROM sdm.__ef_migrations_history"));
+        Assert.Equal(10L, await db.ScalarAsync<long>("SELECT count(*) FROM sdm.__ef_migrations_history"));   // 9 through P04 + DeliveryOwnerActions
         Assert.Equal(1L, await db.ScalarAsync<long>("SELECT count(*) FROM sdm.governance_controls WHERE scope_key = 'global' AND NOT is_stopped AND epoch = 1"));
         Assert.Equal(0L, await db.ScalarAsync<long>("SELECT count(*) FROM sdm.identity_users"));
 
