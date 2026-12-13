@@ -8,7 +8,7 @@ namespace ShivaNav;
  * Turns menu.php into ready-to-render data for header.php, for one site and one language.
  *
  * Shared copy for the Shiva Computers sites (historical source of truth: ShivaComputers_26/shiva-nav/;
- * version 2.0.0 is a local candidate in the main site only, see README.md).
+ * version 2.0.0 is used by all three sites, see README.md).
  * It has no dependencies on the site around it: each site passes in its own addresses, the current
  * page key and its language links.
  */

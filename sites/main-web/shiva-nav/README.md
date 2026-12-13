@@ -2,9 +2,9 @@
 
 **Checkpoint SC-WEB-RELEASE-001 rev 1.1 (28 November 2026).** Shared navigation 2.0.0 is integrated in `develop` (`shivacomputers-web` only; `main` and production remain on 1.0.0). Read-only five-repository inspection confirmed that `shivacomputers-web` `main` (`9e18f6a`), `shiva-assist-site` `master` (`8e51a76`), and `shiva-rescue-site` `main` (`a7e3142`) carry identical 1.0.0 copies, all of whose links remain compatible under compatibility option A (`/services` stays HTTP 200). Cross-repository rollout of 2.0.0 remains deferred to a separate coordinated grant. Nothing here claims production deployment or live verification.
 
-## Local candidate 2.0.0 (SC-MASTER-001 P04, main website only)
+## Version 2.0.0 (all three sites since 13 December 2026)
 
-This repository's copy is now version 2.0.0 as a local candidate. The other sites' copies are not changed.
+main-web, assist-site and rescue-site carry identical 2.0.0 copies (Navigation.php, menu.php, header.php, shiva-nav.css `?v=2`). Change all three together.
 
 ```text
 Home | Software Development ▾        | Computer Support ▾      | About | Contact | language

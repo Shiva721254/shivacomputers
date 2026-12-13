@@ -111,4 +111,15 @@ final class RemoteSupportTest extends TestCase
         self::assertSame('http://localhost:8081', RemoteSupportController::validPortalUrl('http://localhost:8081', true));
         self::assertNull(RemoteSupportController::validPortalUrl('http://localhost:8081', false));
     }
+
+    public function testRustDeskIsAClickableLinkForWindows7And8(): void
+    {
+        $application = $this->application(null);
+
+        $en = $this->get($application, '/en/remote-support')->body;
+        $nl = $this->get($application, '/nl/remote-support')->body;
+
+        self::assertStringContainsString('<a href="https://rustdesk.com/" rel="noopener" target="_blank">Download RustDesk from rustdesk.com</a>', $en);
+        self::assertStringContainsString('<a href="https://rustdesk.com/" rel="noopener" target="_blank">Download RustDesk via rustdesk.com</a>', $nl);
+    }
 }

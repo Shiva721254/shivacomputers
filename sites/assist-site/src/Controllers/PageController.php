@@ -34,6 +34,9 @@ final class PageController
         if ($template === 'download') {
             $extra['release'] = $this->releases->latest('stable');
             $extra['preview'] = $this->releases->latest('preview');
+        } elseif ($template === 'home') {
+            // The launch texts switch by themselves once data/releases.json has a stable release.
+            $extra['release'] = $this->releases->latest('stable');
         }
 
         return Response::html($this->render($template, $lang, $slug, $extra))

@@ -1,5 +1,5 @@
 /* Shared Shiva Computers top bar (shiva-nav 2.0.0).
-   Historical source of truth: ShivaComputers_26/public/assets/shiva-nav/; 2.0.0 is a local candidate in the main site only.
+   Historical source of truth: ShivaComputers_26/public/assets/shiva-nav/; 2.0.0 is used by all three sites.
    Every class starts with "snav" and all colours are local, so it never clashes with a site's own styles. */
 
 .snav {
