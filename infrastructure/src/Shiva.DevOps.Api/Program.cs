@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.FileProviders;
@@ -141,6 +142,11 @@ public class Program
             return 0;
         }
 
+        if (args[0] == "register-installation")
+        {
+            return await RegisterInstallationAsync(setup, scope.ServiceProvider, args);
+        }
+
         if (args[0] == "grant-membership")
         {
             if (args.Length < 4 || !Enum.TryParse<ProjectRole>(args[3], out var role) || !Enum.IsDefined(role))
@@ -162,6 +168,24 @@ public class Program
         var user = await setup.ProvisionUserAsync(args[1], Environment.GetEnvironmentVariable("SDM_PROVISION_PASSWORD") ?? string.Empty, args[2], CancellationToken.None);
         Console.WriteLine($"Provisioned {args[2]} {user.Id}. Sign in and enrol MFA before owner operations.");
         _ = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+        return 0;
+    }
+    /// <summary>P05-F01: register-installation INSTALLATION_ID ACCOUNT_ID ACCOUNT_LOGIN [User|Organization].</summary>
+    private static async Task<int> RegisterInstallationAsync(SdmSetup setup, IServiceProvider services, string[] args)
+    {
+        const string usage = "Usage: register-installation INSTALLATION_ID ACCOUNT_ID ACCOUNT_LOGIN [User|Organization]";
+        var type = GitHubAccountType.User;
+        if (args.Length is < 4 or > 5 || !long.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out var installationId)
+            || !long.TryParse(args[2], NumberStyles.None, CultureInfo.InvariantCulture, out var accountId)
+            || (args.Length == 5 && !Enum.TryParse(args[4], ignoreCase: false, out type)) || !Enum.IsDefined(type))
+        {
+            Console.Error.WriteLine(usage);
+            return 2;
+        }
+
+        var options = services.GetRequiredService<Shiva.DevOps.Infrastructure.GitHubRead.GitHubReadOptions>();
+        var owner = new ObservedAccount(accountId, GitHubAccount.ValidateLogin(args[3]), type);
+        Console.WriteLine(await setup.RegisterGitHubInstallationAsync(options, installationId, owner, CancellationToken.None));
         return 0;
     }
 }

@@ -96,15 +96,17 @@ public sealed class ArchitectureTests
 
     [Fact]
     [Trait("Scenario", "P01-T40")]
-    public void RealProviderAndAiActivationAreNotPossibleByConfiguration()
+    public void RealProviderNeedsTheReadOnlyAppAndAiActivationIsNotPossibleByConfiguration()
     {
+        // P05-F01 replaced the Phase 1 rule "synthetic only": the mode switch alone still stops startup; the real
+        // observer needs the complete read-only App settings (covered in GitHubReadTests, P05-T01).
         var config = new Microsoft.Extensions.Configuration.ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ConnectionStrings:Sdm"] = "Host=127.0.0.1;Database=x;Username=x",
             ["Observer:Mode"] = "GitHub",
         }).Build();
         var ex = Assert.Throws<InvalidOperationException>(() => { DependencyInjection.AddSdmInfrastructure(new Microsoft.Extensions.DependencyInjection.ServiceCollection(), config); });
-        Assert.Contains("synthetic", ex.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Observer:Mode=GitHub needs", ex.Message, StringComparison.Ordinal);
 
         // No AI SDK or provider client is referenced anywhere in the solution.
         foreach (var assembly in new[] { Domain, Application, Infrastructure, Api, Worker })
