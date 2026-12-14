@@ -44,6 +44,7 @@ $phoneLink = $phone !== null ? 'tel:' . preg_replace('/[^0-9+]/', '', $phone) : 
             <li><h3><?= e($step['title']) ?></h3><p><?= e($step['text']) ?></p></li>
 <?php endforeach; ?>
         </ol>
+        <p class="note"><?= e($t->text('remote.rustdesk_text')) ?> <a href="https://rustdesk.com/" rel="noopener" target="_blank"><?= e($t->text('remote.rustdesk_link')) ?></a></p>
     </div>
 </section>
 

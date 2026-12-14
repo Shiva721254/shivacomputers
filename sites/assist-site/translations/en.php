@@ -16,6 +16,7 @@ return [
         'date_format' => 'j M Y',
     ],
     'status_badge' => 'In development · not yet available',
+    'status_badge_available' => 'Available · download now',
     'nav' => [
         'product_label' => 'Shiva Assist pages',
         'breadcrumb' => 'Breadcrumb',
@@ -211,6 +212,7 @@ return [
                 'eyebrow' => 'Questions',
                 'title' => 'Frequently asked questions',
                 'lead' => 'Is your question not listed? Contact us and we will gladly help.',
+                'available_item' => ['q' => 'Can I download Shiva Assist already?', 'a' => 'Yes. Download the free setup from the download page. It checks the signature of Shiva Computers before it installs anything.'],
                 'items' => [
                     ['q' => 'Can I download Shiva Assist already?', 'a' => 'Not yet. Shiva Assist is in development. The first version will appear on the download page once it has been tested thoroughly on real computers. Until then, Shiva Computers can help you in person.'],
                     ['q' => 'Does the scan change anything on my PC?', 'a' => 'No. The standard scan only reads information. Some checks need administrator rights; those ask for permission first, and they also change nothing.'],

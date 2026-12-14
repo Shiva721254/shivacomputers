@@ -41,7 +41,7 @@ $anchor = static fn (string $id): string => $isHome ? '#' . $id : '/' . $lang . 
     <meta name="robots" content="noindex">
 <?php endif; ?>
     <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/assets/shiva-nav/shiva-nav.css?v=1">
+    <link rel="stylesheet" href="/assets/shiva-nav/shiva-nav.css?v=2">
     <link rel="stylesheet" href="/assets/css/site.css?v=2">
 </head>
 <body>

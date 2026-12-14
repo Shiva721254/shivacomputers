@@ -15,6 +15,7 @@ return [
         'date_format' => 'd-m-Y',
     ],
     'status_badge' => 'In ontwikkeling · nog niet beschikbaar',
+    'status_badge_available' => 'Beschikbaar · nu downloaden',
     'nav' => [
         'product_label' => 'Pagina’s van Shiva Assist',
         'breadcrumb' => 'Kruimelpad',
@@ -210,6 +211,7 @@ return [
                 'eyebrow' => 'Vragen',
                 'title' => 'Veelgestelde vragen',
                 'lead' => 'Staat uw vraag er niet bij? Neem contact op, we helpen u graag.',
+                'available_item' => ['q' => 'Kan ik Shiva Assist al downloaden?', 'a' => 'Ja. Download de gratis installatie via de downloadpagina. Die controleert de handtekening van Shiva Computers voordat er iets wordt geïnstalleerd.'],
                 'items' => [
                     ['q' => 'Kan ik Shiva Assist al downloaden?', 'a' => 'Nog niet. Shiva Assist is in ontwikkeling. De eerste versie verschijnt op de downloadpagina zodra die grondig is getest op echte computers. Tot die tijd helpt Shiva Computers u graag persoonlijk.'],
                     ['q' => 'Verandert de scan iets aan mijn pc?', 'a' => 'Nee. De standaardscan leest alleen informatie. Sommige controles hebben beheerdersrechten nodig; daarvoor wordt eerst om toestemming gevraagd, en ook die veranderen niets.'],

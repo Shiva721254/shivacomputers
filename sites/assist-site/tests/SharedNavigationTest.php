@@ -24,9 +24,10 @@ final class SharedNavigationTest extends TestCase
 
         foreach ([
             '<a class="snav-brand" href="https://shivacomputers.nl/en"',
-            'href="https://shivacomputers.nl/en/services"',
+            'href="https://shivacomputers.nl/en/software-development"',
             'href="https://shivacomputers.nl/en/portfolio"',
-            'href="https://rescue.shivacomputers.nl/en"',
+            'href="https://shivacomputers.nl/en/computer-support/assist"',
+            'href="https://shivacomputers.nl/en/computer-support/recovery"',
             'href="https://shivacomputers.nl/en/remote-support"',
             'href="https://shivacomputers.nl/en/about"',
             'href="https://shivacomputers.nl/en/contact"',
@@ -39,8 +40,9 @@ final class SharedNavigationTest extends TestCase
     {
         $bar = self::sharedBar(self::request('GET', '/nl/download')->body);
 
-        self::assertStringContainsString('<summary class="snav-link is-active">Computerhulp</summary>', $bar);
-        self::assertStringContainsString('<a href="/nl" aria-current="page"><strong>Shiva Assist</strong>', $bar);
+        // shiva-nav 2.0.0: the product site marks the Computer Support group, never a link on another origin.
+        self::assertStringContainsString('<summary class="snav-link is-active">Computerondersteuning</summary>', $bar);
+        self::assertStringNotContainsString('aria-current', $bar);
     }
 
     public function testProductBarListsTheAssistPagesBelowTheSharedMenu(): void
@@ -56,13 +58,13 @@ final class SharedNavigationTest extends TestCase
 
     public function testVersionOfTheSharedMenuIsVisibleInThePage(): void
     {
-        self::assertStringContainsString('data-snav-version="1.0.0"', self::request('GET', '/en')->body);
+        self::assertStringContainsString('data-snav-version="2.0.0"', self::request('GET', '/en')->body);
     }
 
     public function testLocalDockerAddressesWorkInDevelopment(): void
     {
         $body = self::request('GET', '/en', ['env' => 'development', 'main_site_url' => 'http://localhost:8080', 'rescue_site_url' => 'http://localhost:8082'])->body;
 
-        self::assertStringContainsString('href="http://localhost:8080/en/services"', $body);
+        self::assertStringContainsString('href="http://localhost:8080/en/software-development"', $body);
     }
 }

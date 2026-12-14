@@ -211,4 +211,22 @@ final class ReleaseTest extends TestCase
         self::assertStringContainsString('1.10.0-preview.1', $body);
         self::assertStringNotContainsString('Nog niet beschikbaar', $body);
     }
+
+    public function testHomePageSaysNotYetAvailableWhileThereIsNoRelease(): void
+    {
+        $body = self::request('GET', '/en')->body;
+
+        self::assertStringContainsString('In development · not yet available', $body);
+        self::assertStringContainsString('Not yet. Shiva Assist is in development.', $body);
+    }
+
+    public function testHomePageSwitchesToAvailableOnceAStableReleaseIsPublished(): void
+    {
+        $body = self::request('GET', '/nl', ['releases_file' => self::fixture('releases-valid')])->body;
+
+        self::assertStringContainsString('Beschikbaar · nu downloaden', $body);
+        self::assertStringContainsString('Ja. Download de gratis installatie via de downloadpagina.', $body);
+        self::assertStringNotContainsString('nog niet beschikbaar', $body);
+        self::assertStringNotContainsString('Nog niet. Shiva Assist is in ontwikkeling.', $body);
+    }
 }

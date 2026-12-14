@@ -160,6 +160,8 @@ return [
     'remote.call_title' => 'Hulp op afstand aanvragen',
     'remote.call_text' => 'Bel of stuur een bericht en beschrijf kort het probleem. We spreken vooraf af wat ik bekijk, hoe lang het ongeveer duurt en wat het kost. Daarna starten we samen de sessie.',
     'remote.call_button' => 'Bel',
+    'remote.rustdesk_text' => 'Windows 7 of 8?',
+    'remote.rustdesk_link' => 'Download RustDesk via rustdesk.com',
     'remote.steps_heading' => 'Zo werkt een sessie',
     'remote.steps' => [
         ['title' => 'U neemt eerst contact op', 'text' => 'U belt of stuurt een bericht. We spreken het probleem, de verwachte tijd en de prijs af voordat er iets begint.'],

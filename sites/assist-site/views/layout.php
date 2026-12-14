@@ -51,7 +51,7 @@ $flushFooter = in_array($template, ['home'], true);
     <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
     <link rel="preload" href="/assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/assets/fonts/inter-700.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="/assets/shiva-nav/shiva-nav.css?v=1">
+    <link rel="stylesheet" href="/assets/shiva-nav/shiva-nav.css?v=2">
     <link rel="stylesheet" href="/assets/css/site.css?v=<?= $e($assetVersion) ?>">
 </head>
 <body>
