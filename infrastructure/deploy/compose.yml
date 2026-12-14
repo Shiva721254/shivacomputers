@@ -59,6 +59,11 @@ services:
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
       AllowedHosts: ${SDM_HOSTNAME:-localhost}
       GitHub__WriteMode: "Off"   # the API never writes to GitHub; deliveries run in the worker
+      Observer__Mode: ${SDM_OBSERVER_MODE:-Synthetic}   # Synthetic (default) or GitHub = read-only GitHub App (P05-F01)
+      GitHub__Read__AppId: ${SDM_GITHUB_READ_APP_ID:-0}
+      GitHub__Read__InstallationId: ${SDM_GITHUB_READ_INSTALLATION_ID:-0}
+      GitHub__Read__PrivateKeyPath: /run/secrets/github_read_key
+      GitHub__Read__AllowedRepositoryIds__0: ${SDM_GITHUB_READ_REPOSITORY_ID:-0}
       Health__BackupDirectory: /backups   # read-only view of the backups for the System page
       Http__LocalhostTunnel: ${SDM_LOCALHOST_TUNNEL:-true}   # SSH-tunnel access on http://localhost; set false behind a TLS reverse proxy
     ports:
@@ -66,6 +71,7 @@ services:
     volumes:
       - apidata:/var/lib/sdm   # ASP.NET data-protection keys survive restarts (sessions stay valid)
       - ${SDM_BACKUP_DIR:-./backups}:/backups:ro
+    secrets: [github_read_key]   # the API only reports the observer mode; it never calls GitHub
     depends_on: { migrate: { condition: service_completed_successfully } }
     networks: [internal, outside]
 
@@ -76,6 +82,11 @@ services:
     environment:
       ConnectionStrings__Sdm: Host=postgres;Database=sdm;Username=sdm_app;Password=${SDM_APP_PASSWORD}
       Agent__Mode: ${SDM_AGENT_MODE:-None}
+      Observer__Mode: ${SDM_OBSERVER_MODE:-Synthetic}   # Synthetic (default) or GitHub = read-only GitHub App (P05-F01)
+      GitHub__Read__AppId: ${SDM_GITHUB_READ_APP_ID:-0}
+      GitHub__Read__InstallationId: ${SDM_GITHUB_READ_INSTALLATION_ID:-0}
+      GitHub__Read__PrivateKeyPath: /run/secrets/github_read_key
+      GitHub__Read__AllowedRepositoryIds__0: ${SDM_GITHUB_READ_REPOSITORY_ID:-0}
       GitHub__WriteMode: ${SDM_GITHUB_WRITE_MODE:-Off}
       GitHub__Write__AppId: ${SDM_GITHUB_APP_ID:-0}
       GitHub__Write__PrivateKeyPath: /run/secrets/github_app_key
@@ -85,7 +96,7 @@ services:
       NO_PROXY: postgres
     volumes:
       - sdmdata:/var/lib/sdm
-    secrets: [github_app_key]
+    secrets: [github_app_key, github_read_key]
     depends_on: { migrate: { condition: service_completed_successfully } }
     networks: [internal]
 
@@ -113,8 +124,10 @@ services:
     networks: [internal]
 
 secrets:
-  github_app_key:
+  github_app_key:   # same ownership rule as github_read_key below
     file: ${SDM_GITHUB_APP_KEY_FILE:-./github-app.pem.placeholder}
+  github_read_key:   # must be readable by uid 10001 (the container user): sudo chown 10001:10001 <file>; sudo chmod 400 <file>
+    file: ${SDM_GITHUB_READ_APP_KEY_FILE:-./github-app.pem.placeholder}
 
 volumes:
   pgdata:

@@ -51,9 +51,36 @@ docker compose ... run --rm api /app/api/Shiva.DevOps.Api.dll grant-membership r
 `grant-membership` refuses owner accounts and duplicate memberships.
 The reviewer signs in on their own device, enrols MFA and reviews candidates on the Executions page.
 
+## Reading real GitHub (read-only, P05-F01)
+SDM starts in **synthetic** mode (invented data). To let it read one real repository without any write right:
+1. On GitHub create a **separate** GitHub App (for example `shiva-sdm-reader`): webhook off; repository permissions
+   *Actions*, *Contents*, *Metadata* and *Pull requests* all **Read-only**, nothing else; installable only on your account.
+   Generate a private key; install the App on **the chosen repository only**. The number at the end of the installation
+   page URL (`https://github.com/settings/installations/<id>`) is the installation id.
+2. Copy the key to the server outside the repository and give it to the container user (uid 10001):
+   ```bash
+   sudo mkdir -p /etc/sdm && sudo mv ~/github-read.pem /etc/sdm/github-read.pem
+   sudo chown 10001:10001 /etc/sdm/github-read.pem && sudo chmod 400 /etc/sdm/github-read.pem
+   ```
+3. In `deploy/.env`: `SDM_OBSERVER_MODE=GitHub`, `SDM_GITHUB_READ_APP_ID`, `SDM_GITHUB_READ_INSTALLATION_ID`,
+   `SDM_GITHUB_READ_REPOSITORY_ID` (numeric: `gh api repos/<owner>/<repo> --jq .id`) and
+   `SDM_GITHUB_READ_APP_KEY_FILE=/etc/sdm/github-read.pem`. Startup stops if any of them is missing.
+4. Apply and register the installation (account id = GitHub's numeric user id, `gh api users/<login> --jq .id`):
+   ```bash
+   docker compose -f deploy/compose.yml --env-file deploy/.env up -d
+   docker compose -f deploy/compose.yml --env-file deploy/.env run --rm api /app/api/Shiva.DevOps.Api.dll register-installation <INSTALLATION_ID> <ACCOUNT_ID> <LOGIN>
+   ```
+5. In SDM, sync the new installation. The **System** page shows provider mode `GitHub`. The old synthetic installation
+   stays listed; its syncs are refused locally (`PermissionDenied`) and never reach GitHub.
+
+Undo: set `SDM_OBSERVER_MODE=Synthetic` and `up -d`; uninstall the App on GitHub to cut access at once.
+Note: the write App below is a **different** App with its own installation. Mirror sync and delivery currently look up
+"the" active GitHub installation of the account; before switching on writes, that lookup must pick the write App's
+installation (follow-up for the write phase).
+
 ## Switching on the scripted agent and GitHub delivery (owner decisions)
 1. `SDM_AGENT_MODE=Scripted` — the worker applies uploaded patches in isolated workspaces.
-2. GitHub delivery: create a **separate** GitHub App with only *Contents: read & write* and *Pull requests: read & write*, install it on the chosen repository only, download its private key to the server (outside the repository, `chmod 600`), then set `SDM_GITHUB_WRITE_MODE=Enabled`, `SDM_GITHUB_APP_ID`, `SDM_GITHUB_REPOSITORY_ID` (numeric) and `SDM_GITHUB_APP_KEY_FILE`.
+2. GitHub delivery: create a **separate** GitHub App with only *Contents: read & write* and *Pull requests: read & write*, install it on the chosen repository only, download its private key to the server (outside the repository, owned by uid 10001, `chmod 400`, as in the read-only section), then set `SDM_GITHUB_WRITE_MODE=Enabled`, `SDM_GITHUB_APP_ID`, `SDM_GITHUB_REPOSITORY_ID` (numeric) and `SDM_GITHUB_APP_KEY_FILE`.
 3. Protect `main` on GitHub (branch protection, PR required). SDM never targets `main`, `master` or `release/*`, but the server-side rule is the second lock.
 4. `docker compose ... up -d` to apply.
 

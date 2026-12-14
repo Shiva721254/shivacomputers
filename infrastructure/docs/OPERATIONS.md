@@ -32,7 +32,7 @@ Inside any server, each automated test creates and drops its own uniquely named 
 |---|---|
 | `ConnectionStrings__SdmMigrations` | migrator role, used only by `migrate` |
 | `ConnectionStrings__Sdm` | runtime role `sdm_app` |
-| `Observer__Mode` | must be `Synthetic` (default); anything else stops startup |
+| `Observer__Mode` | `Synthetic` (default) or `GitHub` (read-only GitHub App, needs `GitHub__Read__AppId`, `GitHub__Read__InstallationId`, `GitHub__Read__PrivateKeyPath`, `GitHub__Read__AllowedRepositoryIds__0`); anything else or incomplete settings stop startup |
 | `Security__AuthAttemptsPerMinute` | auth rate limit (per client address) |
 | `Security__MfaAttemptsPerMinute` | MFA setup/verification limit per user (default 5) |
 | `Sync__PollSeconds` | worker poll interval |
@@ -42,6 +42,7 @@ Inside any server, each automated test creates and drops its own uniquely named 
 ```bash
 dotnet Shiva.DevOps.Api.dll migrate
 dotnet Shiva.DevOps.Api.dll seed-synthetic
+dotnet Shiva.DevOps.Api.dll register-installation INSTALLATION_ID ACCOUNT_ID ACCOUNT_LOGIN [User|Organization]   # Observer__Mode=GitHub only
 SDM_PROVISION_PASSWORD=... dotnet Shiva.DevOps.Api.dll provision-user owner@example.test Owner
 ASPNETCORE_URLS=https://localhost:5443 dotnet Shiva.DevOps.Api.dll   # HTTPS required (Secure cookies)
 dotnet Shiva.DevOps.Worker.dll

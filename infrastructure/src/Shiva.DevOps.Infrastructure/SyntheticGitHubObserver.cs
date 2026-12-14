@@ -190,6 +190,45 @@ public sealed class SdmSetup(SdmDbContext db, UserManager<AppUser> users, RoleMa
         return installation;
     }
 
+    /// <summary>
+    /// P05-F01 operator command: records the real installation of the read-only GitHub App so the worker can sync it.
+    /// Only in <c>Observer:Mode=GitHub</c>, and only the installation named in the configuration. Idempotent.
+    /// The account id is GitHub's numeric user/organization id, which later syncs match on.
+    /// </summary>
+    public async Task<string> RegisterGitHubInstallationAsync(GitHubRead.GitHubReadOptions options, long installationId, ObservedAccount owner, CancellationToken ct)
+    {
+        if (!options.Enabled || installationId != options.InstallationId)
+        {
+            throw new InvalidOperationException("Set Observer:Mode=GitHub and use the installation id from GitHub:Read:InstallationId.");
+        }
+
+        var account = await EnsureGitHubAccountAsync(owner, ct);
+        var existing = await db.GitHubInstallations.FirstOrDefaultAsync(i => i.InstallationId == installationId && i.ProviderMode == ProviderMode.GitHub, ct);
+        if (existing is not null)
+        {
+            return existing.AccountId == account.Id ? $"Installation {installationId} is already registered ({existing.Id})." : throw new InvalidOperationException("This installation is registered for another account.");
+        }
+
+        var installation = GitHubInstallation.Create(account.Id, $"github-read-app-{options.AppId}", installationId, ProviderMode.GitHub);
+        db.GitHubInstallations.Add(installation);
+        db.AuditEvents.Add(AuditEvent.Record("system:setup", "installation.github.registered", AuditOutcome.Succeeded, "setup", time.GetUtcNow(), detail: $"installation {installationId}"));
+        await db.SaveChangesAsync(ct);
+        return $"Installation {installationId} registered for {owner.Login} ({installation.Id}). Start a sync in SDM.";
+    }
+
+    private async Task<GitHubAccount> EnsureGitHubAccountAsync(ObservedAccount owner, CancellationToken ct)
+    {
+        var account = await db.GitHubAccounts.FirstOrDefaultAsync(a => a.Provider == ProviderKind.GitHub && a.ExternalId == owner.ExternalId, ct);
+        if (account is not null)
+        {
+            return account;
+        }
+
+        account = GitHubAccount.Create(owner.ExternalId, owner.Login, owner.Type);
+        db.GitHubAccounts.Add(account);
+        return account;
+    }
+
     /// <summary>Explicit owner provisioning. The password comes from the operator, never from source or defaults.</summary>
     public async Task<AppUser> ProvisionUserAsync(string email, string password, string role, CancellationToken ct)
     {
