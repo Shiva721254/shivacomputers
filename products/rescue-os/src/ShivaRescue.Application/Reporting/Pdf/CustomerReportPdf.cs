@@ -49,6 +49,31 @@ public static class CustomerReportPdf
     public static FindingStatus CustomerWorstStatus(DiagnosticReport report) =>
         CustomerFindings(report).Where(f => f.Status != FindingStatus.Error).Select(f => f.Status).DefaultIfEmpty(FindingStatus.Pass).Max();
 
+    /// <summary>
+    /// The status the headline speaks for. A real problem (worn or worse) always leads. Otherwise, if any check could
+    /// not run, or the workflow did not finish, the headline is <see cref="FindingStatus.Error"/> ("not every check
+    /// could be completed"): a report must never say "no problems" about something it could not check.
+    /// </summary>
+    public static FindingStatus HeadlineStatus(DiagnosticReport report)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        var worst = CustomerWorstStatus(report);
+        if (worst >= FindingStatus.Degraded)
+        {
+            return worst;
+        }
+
+        return IsIncomplete(report) ? FindingStatus.Error : worst;
+    }
+
+    /// <summary>True when a customer-visible check could not run, or the workflow stopped before the end.</summary>
+    public static bool IsIncomplete(DiagnosticReport report)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        return report.Run.Outcome is not (WorkflowOutcome.Completed or WorkflowOutcome.Routed)
+            || CustomerFindings(report).Any(f => f.Status == FindingStatus.Error);
+    }
+
     /// <summary>Customer advice texts for the run's remediation, without duplicates and without technician-only steps.</summary>
     public static IReadOnlyList<string> CustomerAdvice(DiagnosticReport report, ReportTexts texts)
     {
@@ -102,9 +127,9 @@ public static class CustomerReportPdf
     private static void WriteSummary(ReportFlow flow, DiagnosticReport report, ReportTexts texts)
     {
         flow.Heading(texts.SummaryHeading);
-        var worst = CustomerWorstStatus(report);
-        flow.Callout(texts.Verdicts.GetValueOrDefault(worst, texts.Verdicts[FindingStatus.Pass]), TextStyle.Strong, StatusColor(worst));
-        if (report.Run.Outcome != WorkflowOutcome.Completed)
+        var headline = HeadlineStatus(report);
+        flow.Callout(texts.Verdicts[headline], TextStyle.Strong, StatusColor(headline));
+        if (IsIncomplete(report))
         {
             flow.Paragraph(texts.NotCompletedStatement, TextStyle.Body);
         }

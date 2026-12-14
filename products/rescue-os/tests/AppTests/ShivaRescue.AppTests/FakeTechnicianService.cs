@@ -21,7 +21,7 @@ public static class TestAppBuilder
 }
 
 /// <summary>Stands in for the engine: returns a fixed report and records what the view model asked for.</summary>
-internal sealed class FakeTechnicianService(bool reportProgress = false) : ITechnicianService
+internal sealed class FakeTechnicianService(bool reportProgress = false, IReadOnlyList<Finding>? findings = null) : ITechnicianService
 {
     public List<DiagnosticJobRequest> Requests { get; } = [];
 
@@ -37,7 +37,7 @@ internal sealed class FakeTechnicianService(bool reportProgress = false) : ITech
             progress?.Report(new StepProgress(1, 2, "detect", "DetectEnvironment", null, TimeSpan.Zero));
         }
 
-        return Task.FromResult(new DiagnosticJobResult(Report(request.Job), "/reports/" + request.Job.Value, "/reports/report.json", "/reports/audit.jsonl"));
+        return Task.FromResult(new DiagnosticJobResult(Report(request.Job, findings), "/reports/" + request.Job.Value, "/reports/report.json", "/reports/audit.jsonl"));
     }
 
     public string SavePdf(DiagnosticJobResult result, ReportLanguage language)
@@ -46,9 +46,9 @@ internal sealed class FakeTechnicianService(bool reportProgress = false) : ITech
         return $"/reports/{result.Report.JobNumber.Value}/full-diagnostics-{ReportTexts.For(language).Code}.pdf";
     }
 
-    public static DiagnosticReport Report(JobNumber job)
+    public static DiagnosticReport Report(JobNumber job, IReadOnlyList<Finding>? findings = null)
     {
-        Finding[] findings =
+        findings ??=
         [
             new("storage.health", FindingStatus.Critical, "8 pending sectors and 12 reallocated sectors", "sda"),
             new("hardware.battery", FindingStatus.Degraded, "Battery holds 58 % of its design capacity"),

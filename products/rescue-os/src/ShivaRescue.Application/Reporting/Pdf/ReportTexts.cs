@@ -92,7 +92,7 @@ public sealed class ReportTexts
         StatusColumn = "Result",
         DetailColumn = "Details",
         ReadOnlyStatement = "This diagnosis only read information. Nothing on your device was changed.",
-        NotCompletedStatement = "Not every check could be completed. The results below cover the checks that ran.",
+        NotCompletedStatement = "Some checks could not be measured or did not run. The results below cover the checks that ran.",
         NoAdvice = "No further action is needed based on these results.",
         NoFindings = "No results were recorded.",
         TechnicalNote = "Details are the technical measurements behind each result.",
@@ -121,7 +121,7 @@ public sealed class ReportTexts
         StatusColumn = "Resultaat",
         DetailColumn = "Details",
         ReadOnlyStatement = "Bij deze diagnose is alleen informatie gelezen. Er is niets op uw apparaat gewijzigd.",
-        NotCompletedStatement = "Niet alle controles konden worden voltooid. De resultaten hieronder gaan over de controles die zijn uitgevoerd.",
+        NotCompletedStatement = "Sommige controles konden niet worden gemeten of zijn niet uitgevoerd. De resultaten hieronder gaan over de controles die wel zijn uitgevoerd.",
         NoAdvice = "Op basis van deze resultaten is geen verdere actie nodig.",
         NoFindings = "Er zijn geen resultaten vastgelegd.",
         TechnicalNote = "De details zijn de technische metingen achter elk resultaat (in het Engels).",
@@ -164,6 +164,7 @@ public sealed class ReportTexts
         [FindingStatus.Degraded] = "Some components show wear. They still work, but see our advice below.",
         [FindingStatus.Repair] = "A repair is needed. See our advice below.",
         [FindingStatus.Critical] = "A serious problem was found. Protect your data first; see our advice below.",
+        [FindingStatus.Error] = "Not every check could be completed, so we cannot confirm that everything is in order.",
     };
 
     private static Dictionary<FindingStatus, string> DutchVerdicts => new()
@@ -174,6 +175,7 @@ public sealed class ReportTexts
         [FindingStatus.Degraded] = "Sommige onderdelen vertonen slijtage. Ze werken nog, maar lees ons advies hieronder.",
         [FindingStatus.Repair] = "Er is een reparatie nodig. Lees ons advies hieronder.",
         [FindingStatus.Critical] = "Er is een ernstig probleem gevonden. Bescherm eerst uw gegevens; lees ons advies hieronder.",
+        [FindingStatus.Error] = "Niet alle controles konden worden voltooid. Wij kunnen dus niet bevestigen dat alles in orde is.",
     };
 
     private static Dictionary<string, string> EnglishCheckTitles => new(StringComparer.Ordinal)

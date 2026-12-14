@@ -78,7 +78,7 @@ public sealed class MainWindowViewModelTests : IDisposable
         Assert.Equal("signed-intake-form", request.ConsentMethod);
         Assert.Equal("CUST-001", request.Customer);
         Assert.True(_vm.IsResults);
-        Assert.Equal(FindingStatus.Critical, _vm.WorstStatus);
+        Assert.Equal(FindingStatus.Critical, _vm.HeadlineStatus);
         Assert.Equal(4, _vm.Findings.Count);
         Assert.Equal("Disk health", _vm.Findings[0].Title);
         Assert.Single(_vm.NextSteps);
@@ -110,6 +110,22 @@ public sealed class MainWindowViewModelTests : IDisposable
         Assert.False(_vm.ConsentConfirmed);
         Assert.Equal(string.Empty, _vm.JobNumber);
         Assert.False(_vm.SaveDutchPdfCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task When_no_disk_could_be_checked_the_screen_does_not_say_no_problems()
+    {
+        Finding[] findings =
+        [
+            new("hardware.cpu", FindingStatus.Pass, "Intel Core i5"),
+            new("storage.health", FindingStatus.Error, "Health data not available: the read-only guard refused sda", "sda"),
+        ];
+        using var vm = new MainWindowViewModel(new FakeTechnicianService(findings: findings)) { JobNumber = "SC-2026-0142", ConsentConfirmed = true };
+
+        await vm.StartAsync();
+
+        Assert.Equal(FindingStatus.Error, vm.HeadlineStatus);
+        Assert.Equal(UiText.English.Report.Verdicts[FindingStatus.Error], vm.Verdict);
     }
 
     [Fact]

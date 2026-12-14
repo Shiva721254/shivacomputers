@@ -106,7 +106,7 @@
           <StackPanel>
             <TextBlock Classes="h1" Text="{Binding Text.ResultsHeading}" />
             <Border BorderThickness="6,0,0,0" Padding="12,6" Background="#F5F7FA"
-                    BorderBrush="{Binding WorstStatus, Converter={x:Static views:StatusBrushes.FromStatus}}">
+                    BorderBrush="{Binding HeadlineStatus, Converter={x:Static views:StatusBrushes.FromStatus}}">
               <TextBlock Text="{Binding Verdict}" FontWeight="SemiBold" TextWrapping="Wrap" />
             </Border>
 

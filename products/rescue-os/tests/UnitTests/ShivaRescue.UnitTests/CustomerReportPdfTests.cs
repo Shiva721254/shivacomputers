@@ -213,7 +213,44 @@ public class CustomerReportContentTests
     public void An_incomplete_run_says_so()
     {
         var pdf = SampleReports.Render(SampleReports.Create(SampleReports.Mixed(), outcome: WorkflowOutcome.Cancelled), ReportLanguage.English);
-        Assert.Contains("(Not every check could be completed.", pdf, StringComparison.Ordinal);
+        Assert.Contains("(Some checks could not be measured or did not run.", pdf, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(ReportLanguage.English, "(Not every check could be completed, so we cannot confirm that everything is in order.) Tj", "(No problems were found")]
+    [InlineData(ReportLanguage.Dutch, "(Niet alle controles konden worden voltooid. Wij kunnen dus niet bevestigen dat alles in orde is.) Tj", "(Er zijn geen problemen gevonden")]
+    public void When_no_disk_could_be_checked_the_headline_never_says_no_problems(ReportLanguage language, string incomplete, string allClear)
+    {
+        var findings = new[]
+        {
+            new Finding("hardware.cpu", FindingStatus.Pass, "Intel Core i5"),
+            new Finding("storage.inventory", FindingStatus.Detected, "Samsung SSD 860 EVO 500GB", "sda"),
+            new Finding("storage.health", FindingStatus.Error, "Health data not available: the read-only guard refused sda", "sda"),
+            new Finding("storage.health", FindingStatus.Error, "Health data not available: the read-only guard refused sdb", "sdb"),
+        };
+        var report = SampleReports.Create(findings);
+        var pdf = SampleReports.Render(report, language);
+
+        Assert.Equal(FindingStatus.Error, CustomerReportPdf.HeadlineStatus(report));
+        Assert.Contains(incomplete, pdf, StringComparison.Ordinal);
+        Assert.DoesNotContain(allClear, pdf, StringComparison.Ordinal);
+        Assert.Contains(ReportTexts.For(language).NotCompletedStatement[..30], pdf, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_real_problem_still_leads_the_headline_when_other_checks_could_not_run()
+    {
+        var report = SampleReports.Create(SampleReports.Mixed());
+
+        Assert.Equal(FindingStatus.Critical, CustomerReportPdf.HeadlineStatus(report));
+    }
+
+    [Fact]
+    public void A_stopped_workflow_without_errors_is_not_reported_as_all_clear()
+    {
+        var report = SampleReports.Create([new Finding("hardware.cpu", FindingStatus.Pass, "Intel Core i5")], outcome: WorkflowOutcome.Stopped);
+
+        Assert.Equal(FindingStatus.Error, CustomerReportPdf.HeadlineStatus(report));
     }
 }
 

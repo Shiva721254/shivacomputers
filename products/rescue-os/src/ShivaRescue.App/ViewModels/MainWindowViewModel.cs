@@ -156,9 +156,18 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
         private set => Set(ref _savedFile, value);
     }
 
-    public FindingStatus? WorstStatus => _result?.Report.WorstStatus;
+    /// <summary>
+    /// What the headline speaks for: the worst real problem, or "not every check could be completed" when a check
+    /// could not run. Never "no problems" about something that was not checked (same rule as the customer PDF).
+    /// </summary>
+    public FindingStatus? HeadlineStatus => _result?.Report switch
+    {
+        null => null,
+        { WorstStatus: >= FindingStatus.Degraded } report => report.WorstStatus,
+        var report => CustomerReportPdf.HeadlineStatus(report),
+    };
 
-    public string Verdict => _result is null ? string.Empty : Text.Report.Verdicts.GetValueOrDefault(_result.Report.WorstStatus, string.Empty);
+    public string Verdict => HeadlineStatus is { } status ? Text.Report.Verdicts[status] : string.Empty;
 
     public TechnicianHostInfo? Host => _service?.Info;
 
@@ -277,7 +286,7 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
         }
 
         Raise(nameof(Verdict));
-        Raise(nameof(WorstStatus));
+        Raise(nameof(HeadlineStatus));
     }
 
     private FindingItem ToItem(Finding finding) => new(
