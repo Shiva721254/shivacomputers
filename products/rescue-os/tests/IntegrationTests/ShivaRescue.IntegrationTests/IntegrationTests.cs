@@ -98,6 +98,22 @@ public class RepositoryConfigurationTests
 }
 
 /// <summary>Runs real processes through the executor (Linux/macOS only).</summary>
+public class SysfsIntegrationTests
+{
+    [Fact]
+    public void Sysfs_attributes_are_read_although_their_reported_size_is_wrong()
+    {
+        const string attribute = "/sys/devices/system/cpu/online";
+        if (!OperatingSystem.IsLinux() || !File.Exists(attribute))
+        {
+            return;
+        }
+
+        // sysfs reports 4096 bytes for this file but returns a few; a length-trusting read throws.
+        Assert.NotNull(new SystemRoot("/").ReadText(attribute));
+    }
+}
+
 public class ProcessExecutorIntegrationTests
 {
     private static (ProcessCommandExecutor Executor, MemoryAuditLog Audit, string Dir) Create(string extraTool = "")
