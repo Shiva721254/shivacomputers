@@ -1,0 +1,18 @@
+# Automated disk-safety self-test, used only by tests/SystemTests/test-vm.sh --auto.
+# Inert on every normal boot: it starts only when the kernel command line contains shiva.selftest=1,
+# and the script only ever touches the virtual test disk with serial SHIVATEST0001.
+[Unit]
+Description=Shiva Rescue OS disk-safety self-test (VM only)
+ConditionKernelCommandLine=shiva.selftest=1
+After=systemd-udev-settle.service multi-user.target
+Wants=systemd-udev-settle.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/shiva-selftest
+StandardOutput=tty
+StandardError=tty
+TTYPath=/dev/ttyS0
+
+[Install]
+WantedBy=multi-user.target

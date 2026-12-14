@@ -41,6 +41,8 @@ adapter maps its own data to the same metrics, and the same rule judges it.
 | Shared rules and remediation advice | ✅ |
 | CLI: `scan`, `workflow list/validate/run`, `devices`, `environment` | ✅ |
 | Kernel read-only guard for customer disks | ✅ tested on loop devices |
+| Device admission: no command on a disk that is not verified read-only; identity pinned per run | ✅ unit-tested (Stage A, pending review) |
+| Automated VM disk-safety test (`test-vm.sh --auto`) and CI job | ✍️ written; first run with the first ISO |
 | Debian live-build, ISO build, VM safety test, media assembly, CI | ✍️ written; first ISO build pending |
 | Windows PE build script | ✍️ written; not yet run |
 | Avalonia UI, network check, PDF report, job database | ⏭ Release 1 |
@@ -141,11 +143,12 @@ because the read-only guard only runs inside the live system.
 
 ```bash
 sudo build/Linux/build-iso.sh --hash-key-file ~/shiva-hash.key      # Debian 13, root
-tests/SystemTests/test-vm.sh out/shiva-rescue-os-0.2.0-amd64.iso --secure-boot
-build/BootableMedia/assemble-media.sh /media/$USER/SHIVA_DATA out/shiva-rescue-os-0.2.0-amd64.iso
+tests/SystemTests/test-vm.sh out/shiva-rescue-os-0.2.1-amd64.iso --auto            # unattended safety test
+tests/SystemTests/test-vm.sh out/shiva-rescue-os-0.2.1-amd64.iso --secure-boot     # interactive boot check
+build/BootableMedia/assemble-media.sh /media/$USER/SHIVA_DATA out/shiva-rescue-os-0.2.1-amd64.iso
 ```
 
-Or let CI build it: *Actions → CI → Run workflow → Build the live ISO*. Store the serial-hash key as the repository
+Or let CI build it: *Actions → rescue-os · CI → Run workflow → tick "Build the live ISO"*. This also runs the VM disk-safety test. Store the serial-hash key as the repository
 secret `SHIVA_HASH_KEY`.
 
 ## Safety rules for contributors

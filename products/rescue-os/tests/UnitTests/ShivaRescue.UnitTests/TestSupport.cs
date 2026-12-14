@@ -95,3 +95,18 @@ internal sealed class FakeSystem : IDisposable
 
     public void Dispose() => global::System.IO.Directory.Delete(Root, recursive: true);
 }
+
+/// <summary>Device admission with scripted answers; the last answer repeats. Records every check.</summary>
+internal sealed class FakeAdmission(params DeviceAdmissionResult[] answers) : IDeviceAdmission
+{
+    public static DeviceAdmissionResult Ok(string name = "sda", string serial = "S1") =>
+        DeviceAdmissionResult.Admit("verified", new DeviceIdentity(name, "8:0", 1000, serial));
+
+    public List<string> Checks { get; } = [];
+
+    public DeviceAdmissionResult Check(string devicePath)
+    {
+        Checks.Add(devicePath);
+        return answers.Length == 0 ? Ok() : answers[Math.Min(Checks.Count - 1, answers.Length - 1)];
+    }
+}
