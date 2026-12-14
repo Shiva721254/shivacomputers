@@ -86,11 +86,13 @@ public class ProcessCommandExecutorTests
         { "schema": "shiva.rescue.tools/1.0", "version": "1", "tools": [
           { "id": "smartctl", "platforms": ["linux"], "executable": "smartctl", "searchPaths": ["/nonexistent"],
             "safetyClass": "R", "maxTimeoutSeconds": 60, "allowedArguments": ["--all"], "devicePattern": "^/dev/sd[a-z]$" },
+          { "id": "true", "platforms": ["linux"], "executable": "true", "searchPaths": ["/usr/bin", "/bin"],
+            "safetyClass": "R", "maxTimeoutSeconds": 5, "allowedArguments": [], "devicePattern": "^/dev/sd[a-z]$" },
           { "id": "dism", "platforms": ["windows", "winpe"], "executable": "dism.exe", "searchPaths": ["C:\\Windows\\System32"],
             "safetyClass": "W", "maxTimeoutSeconds": 600, "allowedArguments": ["/Online"] } ] }
         """;
 
-    private static (ProcessCommandExecutor Executor, MemoryAuditLog Audit) Create(RepairJob? job)
+    private static (ProcessCommandExecutor Executor, MemoryAuditLog Audit) Create(RepairJob? job, IDeviceAdmission? admission = null)
     {
         var scope = new ExecutionScope();
         if (job is not null)
@@ -99,7 +101,7 @@ public class ProcessCommandExecutorTests
         }
 
         var audit = new MemoryAuditLog();
-        return (new ProcessCommandExecutor(ToolManifest.Parse(Manifest), new PermissionService(scope), audit, "linux"), audit);
+        return (new ProcessCommandExecutor(ToolManifest.Parse(Manifest), new PermissionService(scope), audit, admission ?? new FakeAdmission(), "linux"), audit);
     }
 
     private static CommandRequest Smart(string device = "/dev/sda") =>
@@ -149,6 +151,62 @@ public class ProcessCommandExecutorTests
         var result = await executor.ExecuteAsync(Smart("/dev/nvme0n1"), CancellationToken.None);
         Assert.Equal(CommandOutcome.Denied, result.Outcome);
         Assert.Contains("device pattern", result.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_device_that_is_not_admitted_is_denied_before_the_tool_is_looked_up()
+    {
+        var admission = new FakeAdmission(DeviceAdmissionResult.Refuse("sda is writable: the read-only guard failed or did not run."));
+        var (executor, audit) = Create(Fixtures.JobWithConsent(ConsentScope.Diagnose), admission);
+
+        var result = await executor.ExecuteAsync(Smart(), CancellationToken.None);
+
+        Assert.Equal(CommandOutcome.Denied, result.Outcome);
+        Assert.Contains("read-only guard", result.Message, StringComparison.Ordinal);
+        Assert.Equal("Denied", Assert.Single(audit.Events).Outcome);
+    }
+
+    [Fact]
+    public async Task A_device_whose_identity_changes_during_the_run_is_denied()
+    {
+        var admission = new FakeAdmission(FakeAdmission.Ok(serial: "S1"), FakeAdmission.Ok(serial: "OTHER"));
+        var (executor, _) = Create(Fixtures.JobWithConsent(ConsentScope.Diagnose), admission);
+
+        var first = await executor.ExecuteAsync(Smart(), CancellationToken.None);
+        var second = await executor.ExecuteAsync(Smart(), CancellationToken.None);
+
+        Assert.Equal(CommandOutcome.Unavailable, first.Outcome);
+        Assert.Equal(CommandOutcome.Denied, second.Outcome);
+        Assert.Contains("identity changed", second.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_result_is_discarded_when_the_device_changes_while_the_command_runs()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        var admission = new FakeAdmission(FakeAdmission.Ok(serial: "S1"), FakeAdmission.Ok(serial: "SWAPPED"));
+        var (executor, _) = Create(Fixtures.JobWithConsent(ConsentScope.Diagnose), admission);
+
+        var result = await executor.ExecuteAsync(new CommandRequest("x", "true", [CommandArgument.Device("/dev/sda")]) { Target = "/dev/sda" }, CancellationToken.None);
+
+        Assert.Equal(CommandOutcome.Denied, result.Outcome);
+        Assert.StartsWith("Result discarded", result.Message, StringComparison.Ordinal);
+        Assert.Equal(2, admission.Checks.Count);
+    }
+
+    [Fact]
+    public async Task Commands_without_a_device_target_skip_device_admission()
+    {
+        var admission = new FakeAdmission(DeviceAdmissionResult.Refuse("never"));
+        var (executor, _) = Create(Fixtures.JobWithConsent(ConsentScope.Diagnose), admission);
+
+        await executor.ExecuteAsync(new CommandRequest("x", "dism", [CommandArgument.Flag("/Online")]), CancellationToken.None);
+
+        Assert.Empty(admission.Checks);
     }
 }
 

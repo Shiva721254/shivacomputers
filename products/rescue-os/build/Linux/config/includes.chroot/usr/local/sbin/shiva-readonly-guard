@@ -1,7 +1,9 @@
 #!/bin/sh
-# Source-only partial hardening: labels never grant write permission.
-# No boot-medium exemption or topology safety is established by this guard.
-# The existing udev exclusions and missing diagnostic gate remain release blockers.
+# Sets a newly added block device read-only (ADR-07). Labels never grant write permission.
+# This guard is not the only line of defence: before any command touches a disk, the technician tool's
+# device admission (LinuxDeviceAdmission) re-reads sysfs and refuses a disk or partition that is not
+# read-only, or that has a stacked device (dm/LVM/md) on top. A failure here therefore blocks diagnostics
+# on that disk instead of passing silently. No boot-medium exemption or topology safety is claimed.
 set -eu
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
 export PATH

@@ -69,15 +69,24 @@ internal sealed class Composition
         var scope = new ExecutionScope();
         var audit = new ForwardingAuditLog();
         var permissions = new PermissionService(scope);
-        var executor = new ProcessCommandExecutor(manifest, permissions, audit, EnvironmentService.ManifestPlatform(host.Platform), configuration.ToolsRoot);
+        var system = new SystemRoot(options.Root);
+        var executor = new ProcessCommandExecutor(manifest, permissions, audit, CreateAdmission(host, system), EnvironmentService.ManifestPlatform(host.Platform), configuration.ToolsRoot);
 
         var platform = host.Platform switch
         {
-            HostPlatform.Linux or HostPlatform.LinuxRescue => LinuxPlatform.Create(environment, new SystemRoot(options.Root), executor, hasher),
+            HostPlatform.Linux or HostPlatform.LinuxRescue => LinuxPlatform.Create(environment, system, executor, hasher),
             _ => UnsupportedPlatform.Create(environment, host.Description),
         };
 
         var engine = new WorkflowEngine(ActionSet.CreateRegistry(), audit);
         return new Composition(configuration, host, scope, audit, platform, engine, developmentKey);
     }
+
+    /// <summary>The rescue live system enforces read-only customer disks; a development Linux host only observes.</summary>
+    private static IDeviceAdmission CreateAdmission(HostEnvironment host, SystemRoot system) => host.Platform switch
+    {
+        HostPlatform.LinuxRescue => new LinuxDeviceAdmission(system, enforceReadOnly: true),
+        HostPlatform.Linux => new LinuxDeviceAdmission(system, enforceReadOnly: false),
+        _ => new NoDeviceAdmission(host.Description),
+    };
 }

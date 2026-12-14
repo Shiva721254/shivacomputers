@@ -2,6 +2,25 @@
 
 All notable changes are recorded here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased] - Stage A: safety close-out (December 2026)
+
+### Added
+- **Device admission** (`IDeviceAdmission`, `LinuxDeviceAdmission`): before and after every command scoped to a
+  device, the executor checks sysfs. In the rescue system a disk is refused unless the disk and all its partitions
+  report `ro = 1` and nothing is stacked on top (dm/LVM/md). A guard failure now blocks diagnostics on that disk.
+- **Device identity pinning**: the executor remembers each device's identity (major:minor, size, serial/WWID) when
+  first seen in a run. A later mismatch is refused, and a result from a device that changed mid-command is discarded.
+- Hosts without a device adapter get `NoDeviceAdmission` (refuses every device); a development Linux host
+  admits writable disks but says so in the audit record. There is no permissive default.
+- **Automated VM disk-safety test**: `test-vm.sh --auto` boots the ISO unattended with a throw-away disk; the guest
+  self-test (`shiva-selftest`, only with `shiva.selftest=1`) runs a scan and a deliberate raw write, and prints
+  evidence on the serial console. PASS needs: diagnostic completed, write refused, hash unchanged.
+  `--negative-control` proves the test detects a write.
+- CI (`rescue-os-ci.yml`): manual "Build the live ISO" input restored, plus a VM disk-safety job that runs both modes.
+
+### Changed
+- The rescue system is detected by the live medium **or** `/etc/shiva-rescue/build-info`, so enforcement fails safe.
+
 ## [0.2.1] - 2026-11-15 (Windows development)
 
 ### Fixed
