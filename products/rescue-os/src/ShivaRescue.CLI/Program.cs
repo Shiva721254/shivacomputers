@@ -1,12 +1,8 @@
-using System.Globalization;
 using System.Reflection;
-using ShivaRescue.Application.Reporting;
 using ShivaRescue.Application.Workflows;
 using ShivaRescue.CLI;
 using ShivaRescue.Domain;
-using ShivaRescue.Infrastructure.Audit;
-using ShivaRescue.Infrastructure.Configuration;
-using ShivaRescue.Infrastructure.Workflows;
+using ShivaRescue.Hosting;
 
 var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.0.0";
 var options = CliOptions.Parse(args);
@@ -29,10 +25,10 @@ switch (options.Command)
         return ExitCodes.Ok;
 }
 
-Composition app;
+RescueHost app;
 try
 {
-    app = Composition.Build(options);
+    app = RescueHost.Build(new HostOptions(options.ConfigDir, options.Root));
 }
 catch (UnauthorizedAccessException)
 {
@@ -66,7 +62,7 @@ switch (options.Command)
 
     case "workflow" when options.Positional.Count >= 3 && options.Positional[1] == "validate":
     {
-        var loaded = FindWorkflow(app, options.Positional[2]);
+        var loaded = app.FindWorkflow(options.Positional[2]);
         var errors = loaded.Definition is null ? loaded.Errors : WorkflowValidator.Validate(loaded.Definition, app.Engine.Registry).Errors;
         view.Validation(loaded.Source, errors);
         return errors.Count == 0 ? ExitCodes.Ok : ExitCodes.NotCompleted;
@@ -83,9 +79,9 @@ switch (options.Command)
         return ExitCodes.Usage;
 }
 
-async Task<int> RunWorkflowAsync(Composition app, string workflowRef)
+async Task<int> RunWorkflowAsync(RescueHost app, string workflowRef)
 {
-    var loaded = FindWorkflow(app, workflowRef);
+    var loaded = app.FindWorkflow(workflowRef);
     if (loaded.Definition is null)
     {
         view.Validation(loaded.Source, loaded.Errors);
@@ -95,30 +91,13 @@ async Task<int> RunWorkflowAsync(Composition app, string workflowRef)
     if (options.Job is not { } jobNumber || options.Consent is null)
     {
         Console.Error.WriteLine("A workflow reads from the customer's device and needs a job and recorded consent:");
-        Console.Error.WriteLine("  --job SC-2026-0142 --consent signed-intake-form   [--customer CUST-001] [--allow-copy]");
+        Console.Error.WriteLine("  --job SC-2026-0142 --consent signed-intake-form   [--customer CUST-001] [--allow-copy] [--pdf nl|en]");
         return ExitCodes.Usage;
     }
 
-    var now = DateTimeOffset.UtcNow;
-    var job = new RepairJob(jobNumber, options.Customer, now);
-    job.RecordConsent(new ConsentRecord(ConsentScope.Diagnose, options.Customer, options.Consent, now, now.AddHours(24)));
-    if (options.AllowCopy)
-    {
-        job.RecordConsent(new ConsentRecord(ConsentScope.CopyData, options.Customer, options.Consent, now, now.AddHours(24)));
-    }
-
-    job.Advance(now); // Intake → Diagnose, which requires the consent recorded above.
-    app.Scope.Begin(job);
-
-    var reportsDir = Path.Combine(options.ReportsDir ?? ConfigurationService.DefaultReportsDirectory(), jobNumber.Value);
-    var auditLog = new JsonLinesAuditLog(Path.Combine(reportsDir, "audit.jsonl"));
-    app.Audit.Target = auditLog;
-    auditLog.Record(new ShivaRescue.Application.Abstractions.AuditEvent(now, "consent", "intake")
-    {
-        JobId = jobNumber.Value,
-        Decision = $"Diagnose{(options.AllowCopy ? ", CopyData" : string.Empty)}",
-        Detail = "method: " + options.Consent,
-    });
+    // The same job lifecycle as the technician app: consent, audit log, guarded engine, stored report.
+    var session = new DiagnosticSession(app, version);
+    var prepared = session.Start(new DiagnosticJobRequest(jobNumber, options.Customer, options.Consent, options.AllowCopy, options.ReportsDir));
 
     using var cancel = new CancellationTokenSource();
     Console.CancelKeyPress += (_, e) =>
@@ -127,37 +106,20 @@ async Task<int> RunWorkflowAsync(Composition app, string workflowRef)
         cancel.Cancel();
     };
 
-    view.Header(version, job, loaded.Definition, app);
-    var context = new WorkflowContext(job, app.Platform, loaded.Definition);
-    var run = await app.Engine.RunAsync(context, new Progress<StepProgress>(view.Step), cancel.Token);
-
-    var report = new DiagnosticReport(jobNumber, $"{app.Host.Platform.ToString().ToLowerInvariant()}/shiva-rescue-{version}", run);
-    view.Report(report);
-
-    var reportFile = Path.Combine(reportsDir, $"{run.WorkflowId}-{run.StartedAt.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)}.json");
-    await using (var file = File.Create(reportFile))
+    view.Header(version, prepared.Job, loaded.Definition, app);
+    var result = await session.RunAsync(prepared, loaded.Definition, new Progress<StepProgress>(view.Step), cancel.Token);
+    view.Report(result.Report);
+    view.Saved(result.JsonReportPath, result.AuditLogPath);
+    if (options.Pdf is { } language)
     {
-        ReportJsonWriter.Write(report, file);
+        Console.WriteLine($"PDF:       {session.SavePdf(result, language)}");
     }
 
-    view.Saved(reportFile, auditLog.FilePath);
-
-    return run.Outcome switch
+    return result.Report.Run.Outcome switch
     {
         WorkflowOutcome.Cancelled => ExitCodes.Cancelled,
         WorkflowOutcome.Invalid or WorkflowOutcome.Blocked or WorkflowOutcome.Stopped => ExitCodes.NotCompleted,
         WorkflowOutcome.Routed => ExitCodes.Attention,
-        _ => report.WorstStatus == FindingStatus.Critical ? ExitCodes.Attention : ExitCodes.Ok,
+        _ => result.Report.WorstStatus == FindingStatus.Critical ? ExitCodes.Attention : ExitCodes.Ok,
     };
-}
-
-static LoadedWorkflow FindWorkflow(Composition app, string reference)
-{
-    if (reference.EndsWith(".json", StringComparison.OrdinalIgnoreCase) && File.Exists(reference))
-    {
-        return WorkflowJsonLoader.LoadFile(reference);
-    }
-
-    return app.Configuration.LoadWorkflows().FirstOrDefault(w => w.Definition?.WorkflowId == reference)
-        ?? new LoadedWorkflow(reference, null, [$"No workflow '{reference}' in {app.Configuration.WorkflowsDirectory}."]);
 }

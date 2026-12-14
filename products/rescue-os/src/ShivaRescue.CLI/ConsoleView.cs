@@ -5,6 +5,7 @@ using ShivaRescue.Application.Rules;
 using ShivaRescue.Application.Security;
 using ShivaRescue.Application.Workflows;
 using ShivaRescue.Domain;
+using ShivaRescue.Hosting;
 using ShivaRescue.Infrastructure.Workflows;
 
 namespace ShivaRescue.CLI;
@@ -20,8 +21,9 @@ internal sealed class ConsoleView(TextWriter output, bool useColor)
         Shiva Rescue OS technician tool {version}
 
         Usage:
-          shiva-rescue scan --job SC-2026-0142 --consent signed-intake-form [--customer CUST-001]
+          shiva-rescue scan --job SC-2026-0142 --consent signed-intake-form [--customer CUST-001] [--pdf nl|en]
               Run the full read-only diagnostics workflow. Exit code 2 = critical finding.
+              --pdf also writes the customer PDF report in Dutch (nl) or English (en).
           shiva-rescue workflow list
           shiva-rescue workflow validate <workflow-id | file.json>
           shiva-rescue workflow run <workflow-id> --job ... --consent ... [--allow-copy]
@@ -38,7 +40,7 @@ internal sealed class ConsoleView(TextWriter output, bool useColor)
         customer disk; actions that would are reported as not available.
         """);
 
-    public void Environment(Composition app, string version)
+    public void Environment(RescueHost app, string version)
     {
         output.WriteLine($"{Style(Bold)}shiva-rescue {version}{Style(Reset)}");
         output.WriteLine($"Host:           {app.Host.Platform} · {app.Host.Description}");
@@ -48,7 +50,7 @@ internal sealed class ConsoleView(TextWriter output, bool useColor)
         output.WriteLine($"Serial hashing: {(app.DevelopmentKey ? Color("33", "development key (install /etc/shiva-rescue/hash.key)") : "installation key")}");
     }
 
-    public void Header(string version, RepairJob job, WorkflowDefinition workflow, Composition app)
+    public void Header(string version, RepairJob job, WorkflowDefinition workflow, RescueHost app)
     {
         output.WriteLine($"{Style(Bold)}Shiva Rescue OS · {workflow.Name}{Style(Reset)} {Style(Dim)}v{version} · workflow {workflow.WorkflowId} {workflow.Version} · job {job.Number}{Style(Reset)}");
         output.WriteLine($"{Style(Dim)}Host: {app.Host.Platform} · {app.AdapterSet}{Style(Reset)}");

@@ -4,10 +4,13 @@
     <Project Path="src/ShivaRescue.Application/ShivaRescue.Application.csproj" />
     <Project Path="src/ShivaRescue.Infrastructure/ShivaRescue.Infrastructure.csproj" />
     <Project Path="src/ShivaRescue.Adapters.Linux/ShivaRescue.Adapters.Linux.csproj" />
+    <Project Path="src/ShivaRescue.Hosting/ShivaRescue.Hosting.csproj" />
     <Project Path="src/ShivaRescue.CLI/ShivaRescue.CLI.csproj" />
+    <Project Path="src/ShivaRescue.App/ShivaRescue.App.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/UnitTests/ShivaRescue.UnitTests/ShivaRescue.UnitTests.csproj" />
     <Project Path="tests/IntegrationTests/ShivaRescue.IntegrationTests/ShivaRescue.IntegrationTests.csproj" />
+    <Project Path="tests/AppTests/ShivaRescue.AppTests/ShivaRescue.AppTests.csproj" />
   </Folder>
 </Solution>

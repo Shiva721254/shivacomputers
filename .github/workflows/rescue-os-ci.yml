@@ -25,6 +25,10 @@ defaults:
 permissions:
   contents: read
 
+env:
+  # The technician app uses Avalonia, whose build task sends anonymous build telemetry unless this is set.
+  AVALONIA_TELEMETRY_OPTOUT: "1"
+
 concurrency:
   group: rescue-os-ci-${{ github.ref }}
   cancel-in-progress: true

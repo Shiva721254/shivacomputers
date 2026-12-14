@@ -17,7 +17,10 @@ only and is not sold or given to third parties (development plan, section 9).
 | Memtest86+ | Debian | GPL-2.0 | Memory test (boot menu) | R0 | ☐ |
 | GRUB, shim-signed | Debian | GPL-3.0+ / BSD-2-Clause | UEFI and Secure Boot | R1 | ☐ |
 | Ventoy | ventoy.net | GPL-3.0 | Prototype media only | R0 | ☐ |
-| Avalonia UI | NuGet | MIT | Technician GUI | R1 | ☐ |
+| Avalonia UI (incl. Avalonia.LinuxFramebuffer for kiosk mode) | NuGet, 12.2.1 | MIT | Technician GUI | R1 | ☐ |
+| SkiaSharp, HarfBuzzSharp (native, pulled in by Avalonia) | NuGet | MIT | GUI rendering and text shaping | R1 | ☐ |
+| Inter font (Avalonia.Fonts.Inter) | NuGet, 12.2.1 | Package MIT; embedded Inter font SIL Open Font License 1.1 | GUI font | R1 | ☐ |
+| Avalonia.BuildServices | NuGet (pulled in by Avalonia) | MIT | Build only (not shipped); sends anonymous build telemetry unless `AVALONIA_TELEMETRY_OPTOUT=1` | R1 | n/a |
 | Windows PE + ADK | Microsoft | Microsoft licence terms | Windows repair (R2) | R2 | ☐ |
 | GNU ddrescue | Debian | GPL-3.0+ | Imaging failing disks | R2 | ☐ |
 | TestDisk / PhotoRec | Debian | GPL-2.0+ | File recovery | R2 | ☐ |

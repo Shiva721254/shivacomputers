@@ -16,3 +16,4 @@ Each record captures one decision, why it was made, and what follows from it.
 | [0010](0010-workflows-are-versioned-json-over-a-controlled-action-catalog.md) | Workflows are versioned JSON over a controlled action catalog | Accepted |
 | [0011](0011-explicit-capability-results-configuration-from-the-image-only.md) | Explicit capability results; configuration from the image only | Accepted |
 | [0012](0012-one-command-executor-with-a-tool-manifest.md) | One command executor with a tool manifest | Accepted |
+| [0013](0013-one-shared-host-layer-and-a-built-in-pdf-writer.md) | One shared host layer for every user interface; a built-in PDF writer | Proposed |

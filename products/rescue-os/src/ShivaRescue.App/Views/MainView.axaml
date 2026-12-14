@@ -1,0 +1,160 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ShivaRescue.App.ViewModels"
+             xmlns:views="using:ShivaRescue.App.Views"
+             x:Class="ShivaRescue.App.Views.MainView"
+             x:DataType="vm:MainWindowViewModel"
+             Background="#F5F7FA">
+
+  <UserControl.Styles>
+    <Style Selector="TextBlock.h1">
+      <Setter Property="FontSize" Value="22" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="0,0,0,8" />
+    </Style>
+    <Style Selector="TextBlock.h2">
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="0,16,0,6" />
+    </Style>
+    <Style Selector="TextBlock.label">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="0,12,0,4" />
+    </Style>
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="White" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="BorderBrush" Value="#D9DEE5" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Padding" Value="24" />
+    </Style>
+  </UserControl.Styles>
+
+  <DockPanel>
+    <!-- Brand bar -->
+    <Border DockPanel.Dock="Top" Background="#19416F" Padding="20,12">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <TextBlock Text="Shiva Rescue OS" Foreground="White" FontSize="18" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding VersionLabel}" Foreground="#B9C8DA" VerticalAlignment="Bottom" />
+        </StackPanel>
+        <Button Grid.Column="1" Content="{Binding Text.SwitchLanguage}" Command="{Binding SwitchLanguageCommand}" />
+      </Grid>
+    </Border>
+
+    <!-- What this machine is, and whether customer disks are protected -->
+    <Border DockPanel.Dock="Top" Padding="20,8" IsVisible="{Binding Host, Converter={x:Static ObjectConverters.IsNotNull}}"
+            Background="{Binding HostIsSafe, Converter={x:Static views:StatusBrushes.HostBanner}}">
+      <StackPanel>
+        <TextBlock Text="{Binding HostBanner}" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <ItemsControl ItemsSource="{Binding HostWarnings}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="x:String">
+              <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="#6B4A00" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Border>
+
+    <ScrollViewer Padding="20">
+      <StackPanel MaxWidth="980" Spacing="12">
+
+        <Border Classes="card" Background="#FDECEC" BorderBrush="#E9A3A3" Padding="14,10" IsVisible="{Binding HasMessage}">
+          <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Foreground="#8A1116" />
+        </Border>
+
+        <!-- 1. Intake: job and consent before anything reads from the device -->
+        <Border Classes="card" IsVisible="{Binding IsIntake}">
+          <StackPanel>
+            <TextBlock Classes="h1" Text="{Binding Text.IntakeHeading}" />
+            <TextBlock Text="{Binding Text.IntakeHelp}" TextWrapping="Wrap" Foreground="#4A5260" />
+            <TextBlock Classes="label" Text="{Binding Text.JobNumber}" />
+            <TextBox Text="{Binding JobNumber}" PlaceholderText="{Binding Text.JobNumberHint}" MaxWidth="320" HorizontalAlignment="Left" Width="320" />
+            <TextBlock Classes="label" Text="{Binding Text.Customer}" />
+            <TextBox Text="{Binding Customer}" PlaceholderText="{Binding Text.CustomerHint}" Width="320" HorizontalAlignment="Left" />
+            <TextBlock Classes="label" Text="{Binding Text.ConsentMethod}" />
+            <ComboBox ItemsSource="{x:Static vm:MainWindowViewModel.ConsentMethods}" SelectedItem="{Binding ConsentMethod}" Width="320" />
+            <CheckBox Margin="0,16,0,0" IsChecked="{Binding ConsentConfirmed}">
+              <TextBlock Text="{Binding Text.ConsentConfirm}" TextWrapping="Wrap" />
+            </CheckBox>
+            <Button Margin="0,20,0,0" Classes="accent" Content="{Binding Text.Start}" Command="{Binding StartCommand}" Padding="18,8" />
+          </StackPanel>
+        </Border>
+
+        <!-- 2. Running: one line per workflow step -->
+        <Border Classes="card" IsVisible="{Binding IsRunning}">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="h1" Text="{Binding Text.RunningHeading}" />
+            <ProgressBar IsIndeterminate="True" />
+            <ItemsControl ItemsSource="{Binding Steps}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:StepItem">
+                  <Grid ColumnDefinitions="320,*" Margin="0,3">
+                    <TextBlock Text="{Binding Label}" />
+                    <TextBlock Grid.Column="1" Text="{Binding Status}" Foreground="#4A5260" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Content="{Binding Text.Cancel}" Command="{Binding CancelCommand}" HorizontalAlignment="Left" />
+          </StackPanel>
+        </Border>
+
+        <!-- 3. Results: verdict, findings, technician next steps, customer PDF -->
+        <Border Classes="card" IsVisible="{Binding IsResults}">
+          <StackPanel>
+            <TextBlock Classes="h1" Text="{Binding Text.ResultsHeading}" />
+            <Border BorderThickness="6,0,0,0" Padding="12,6" Background="#F5F7FA"
+                    BorderBrush="{Binding WorstStatus, Converter={x:Static views:StatusBrushes.FromStatus}}">
+              <TextBlock Text="{Binding Verdict}" FontWeight="SemiBold" TextWrapping="Wrap" />
+            </Border>
+
+            <TextBlock Classes="h2" Text="{Binding Text.FindingsHeading}" />
+            <ItemsControl ItemsSource="{Binding Findings}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:FindingItem">
+                  <Border BorderBrush="#E3E7EC" BorderThickness="0,0,0,1" Padding="0,6">
+                    <Grid ColumnDefinitions="150,210,*">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Ellipse Width="10" Height="10" VerticalAlignment="Center"
+                                 Fill="{Binding Status, Converter={x:Static views:StatusBrushes.FromStatus}}" />
+                        <TextBlock Text="{Binding StatusName}" FontWeight="SemiBold" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="1">
+                        <TextBlock Text="{Binding Title}" />
+                        <TextBlock Text="{Binding Target}" Foreground="#6B7380" FontSize="12"
+                                   IsVisible="{Binding Target, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="2" Text="{Binding Summary}" TextWrapping="Wrap" Foreground="#2F3540" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock Classes="h2" Text="{Binding Text.NextStepsHeading}" />
+            <ItemsControl ItemsSource="{Binding NextSteps}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <TextBlock Text="{Binding StringFormat='• {0}'}" TextWrapping="Wrap" Margin="0,2" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <WrapPanel Margin="0,20,0,0">
+              <Button Classes="accent" Content="{Binding Text.SavePdfDutch}" Command="{Binding SaveDutchPdfCommand}" Margin="0,0,8,8" />
+              <Button Content="{Binding Text.SavePdfEnglish}" Command="{Binding SaveEnglishPdfCommand}" Margin="0,0,8,8" />
+              <Button Content="{Binding Text.NewJob}" Command="{Binding NewJobCommand}" Margin="0,0,8,8" />
+            </WrapPanel>
+            <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding SavedFile, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <TextBlock Text="{Binding Text.Saved}" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding SavedFile}" Foreground="#4A5260" TextWrapping="Wrap" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>
