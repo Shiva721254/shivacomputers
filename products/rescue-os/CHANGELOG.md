@@ -18,6 +18,13 @@ All notable changes are recorded here. Versions follow [Semantic Versioning](htt
   `--negative-control` proves the test detects a write.
 - CI (`rescue-os-ci.yml`): manual "Build the live ISO" input restored, plus a VM disk-safety job that runs both modes.
 
+### Fixed
+- Every sysfs read failed on real hardware: sysfs reports 4096 bytes per attribute but returns fewer, so
+  `File.ReadAllBytes` threw and `SystemRoot` treated the attribute as missing. Device admission therefore refused
+  even a correctly read-only disk (first VM safety run, CI run #8), and the hardware, firmware and battery
+  adapters silently lost data. `SystemRoot` now reads to end of file without trusting the length.
+- The VM self-test also prints the refusal reason (`SMARTCTL-DETAIL`), so a failed run explains itself.
+
 ### Changed
 - The rescue system is detected by the live medium **or** `/etc/shiva-rescue/build-info`, so enforcement fails safe.
 

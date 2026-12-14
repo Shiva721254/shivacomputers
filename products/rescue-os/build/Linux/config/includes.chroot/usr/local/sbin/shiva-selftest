@@ -56,9 +56,12 @@ reports=/run/shiva-selftest
 mkdir -p "$reports"
 shiva-rescue scan --job SC-2026-9999 --consent vm-selftest --reports "$reports" --no-color >/dev/null 2>&1
 say "SCAN-EXIT=$?"
-outcome=$(grep -h '"tool":"smartctl"' "$reports"/SC-2026-9999/audit.jsonl 2>/dev/null \
-    | grep "\"target\":\"/dev/$disk\"" | sed -n 's/.*"outcome":"\([A-Za-z]*\)".*/\1/p' | tail -n 1)
+record=$(grep -h '"tool":"smartctl"' "$reports"/SC-2026-9999/audit.jsonl 2>/dev/null \
+    | grep "\"target\":\"/dev/$disk\"" | tail -n 1)
+outcome=$(printf '%s\n' "$record" | sed -n 's/.*"outcome":"\([A-Za-z]*\)".*/\1/p')
 say "SMARTCTL-OUTCOME=${outcome:-none}"
+# The reason the tool gave (for a refusal), so a failed run explains itself in the CI log.
+say "SMARTCTL-DETAIL=$(printf '%s\n' "$record" | sed -n 's/.*"detail":"\([^"]*\)".*/\1/p')"
 
 # A deliberate write of one block of zeroes, straight to the device. It must be refused by the kernel.
 if dd if=/dev/zero of="/dev/$disk" bs=4096 count=1 oflag=direct conv=notrunc status=none 2>/run/shiva-dd.err; then
