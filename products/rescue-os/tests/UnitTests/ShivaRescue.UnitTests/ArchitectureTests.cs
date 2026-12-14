@@ -35,6 +35,10 @@ public class ArchitectureTests
         DependsOnlyOn(typeof(LinuxPlatform).Assembly, "ShivaRescue.Application", "ShivaRescue.Domain");
 
     [Fact]
+    public void Hosting_is_the_only_shared_composition_root() =>
+        DependsOnlyOn(typeof(Hosting.RescueHost).Assembly, "ShivaRescue.Adapters.Linux", "ShivaRescue.Application", "ShivaRescue.Domain", "ShivaRescue.Infrastructure");
+
+    [Fact]
     public void Adapters_and_infrastructure_do_not_know_each_other() =>
         Assert.DoesNotContain("ShivaRescue.Infrastructure", ProjectReferences(typeof(LinuxPlatform).Assembly));
 

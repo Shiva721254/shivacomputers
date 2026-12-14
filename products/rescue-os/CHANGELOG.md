@@ -2,7 +2,23 @@
 
 All notable changes are recorded here. Versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased] - Stage A: safety close-out (December 2026)
+## [Unreleased] - Stage C groundwork: technician app and customer report (December 2026)
+
+### Added
+- **`ShivaRescue.Hosting`**: the one composition root (`RescueHost`, moved from the CLI) and the job lifecycle
+  (`DiagnosticSession`: consent → audit log → guarded engine → JSON report → PDF), shared by the CLI and the app.
+  `ITechnicianService` is the app's only door to the engine (ADR-0013).
+- **Customer PDF report** in Dutch and English (`Application/Reporting/Pdf`): built-in PDF 1.4 writer (Helvetica,
+  WinAnsi, no dependencies, deterministic), verdict, results per component with coloured status, customer advice,
+  page numbers. Technician-only items (test environment, guard status, routing) are left out; all engine text is
+  redacted. The "nothing was changed" sentence appears only when every step that ran was a read action.
+- CLI `scan --pdf nl|en`.
+- **Avalonia technician app skeleton** (`ShivaRescue.App`, Avalonia 12.2.1): intake with consent, progress, results,
+  save customer PDF, NL/EN switch, host banner; `--drm` for full-screen use without a desktop.
+- Tests: PDF structure and content, NL/EN parity, shared session end to end, app view model, the app's dependency
+  rule, and headless rendering of every screen (`tests/AppTests`, xUnit v3).
+
+## Stage A: safety close-out (December 2026, merged)
 
 ### Added
 - **Device admission** (`IDeviceAdmission`, `LinuxDeviceAdmission`): before and after every command scoped to a

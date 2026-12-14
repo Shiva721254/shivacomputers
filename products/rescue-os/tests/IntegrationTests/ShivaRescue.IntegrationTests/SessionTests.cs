@@ -1,0 +1,85 @@
+using System.Text.Json;
+using ShivaRescue.Application.Reporting.Pdf;
+using ShivaRescue.Domain;
+using ShivaRescue.Hosting;
+
+namespace ShivaRescue.IntegrationTests;
+
+/// <summary>
+/// The shared job lifecycle on the machine running the tests, with the shipped configuration: the same path the
+/// CLI and the technician app take (consent → audit log → guarded engine → JSON report → customer PDF).
+/// </summary>
+public sealed class SessionTests : IDisposable
+{
+    private readonly string _work = Directory.CreateTempSubdirectory("shiva-session-").FullName;
+
+    public void Dispose() => Directory.Delete(_work, recursive: true);
+
+    [Fact]
+    public async Task A_job_records_consent_runs_and_stores_json_audit_and_both_pdfs()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        var service = new TechnicianService(RescueHost.Build(new HostOptions(ConfigurationCopy())), "0.0.0-test");
+        var result = await service.RunDiagnosticsAsync(Request(), progress: null, CancellationToken.None);
+        var dutch = service.SavePdf(result, ReportLanguage.Dutch);
+        var english = service.SavePdf(result, ReportLanguage.English);
+
+        Assert.Equal(Path.Combine(_work, "reports", "SC-2026-9002"), result.ReportsDirectory);
+        using var json = JsonDocument.Parse(await File.ReadAllTextAsync(result.JsonReportPath));
+        Assert.Equal("SC-2026-9002", json.RootElement.GetProperty("jobId").GetString());
+        Assert.EndsWith("-nl.pdf", dutch, StringComparison.Ordinal);
+        Assert.StartsWith("%PDF-1.4", await File.ReadAllTextAsync(english), StringComparison.Ordinal);
+        AssertAudited(await File.ReadAllLinesAsync(result.AuditLogPath));
+    }
+
+    private static void AssertAudited(string[] audit)
+    {
+        Assert.Contains(audit, line => line.Contains("\"consent\"", StringComparison.Ordinal) && line.Contains("signed-intake-form", StringComparison.Ordinal));
+        Assert.Contains(audit, line => line.Contains("\"command\"", StringComparison.Ordinal) && line.Contains("lsblk", StringComparison.Ordinal));
+        Assert.Equal(2, audit.Count(line => line.Contains("customer-pdf", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void The_host_on_a_development_machine_says_disks_are_not_enforced_read_only()
+    {
+        if (!OperatingSystem.IsLinux() || File.Exists("/etc/shiva-rescue/build-info") || Directory.Exists("/run/live/medium"))
+        {
+            return;
+        }
+
+        var info = new TechnicianService(RescueHost.Build(new HostOptions(ConfigurationCopy())), "0.0.0-test").Info;
+
+        Assert.False(info.EnforcesReadOnlyDisks);
+        Assert.True(info.HasAdapters);
+    }
+
+    [Fact]
+    public void A_missing_consent_method_is_refused_before_anything_runs()
+    {
+        var session = new DiagnosticSession(RescueHost.Build(new HostOptions(ConfigurationCopy())), "0.0.0-test");
+
+        Assert.Throws<ArgumentException>(() => session.Start(Request() with { ConsentMethod = " " }));
+        Assert.False(Directory.Exists(Path.Combine(_work, "reports")));
+    }
+
+    private DiagnosticJobRequest Request() =>
+        new(JobNumber.Create(2026, 9002), "TEST", "signed-intake-form", ReportsRoot: Path.Combine(_work, "reports"));
+
+    /// <summary>The shipped tool manifest and workflows, in the layout the published tool uses.</summary>
+    private string ConfigurationCopy()
+    {
+        var config = Directory.CreateDirectory(Path.Combine(_work, "Configuration"));
+        var workflows = config.CreateSubdirectory("workflows");
+        File.Copy(Repo.Path("configuration", "tool-manifest.json"), Path.Combine(config.FullName, "tool-manifest.json"), overwrite: true);
+        foreach (var file in Directory.GetFiles(Repo.Path("workflows"), "*.json"))
+        {
+            File.Copy(file, Path.Combine(workflows.FullName, Path.GetFileName(file)), overwrite: true);
+        }
+
+        return config.FullName;
+    }
+}
