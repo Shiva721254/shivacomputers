@@ -7,7 +7,7 @@ namespace ShivaRescue.Infrastructure.Platform;
 /// Every call returns an explicit Unsupported result; nothing falls back to another method.
 /// </summary>
 public sealed class UnsupportedPlatform(string hostName) :
-    IHardwareInventory, IFirmwareSecurity, IPowerDiagnostics, IStorageDiagnostics, ILicensingDiagnostics
+    IHardwareInventory, IFirmwareSecurity, IPowerDiagnostics, IStorageDiagnostics, ILicensingDiagnostics, INetworkDiagnostics
 {
     private string Reason => $"Not implemented for {hostName} in this release.";
 
@@ -29,9 +29,12 @@ public sealed class UnsupportedPlatform(string hostName) :
     public Task<CapabilityResult<OemKeyInfo>> GetOemKeyAsync(CancellationToken cancellationToken) =>
         Task.FromResult(Capability.Unsupported<OemKeyInfo>(Reason));
 
+    public Task<CapabilityResult<NetworkReport>> GetNetworkAsync(CancellationToken cancellationToken) =>
+        Task.FromResult(Capability.Unsupported<NetworkReport>(Reason));
+
     public static PlatformServices Create(IEnvironmentService environment, string hostName)
     {
         var adapter = new UnsupportedPlatform(hostName);
-        return new PlatformServices(environment, adapter, adapter, adapter, adapter, adapter);
+        return new PlatformServices(environment, adapter, adapter, adapter, adapter, adapter, adapter);
     }
 }

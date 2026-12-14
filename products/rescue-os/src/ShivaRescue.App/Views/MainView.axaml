@@ -82,6 +82,24 @@
           </StackPanel>
         </Border>
 
+        <!-- Saved jobs: choose one to run a second diagnosis for the same customer -->
+        <Border Classes="card" IsVisible="{Binding ShowRecentJobs}">
+          <StackPanel>
+            <TextBlock Classes="h2" Margin="0,0,0,4" Text="{Binding Text.RecentJobsHeading}" />
+            <TextBlock Text="{Binding Text.RecentJobsHelp}" TextWrapping="Wrap" Foreground="#4A5260" Margin="0,0,0,8" />
+            <ListBox ItemsSource="{Binding RecentJobs}" SelectedItem="{Binding SelectedRecentJob}" Background="Transparent">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:RecentJobItem">
+                  <Grid ColumnDefinitions="280,*">
+                    <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                    <TextBlock Grid.Column="1" Text="{Binding Result}" Foreground="#4A5260" />
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </StackPanel>
+        </Border>
+
         <!-- 2. Running: one line per workflow step -->
         <Border Classes="card" IsVisible="{Binding IsRunning}">
           <StackPanel Spacing="8">

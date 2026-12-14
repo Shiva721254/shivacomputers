@@ -1,4 +1,5 @@
 using System.Reflection;
+using ShivaRescue.Application.Abstractions;
 using ShivaRescue.Application.Workflows;
 using ShivaRescue.CLI;
 using ShivaRescue.Domain;
@@ -74,6 +75,13 @@ switch (options.Command)
     case "scan":
         return await RunWorkflowAsync(app, "full-diagnostics");
 
+    case "jobs" when options.Positional.Count >= 3 && options.Positional[1] == "show":
+        return ShowJob(app, options.Positional[2]);
+
+    case "jobs" when options.Positional.Count == 1:
+        view.Jobs(new DiagnosticSession(app, version).RecentJobs(options.ReportsDir));
+        return ExitCodes.Ok;
+
     default:
         Console.Error.WriteLine($"Unknown command '{string.Join(' ', options.Positional)}'. Run 'shiva-rescue help'.");
         return ExitCodes.Usage;
@@ -97,7 +105,16 @@ async Task<int> RunWorkflowAsync(RescueHost app, string workflowRef)
 
     // The same job lifecycle as the technician app: consent, audit log, guarded engine, stored report.
     var session = new DiagnosticSession(app, version);
-    var prepared = session.Start(new DiagnosticJobRequest(jobNumber, options.Customer, options.Consent, options.AllowCopy, options.ReportsDir));
+    PreparedJob prepared;
+    try
+    {
+        prepared = session.Start(new DiagnosticJobRequest(jobNumber, options.Customer, options.Consent, options.AllowCopy, options.ReportsDir));
+    }
+    catch (JobConflictException ex)
+    {
+        Console.Error.WriteLine("Error: " + ex.Message);
+        return ExitCodes.Usage;
+    }
 
     using var cancel = new CancellationTokenSource();
     Console.CancelKeyPress += (_, e) =>
@@ -122,4 +139,23 @@ async Task<int> RunWorkflowAsync(RescueHost app, string workflowRef)
         WorkflowOutcome.Routed => ExitCodes.Attention,
         _ => result.Report.WorstStatus == FindingStatus.Critical ? ExitCodes.Attention : ExitCodes.Ok,
     };
+}
+
+int ShowJob(RescueHost app, string reference)
+{
+    if (!JobNumber.TryParse(reference, out var job))
+    {
+        Console.Error.WriteLine($"Job number must look like SC-2026-0142, got '{reference}'.");
+        return ExitCodes.Usage;
+    }
+
+    var details = new DiagnosticSession(app, version).FindJob(job, options.ReportsDir);
+    if (details is null)
+    {
+        Console.Error.WriteLine($"No job {job} in the job database.");
+        return ExitCodes.NotCompleted;
+    }
+
+    view.Job(details);
+    return ExitCodes.Ok;
 }

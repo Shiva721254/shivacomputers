@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <!-- Job database (architecture specification: SQLite where supported). MIT; bundles the SQLite library (public domain). -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\ShivaRescue.Domain\ShivaRescue.Domain.csproj" />
     <ProjectReference Include="..\ShivaRescue.Application\ShivaRescue.Application.csproj" />

@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using ShivaRescue.App.Localization;
+using ShivaRescue.Application.Abstractions;
 using ShivaRescue.Application.Reporting.Pdf;
 using ShivaRescue.Application.Security;
 using ShivaRescue.Application.Workflows;
@@ -30,6 +32,9 @@ public sealed class StepItem(int index, string action, string status) : Observab
     }
 }
 
+/// <summary>One saved job on the intake screen.</summary>
+public sealed record RecentJobItem(JobNumber Job, string CustomerReference, string Label, string Result);
+
 /// <summary>One finding on the results screen, in the technician's chosen language.</summary>
 public sealed record FindingItem(string Title, string? Target, FindingStatus Status, string StatusName, string Summary);
 
@@ -39,6 +44,8 @@ public sealed record FindingItem(string Title, string? Target, FindingStatus Sta
 /// </summary>
 public sealed class MainWindowViewModel : ObservableObject, IDisposable
 {
+    private const int RecentJobLimit = 8;
+
     public static readonly IReadOnlyList<string> ConsentMethods = ["signed-intake-form", "verbal-in-shop", "e-mail-confirmation"];
 
     private readonly ITechnicianService? _service;
@@ -52,6 +59,8 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
     private string? _savedFile;
     private CancellationTokenSource? _cancel;
     private DiagnosticJobResult? _result;
+    private RecentJobItem? _selectedRecentJob;
+    private IReadOnlyList<JobSummary> _recentJobs = [];
 
     /// <param name="service">The engine door; null when the host could not be built (see <paramref name="startupError"/>).</param>
     /// <param name="startupError">Shown instead of the intake form, for example "needs administrator rights".</param>
@@ -65,6 +74,7 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
         SaveEnglishPdfCommand = new RelayCommand(() => SavePdf(ReportLanguage.English), () => _result is not null);
         NewJobCommand = new RelayCommand(NewJob);
         SwitchLanguageCommand = new RelayCommand(SwitchLanguage);
+        LoadRecentJobs();
     }
 
     public RelayCommand StartCommand { get; }
@@ -85,6 +95,27 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
 
     public ObservableCollection<string> NextSteps { get; } = [];
 
+    /// <summary>Saved jobs from the job database, most recent first.</summary>
+    public ObservableCollection<RecentJobItem> RecentJobs { get; } = [];
+
+    public bool HasRecentJobs => RecentJobs.Count > 0;
+
+    public bool ShowRecentJobs => IsIntake && HasRecentJobs;
+
+    /// <summary>Choosing a saved job fills in its number and customer, so a second diagnosis joins the same job.</summary>
+    public RecentJobItem? SelectedRecentJob
+    {
+        get => _selectedRecentJob;
+        set
+        {
+            if (Set(ref _selectedRecentJob, value) && value is not null)
+            {
+                JobNumber = value.Job.Value;
+                Customer = value.CustomerReference;
+            }
+        }
+    }
+
     public UiText Text
     {
         get => _text;
@@ -101,6 +132,7 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
                 Raise(nameof(IsIntake));
                 Raise(nameof(IsRunning));
                 Raise(nameof(IsResults));
+                Raise(nameof(ShowRecentJobs));
             }
         }
     }
@@ -260,6 +292,25 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
             : progress.Result.Outcome.ToString().ToLowerInvariant();
     }
 
+    private void LoadRecentJobs()
+    {
+        _recentJobs = _service?.RecentJobs(RecentJobLimit) ?? [];
+        RefreshRecentJobTexts();
+    }
+
+    private void RefreshRecentJobTexts()
+    {
+        RecentJobs.Clear();
+        foreach (var job in _recentJobs)
+        {
+            var result = job.LastHeadline is { } status ? Text.Report.StatusNames[status] : "-";
+            RecentJobs.Add(new RecentJobItem(job.Job, job.CustomerReference, $"{job.Job.Value} · {job.CustomerReference}", string.Create(CultureInfo.InvariantCulture, $"{result} · {job.UpdatedAt.ToUniversalTime():yyyy-MM-dd HH:mm} UTC")));
+        }
+
+        Raise(nameof(HasRecentJobs));
+        Raise(nameof(ShowRecentJobs));
+    }
+
     private void ShowResults(DiagnosticJobResult result)
     {
         _result = result;
@@ -323,6 +374,8 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
         SavedFile = null;
         Steps.Clear();
         RefreshResultTexts();
+        SelectedRecentJob = null;
+        LoadRecentJobs();
         Screen = Screen.Intake;
         StartCommand.NotifyCanExecuteChanged();
     }
@@ -331,6 +384,7 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
     {
         Text = UiText.For(Text.Language == ReportLanguage.Dutch ? ReportLanguage.English : ReportLanguage.Dutch);
         RefreshResultTexts();
+        RefreshRecentJobTexts();
         Raise(nameof(HostBanner));
         Raise(nameof(HostWarnings));
     }

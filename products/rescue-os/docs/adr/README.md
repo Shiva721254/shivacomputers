@@ -17,3 +17,4 @@ Each record captures one decision, why it was made, and what follows from it.
 | [0011](0011-explicit-capability-results-configuration-from-the-image-only.md) | Explicit capability results; configuration from the image only | Accepted |
 | [0012](0012-one-command-executor-with-a-tool-manifest.md) | One command executor with a tool manifest | Accepted |
 | [0013](0013-one-shared-host-layer-and-a-built-in-pdf-writer.md) | One shared host layer for every user interface; a built-in PDF writer | Proposed |
+| [0014](0014-sqlite-job-database-and-a-bounded-network-probe.md) | SQLite job database; a bounded network probe to our own site | Proposed |

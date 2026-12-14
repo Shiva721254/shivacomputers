@@ -190,6 +190,34 @@ public interface ILicensingDiagnostics
     Task<CapabilityResult<OemKeyInfo>> GetOemKeyAsync(CancellationToken cancellationToken);
 }
 
+// ----- Network -------------------------------------------------------------------------------
+
+public enum NetworkKind
+{
+    Wired,
+    Wireless,
+}
+
+/// <summary>A physical network adapter of the device. MAC addresses are deliberately not collected.</summary>
+/// <param name="Name">Kernel interface name, for example <c>enp0s31f6</c> or <c>wlp2s0</c>.</param>
+/// <param name="Driver">Kernel driver, for example <c>e1000e</c> or <c>iwlwifi</c>; null when unknown.</param>
+/// <param name="LinkUp">The adapter reports a working link (cable plugged in, or associated with Wi-Fi).</param>
+/// <param name="IPv4Addresses">Addresses assigned to the adapter, without prefix length.</param>
+/// <param name="HasDefaultGateway">A default route leaves through this adapter.</param>
+public sealed record NetworkAdapterInfo(string Name, NetworkKind Kind, string? Driver, bool LinkUp, IReadOnlyList<string> IPv4Addresses, bool HasDefaultGateway);
+
+/// <summary>Result of the outbound test: name lookup (DNS) of a fixed host, then a TCP connection to port 443.</summary>
+/// <param name="Attempted">False when no adapter had a usable address, so nothing was sent.</param>
+public sealed record ConnectivityProbe(bool Attempted, string Target, bool DnsResolved, bool InternetReachable, string? Detail);
+
+public sealed record NetworkReport(IReadOnlyList<NetworkAdapterInfo> Adapters, IReadOnlyList<string> DnsServers, ConnectivityProbe Probe);
+
+public interface INetworkDiagnostics
+{
+    /// <summary>Adapters, link, addresses and (only when an address exists) a short DNS and internet test.</summary>
+    Task<CapabilityResult<NetworkReport>> GetNetworkAsync(CancellationToken cancellationToken);
+}
+
 /// <summary>The set of platform adapters for the current host, chosen by the composition root.</summary>
 public sealed record PlatformServices(
     IEnvironmentService Environment,
@@ -197,4 +225,5 @@ public sealed record PlatformServices(
     IFirmwareSecurity Firmware,
     IPowerDiagnostics Power,
     IStorageDiagnostics Storage,
-    ILicensingDiagnostics Licensing);
+    ILicensingDiagnostics Licensing,
+    INetworkDiagnostics Network);

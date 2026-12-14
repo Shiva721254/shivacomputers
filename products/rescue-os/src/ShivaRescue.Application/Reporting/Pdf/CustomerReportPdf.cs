@@ -19,10 +19,14 @@ public static class CustomerReportPdf
     private static readonly double[] FindingColumns = [125, 118, ReportStyle.ContentWidth - 243];
 
     /// <summary>
-    /// Checks about the rescue tool itself, not the customer's device: the test environment, and whether our
-    /// read-only guard is active. A writable disk on a development host must not read as "worn" to a customer.
+    /// Checks about the rescue tool or the shop, not the customer's device: the test environment, whether our
+    /// read-only guard is active, and the address, DNS and internet results, which depend on the shop's network.
+    /// A writable disk on a development host, or a shop network without DHCP, must not read as a fault to a customer.
     /// </summary>
-    private static readonly HashSet<string> TechnicianOnlyChecks = new(StringComparer.Ordinal) { "environment.host", "storage.write-protection" };
+    private static readonly HashSet<string> TechnicianOnlyChecks = new(StringComparer.Ordinal)
+    {
+        "environment.host", "storage.write-protection", "network.address", "network.dns", "network.internet",
+    };
 
     public static void Write(DiagnosticReport report, ReportLanguage language, DateTimeOffset printedAt, Stream output)
     {
