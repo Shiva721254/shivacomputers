@@ -60,6 +60,7 @@ services:
       AllowedHosts: ${SDM_HOSTNAME:-localhost}
       GitHub__WriteMode: "Off"   # the API never writes to GitHub; deliveries run in the worker
       Health__BackupDirectory: /backups   # read-only view of the backups for the System page
+      Http__LocalhostTunnel: ${SDM_LOCALHOST_TUNNEL:-true}   # SSH-tunnel access on http://localhost; set false behind a TLS reverse proxy
     ports:
       - "127.0.0.1:${SDM_HTTP_PORT:-8080}:8080"   # put a TLS reverse proxy in front (cookies are Secure)
     volumes:

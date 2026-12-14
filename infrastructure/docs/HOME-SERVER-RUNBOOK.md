@@ -24,10 +24,12 @@ cp deploy/.env.example deploy/.env && chmod 600 deploy/.env
 # fill in the four passwords (openssl rand -base64 32) and SDM_HOSTNAME
 docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
 docker compose -f deploy/compose.yml --env-file deploy/.env ps        # all healthy, migrate exited 0
-# create the owner account (password is asked for, never stored)
+# create the owner account: the password is read from SDM_PROVISION_PASSWORD (typed hidden, never stored)
+read -rsp "SDM password: " SDM_PROVISION_PASSWORD && export SDM_PROVISION_PASSWORD && echo
 docker compose -f deploy/compose.yml --env-file deploy/.env run --rm -e SDM_PROVISION_PASSWORD api /app/api/Shiva.DevOps.Api.dll provision-user you@shivacomputers.nl Owner
+unset SDM_PROVISION_PASSWORD
 ```
-Sign in through the reverse proxy and enrol TOTP MFA; store the recovery codes offline.
+Sign in and enrol TOTP MFA; store the recovery codes offline. Without a reverse proxy yet, open SDM through an SSH tunnel: `ssh -L 8080:127.0.0.1:8080 <user>@<server>` and browse to **http://localhost:8080** (not 127.0.0.1; `AllowedHosts` is `localhost`). This works because `SDM_LOCALHOST_TUNNEL=true` (the default) treats requests addressed to localhost as HTTPS; set it to `false` once a TLS reverse proxy serves SDM on its own host name.
 
 ## Check that everything runs
 Open **System** in the sidebar. It refreshes every 30 seconds and shows:
@@ -55,6 +57,25 @@ The reviewer signs in on their own device, enrols MFA and reviews candidates on 
 3. Protect `main` on GitHub (branch protection, PR required). SDM never targets `main`, `master` or `release/*`, but the server-side rule is the second lock.
 4. `docker compose ... up -d` to apply.
 
+## First real delivery: dry run on a throw-away repository
+Do this once before SDM delivers to a real project. Nothing in the tests talks to the real GitHub, so this is the live test.
+1. On GitHub, create a **private** repository, for example `sdm-dry-run`, with a README so `main` exists. Add branch protection on `main` (pull request required).
+2. Install the delivery GitHub App on **this repository only**, and set `SDM_GITHUB_REPOSITORY_ID` to its numeric id (`gh api repos/<owner>/sdm-dry-run --jq .id`).
+3. In SDM, sync the installation, create a project for the repository, and plan one small task (for example "add DRYRUN.md") with `feature/sdm-dry-run` as the approved target ref.
+4. Upload a prepared patch that only adds `DRYRUN.md`, approve the proposal, request the execution, let the reviewer account Accept it, then choose **Integrate**.
+5. Watch **Executions → GitHub delivery**: Pending → Pushed → Delivered, with a pull request link. On GitHub, check that the branch has exactly one commit, the PR targets `main`, and nothing was merged.
+6. Test the owner actions: start a second delivery with `SDM_GITHUB_WRITE_MODE=Off` (it waits) and **Cancel delivery**; it must show Cancelled and never push.
+7. Close the PR, delete the branch and, when done, the repository. Record the result (date, PR link) in `docs/DECISIONS.md` or the acceptance record.
+
+## Failed or unwanted deliveries
+A delivery retries transient problems by itself (up to 5 attempts with growing waits). After that, or after a permanent error (for example `target_ref_exists`), it shows **Failed** with the reason.
+- **Retry delivery** (owner, MFA sign-in within 10 minutes): the worker starts again with 5 fresh attempts. A commit that was already pushed is not pushed twice; the worker continues at the pull request. Blocked while an emergency stop is active.
+- **Cancel delivery** (owner, reason required): the worker never picks it up again. A branch that was already pushed stays on GitHub; delete it there if it is not needed.
+- Both buttons wait (`delivery_busy`) while the worker is processing that delivery; try again after a few minutes. Every action is in the audit log (`governance.delivery.retry` / `.cancel`).
+
+## PostgreSQL 18.7 check
+All automated tests so far ran on PostgreSQL 16. The first installation runs 18.7 from `deploy/compose.yml`; it passes when `migrate` exits 0 and **System** shows the database green. For a full test run on 18.7, follow "Isolated test database" in `OPERATIONS.md` on the home server, then run the test command from the root `AGENTS.md`.
+
 ## Updates
 ```bash
 git pull && docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
@@ -72,4 +93,4 @@ docker compose ... exec -T postgres pg_restore --clean --if-exists --no-owner -U
 The red **Emergency stop** in the sidebar stops all executions and deliveries. To cut GitHub access completely: set `SDM_GITHUB_WRITE_MODE=Off` and `docker compose ... up -d worker`, then revoke the GitHub App's key on GitHub.
 
 ## Not verified yet
-The images were not built during Phase 4 (container registries are not reachable from the build workspace); Compose syntax was validated. First installation on the home server is the build test.
+The images were not built during Phase 4 (container registries are not reachable from the build workspace); Compose syntax was validated. First installation on the home server is the build test, and also the first PostgreSQL 18.7 run (see above).

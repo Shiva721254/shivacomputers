@@ -63,6 +63,7 @@ public class Program
         var app = builder.Build();
         app.UseCorrelationId();
         app.UseSdmExceptionHandling();
+        app.UseLocalhostTunnelScheme(builder.Configuration.GetValue<bool>(LocalhostTunnel.SettingKey));
         app.UseStatusCodePages(async ctx =>
         {
             if (ctx.HttpContext.Request.Path.StartsWithSegments("/api") && !ctx.HttpContext.Response.HasStarted && ctx.HttpContext.Response.ContentLength is null)

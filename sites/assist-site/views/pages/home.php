@@ -1,15 +1,21 @@
 <?php
 /**
  * @var \ShivaAssist\I18n\Translator $t @var callable $e @var callable $icon @var callable $url @var callable $partial
+ * @var ?\ShivaAssist\Releases\Release $release
  */
 $h = 'pages.home.';
+$released = ($release ?? null) !== null;
+$faqItems = $t->get($h . 'faq.items');
+if ($released) {
+    $faqItems[0] = $t->get($h . 'faq.available_item');
+}
 $moduleIcons = ['cpu', 'memory', 'drive', 'battery', 'windows', 'refresh', 'chip', 'shield', 'network', 'app', 'gauge', 'power'];
 $safetyIcons = ['eye', 'hand', 'list', 'lock', 'key', 'sign'];
 ?>
 <section class="hero">
     <div class="container hero-inner">
         <div>
-            <span class="badge badge-dark"><span class="dot"></span><?= $e($t->text('status_badge')) ?></span>
+            <span class="badge badge-dark"><span class="dot"></span><?= $e($t->text($released ? 'status_badge_available' : 'status_badge')) ?></span>
             <h1><?= $e($t->text($h . 'hero.title_1')) ?> <em><?= $e($t->text($h . 'hero.title_2')) ?></em></h1>
             <p class="lead"><?= $e($t->text($h . 'hero.lead')) ?></p>
             <div class="actions">
@@ -162,7 +168,7 @@ $safetyIcons = ['eye', 'hand', 'list', 'lock', 'key', 'sign'];
             <p class="muted"><?= $e($t->text($h . 'faq.lead')) ?></p>
         </div>
         <div class="faq">
-<?php foreach ($t->get($h . 'faq.items') as $i => $item): ?>
+<?php foreach ($faqItems as $i => $item): ?>
             <details<?= $i === 0 ? ' open' : '' ?>>
                 <summary><?= $e($item['q']) ?><?= $icon('plus') ?></summary>
                 <p><?= $e($item['a']) ?></p>

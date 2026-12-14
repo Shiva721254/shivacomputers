@@ -117,8 +117,7 @@ public sealed partial class GovernanceApprovalService
             }
 
             var d = await s.FirstAsync(s.Query<Delivery>().Where(x => x.ExecutionId == executionId && x.ProjectId == projectId));
-            return d is null ? GovResult<DeliveryDto>.Fail(404, "not_found", "No delivery.") : GovResult<DeliveryDto>.Ok(new DeliveryDto(d.Id, d.State.ToString(),
-                d.TargetRef, d.BaseRef, d.CommitSha, d.PullRequestNumber, d.PullRequestUrl, d.Attempts, d.LastError, d.NextAttemptAt, d.UpdatedAt));
+            return d is null ? GovResult<DeliveryDto>.Fail(404, "not_found", "No delivery.") : GovResult<DeliveryDto>.Ok(DeliveryDtoOf(d));
         }, ct);
 
     private static async Task<GovResult<IntegrationDto>> DecisionById(IGovernanceSession s, Guid projectId, Guid? id)

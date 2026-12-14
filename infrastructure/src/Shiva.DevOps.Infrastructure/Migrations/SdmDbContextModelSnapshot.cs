@@ -561,7 +561,7 @@ namespace Shiva.DevOps.Infrastructure.Migrations
 
                             t.HasCheckConstraint("ck_deliveries_pushed", "state NOT IN ('Pushed', 'Delivered') OR commit_sha IS NOT NULL");
 
-                            t.HasCheckConstraint("ck_deliveries_state", "state IN ('Pending', 'Pushed', 'Delivered', 'Failed')");
+                            t.HasCheckConstraint("ck_deliveries_state", "state IN ('Pending', 'Pushed', 'Delivered', 'Failed', 'Cancelled')");
 
                             t.HasCheckConstraint("ck_deliveries_target", "target_ref NOT IN ('main', 'master') AND target_ref NOT LIKE 'release/%'");
                         });

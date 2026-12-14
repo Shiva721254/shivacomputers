@@ -25,6 +25,7 @@ const form = ref({ grantId: '', taskId: '', operation: 'LocalImplement', binding
 const reviewForm = ref({ verdict: 'Accept', notes: '' })
 const decisionForm = ref({ outcome: 'Integrate', reason: '', confirmed: false })
 const cancelReason = ref('')
+const deliveryCancelReason = ref('')
 const tasks = ref<TaskSummary[]>([])
 const patchTaskId = ref('')
 const patchInfo = ref<PreparedPatch | null>(null)
@@ -135,6 +136,28 @@ async function cancel(): Promise<void> {
     await gov(projectId.value).cancelExecution(new Action().key, selected.value.id, cancelReason.value || 'Cancelled by owner')
     notice.value = 'Execution cancelled.'
     await load()
+  } catch (e) {
+    fail(e)
+  }
+}
+
+/** Owner retry of a failed delivery: the worker starts again with a fresh attempt budget. */
+async function retryDelivery(): Promise<void> {
+  if (!selected.value) return
+  try {
+    delivery.value = await gov(projectId.value).retryDelivery(new Action().key, selected.value.id)
+    notice.value = 'Delivery queued again. The worker picks it up within a minute.'
+  } catch (e) {
+    fail(e)
+  }
+}
+
+/** Owner cancel of an undelivered delivery. A branch that was already pushed stays on GitHub. */
+async function cancelDelivery(): Promise<void> {
+  if (!selected.value || !deliveryCancelReason.value.trim()) return
+  try {
+    delivery.value = await gov(projectId.value).cancelDelivery(new Action().key, selected.value.id, deliveryCancelReason.value.trim())
+    notice.value = delivery.value.commitSha ? 'Delivery cancelled. The pushed branch stays on GitHub; delete it there if you no longer need it.' : 'Delivery cancelled.'
   } catch (e) {
     fail(e)
   }
@@ -294,11 +317,18 @@ onUnmounted(() => window.clearInterval(timer))
           </p>
           <div v-if="delivery" class="small">
             <h3>GitHub delivery</h3>
-            <p><span class="badge" :class="delivery.state === 'Delivered' ? 'badge--ok' : delivery.state === 'Failed' ? 'badge--bad' : 'badge--warn'">{{ delivery.state }}</span>
+            <p><span class="badge" :class="delivery.state === 'Delivered' ? 'badge--ok' : ['Failed', 'Cancelled'].includes(delivery.state) ? 'badge--bad' : 'badge--warn'">{{ delivery.state }}</span>
               branch <span class="mono">{{ delivery.targetRef }}</span> → PR into <span class="mono">{{ delivery.baseRef }}</span></p>
             <p v-if="delivery.pullRequestUrl"><a :href="delivery.pullRequestUrl" target="_blank" rel="noopener noreferrer">Pull request #{{ delivery.pullRequestNumber }}</a> — merging is up to you.</p>
             <p v-if="delivery.commitSha">Commit <span class="mono">{{ delivery.commitSha.slice(0, 12) }}</span></p>
-            <p v-if="delivery.lastError" class="muted">{{ delivery.lastError }}<span v-if="delivery.state !== 'Failed'"> · next try {{ formatTime(delivery.nextAttemptAt) }}</span></p>
+            <p v-if="delivery.lastError" class="muted">{{ delivery.lastError }}<span v-if="['Pending', 'Pushed'].includes(delivery.state)"> · next try {{ formatTime(delivery.nextAttemptAt) }}</span></p>
+            <p v-if="session.canAdminister && delivery.state === 'Failed'">
+              <button class="button button--secondary" type="button" @click="retryDelivery">Retry delivery</button>
+            </p>
+            <form v-if="session.canAdminister && ['Pending', 'Pushed', 'Failed'].includes(delivery.state)" class="inline-form" @submit.prevent="cancelDelivery">
+              <label>Reason <input v-model="deliveryCancelReason" maxlength="400" required placeholder="Why cancel the delivery?" /></label>
+              <button class="button button--danger" type="submit">Cancel delivery</button>
+            </form>
           </div>
         </div>
         <form v-else-if="session.canAdminister" @submit.prevent="decide">

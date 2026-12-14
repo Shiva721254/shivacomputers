@@ -160,6 +160,8 @@ return [
     'remote.call_title' => 'Book remote help',
     'remote.call_text' => 'Call or send a message and briefly describe the problem. We agree in advance what I will look at, how long it may take and what it costs. Then we start the session together.',
     'remote.call_button' => 'Call',
+    'remote.rustdesk_text' => 'Windows 7 or 8?',
+    'remote.rustdesk_link' => 'Download RustDesk from rustdesk.com',
     'remote.steps_heading' => 'How a session works',
     'remote.steps' => [
         ['title' => 'You get in touch first', 'text' => 'You call or send a message. We agree the problem, the expected time and the price before anything starts.'],
