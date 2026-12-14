@@ -207,6 +207,16 @@ public sealed class GitHubReadTests : IDisposable
         Assert.Equal(1L, await f.Count("audit_events", "event_type = 'installation.github.registered'"));
     }
 
+    [Theory]
+    [Trait("Scenario", "P05-T07")]
+    [InlineData("migrate")]
+    [InlineData("seed-synthetic")]
+    [InlineData("provision-user")]
+    [InlineData("grant-membership")]
+    [InlineData("register-installation")]
+    public void EveryOperatorCommandIsRecognisedInsteadOfStartingTheWebServer(string verb) =>
+        Assert.True(Shiva.DevOps.Api.Program.IsCommand(verb));
+
     private static HttpResponseMessage Json(string body) => new(HttpStatusCode.OK) { Content = new StringContent(body) };
 
     private static string Inventory(params long[] ids) =>

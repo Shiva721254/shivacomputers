@@ -13,6 +13,8 @@ namespace Shiva.DevOps.Api;
 ///   migrate                       apply migrations with ConnectionStrings:SdmMigrations (schema-owner role)
 ///   seed-synthetic                create the synthetic GitHub account and installation
 ///   provision-user EMAIL ROLE     create a user; password from SDM_PROVISION_PASSWORD (never a default)
+///   grant-membership EMAIL PROJECT_CODE ROLE   give a non-owner account a project role (Auditor/Observer)
+///   register-installation INSTALLATION_ID ACCOUNT_ID LOGIN [User|Organization]   real read-only installation (Observer:Mode=GitHub)
 /// Without a command the web server starts. There is no public registration.
 /// </summary>
 #pragma warning disable CA1052 // WebApplicationFactory<Program> needs an instantiable type argument
@@ -36,7 +38,13 @@ public class Program
         return 0;
     }
 
-    private static bool IsCommand(string arg) => arg is "migrate" or "seed-synthetic" or "provision-user" or "grant-membership";
+    /// <summary>Every operator command. A verb missing here silently starts the web server instead (found 14 Dec 2026).</summary>
+    public static readonly IReadOnlySet<string> Commands = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "migrate", "seed-synthetic", "provision-user", "grant-membership", "register-installation",
+    };
+
+    public static bool IsCommand(string arg) => Commands.Contains(arg);
 
     public static WebApplication Build(WebApplicationBuilder builder)
     {
