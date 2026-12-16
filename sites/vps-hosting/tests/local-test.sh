@@ -16,9 +16,13 @@ export MSMTP_BUILD="${MSMTP_BUILD:-1}"
 readonly BIN="$WEB_ROOT/bin"
 FAILURES=0
 
+# On a failure the last lines of the command's output are shown, so a CI log says why.
 check() {
-    local name="$1"; shift
-    if "$@" >/dev/null 2>&1; then echo "PASS $name"; else echo "FAIL $name"; FAILURES=$((FAILURES + 1)); fi
+    local name="$1" out; shift
+    if out="$("$@" 2>&1)"; then echo "PASS $name"; return; fi
+    echo "FAIL $name"
+    FAILURES=$((FAILURES + 1))
+    printf '%s\n' "$out" | tail -n 25 | sed 's/^/    | /'
 }
 
 https_status() {
