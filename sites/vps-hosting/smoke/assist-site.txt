@@ -1,0 +1,6 @@
+# Pages that must answer 200 after every deploy (checked from inside the Caddy container).
+/en
+/nl
+/api/v1/health
+/robots.txt
+/sitemap.xml

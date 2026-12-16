@@ -1,0 +1,109 @@
+# Shiva Computers websites on the STRATO VPS: one Caddy reverse proxy + one container per site.
+# Runs next to SDM (compose project "sdm") but shares no network, volume or secret with it.
+#
+# Started by bin/site-deploy, never by hand on production. The image tags come from /srv/web/state/tags.env:
+#   docker compose -p shiva-web -f compose.yml --env-file /srv/web/state/tags.env up -d
+#
+# Network rule: each site has its own network, shared only with Caddy. Sites cannot reach each other,
+# SDM or the internet, except main-web, which may send mail to STRATO (network main-out).
+
+name: shiva-web
+
+x-site: &site
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs:
+    - /tmp:mode=1777,size=32m
+    - /var/run/apache2:mode=1777,size=1m
+    - /var/lock/apache2:mode=1777,size=1m
+  mem_limit: 256m
+  pids_limit: 128
+  logging:
+    driver: json-file
+    options: { max-size: "5m", max-file: "3" }
+  healthcheck:
+    # Sends X-Forwarded-Proto so the sites' "force HTTPS" rule does not redirect the check itself.
+    test: ["CMD", "php", "-r", "$$c = stream_context_create(['http' => ['header' => 'X-Forwarded-Proto: https', 'follow_location' => 0]]); exit(@file_get_contents('http://localhost:8080/robots.txt', false, $$c) === false ? 1 : 0);"]
+    interval: 30s
+    timeout: 5s
+    retries: 3
+
+services:
+  caddy:
+    image: caddy:2.11-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      ACME_EMAIL: ${ACME_EMAIL:-}
+      CADDY_EXTRA_GLOBAL: ${CADDY_EXTRA_GLOBAL:-}
+      PREVIEW_USER: ${PREVIEW_USER:-preview}
+      PREVIEW_HASH: ${PREVIEW_HASH:-}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy/live:/etc/caddy/live:ro
+      - ${WEB_ROOT:-/srv/web}/caddy/enabled:/etc/caddy/enabled:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      edge-main: { ipv4_address: 172.31.10.2 }
+      edge-assist: { ipv4_address: 172.31.11.2 }
+      edge-rescue: { ipv4_address: 172.31.12.2 }
+      caddy-out: {}
+    mem_limit: 256m
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "3" }
+
+  main-web:
+    <<: *site
+    image: shiva-web/main-web:${MAIN_WEB_TAG:-none}
+    env_file: [{ path: "${WEB_ROOT:-/srv/web}/config/main-web.env", required: false }]
+    environment:
+      TRUSTED_PROXY: 172.31.10.2
+      STORAGE_PATH: /var/lib/site-storage
+    volumes:
+      - ${WEB_ROOT:-/srv/web}/main-web/storage:/var/lib/site-storage
+      - ${WEB_ROOT:-/srv/web}/main-web/msmtprc:/etc/msmtprc:ro
+    networks: [edge-main, main-out]
+
+  assist-site:
+    <<: *site
+    image: shiva-web/assist-site:${ASSIST_SITE_TAG:-none}
+    env_file: [{ path: "${WEB_ROOT:-/srv/web}/config/assist-site.env", required: false }]
+    environment:
+      TRUSTED_PROXY: 172.31.11.2
+    volumes:
+      - ${WEB_ROOT:-/srv/web}/assist-site/data:/var/www/html/data:ro
+      - ${WEB_ROOT:-/srv/web}/assist-site/downloads:/var/www/html/public/downloads/shiva-assist:ro
+    networks: [edge-assist]
+
+  rescue-site:
+    <<: *site
+    image: shiva-web/rescue-site:${RESCUE_SITE_TAG:-none}
+    env_file: [{ path: "${WEB_ROOT:-/srv/web}/config/rescue-site.env", required: false }]
+    environment:
+      TRUSTED_PROXY: 172.31.12.2
+    networks: [edge-rescue]
+
+networks:
+  # Caddy has the fixed address .2; other containers get addresses from .128 up, so .2 is never taken.
+  edge-main:
+    internal: true
+    ipam: { config: [{ subnet: 172.31.10.0/24, ip_range: 172.31.10.128/25 }] }
+  edge-assist:
+    internal: true
+    ipam: { config: [{ subnet: 172.31.11.0/24, ip_range: 172.31.11.128/25 }] }
+  edge-rescue:
+    internal: true
+    ipam: { config: [{ subnet: 172.31.12.0/24, ip_range: 172.31.12.128/25 }] }
+  caddy-out: {}
+  main-out: {}
+
+volumes:
+  caddy_data: {}
+  caddy_config: {}

@@ -1,0 +1,9 @@
+[Unit]
+Description=Shiva Computers websites: encrypted backup of site data
+
+[Service]
+Type=oneshot
+# Root, because main-web storage belongs to the container user (www-data).
+User=root
+Environment=BACKUP_OWNER=shiva
+ExecStart=/srv/web/bin/site-backup

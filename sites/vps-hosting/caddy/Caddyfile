@@ -1,0 +1,57 @@
+# Caddy: the only program on the VPS that answers on ports 80 and 443.
+# It gets and renews Let's Encrypt certificates, redirects HTTP to HTTPS and sends each hostname to its own
+# site container. Live hostnames are switched on one by one with bin/site-go-live, which copies a file from
+# live/ into /srv/web/caddy/enabled/ and reloads Caddy (so a certificate is requested right away).
+{
+	email {$ACME_EMAIL}
+	{$CADDY_EXTRA_GLOBAL}
+	servers {
+		# Caddy is the edge: it never trusts X-Forwarded-* headers sent by visitors.
+		trusted_proxies static 127.0.0.1/32
+	}
+}
+
+(security) {
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+		-Server
+		-X-Powered-By
+	}
+}
+
+# Compress pages, but never the Shiva Assist release files: the setup checks every byte's SHA-256.
+(compress) {
+	@compressible not path /downloads/*
+	encode @compressible zstd gzip
+}
+
+(preview) {
+	import security
+	basic_auth {
+		{$PREVIEW_USER} {$PREVIEW_HASH}
+	}
+	header X-Robots-Tag "noindex, nofollow"
+}
+
+# Preview hostnames: test a site on the VPS before its real hostname moves. Password protected, not indexed.
+preview-main.shivacomputers.nl {
+	import preview
+	import compress
+	reverse_proxy main-web:8080
+}
+
+preview-assist.shivacomputers.nl {
+	import preview
+	import compress
+	reverse_proxy assist-site:8080
+}
+
+preview-rescue.shivacomputers.nl {
+	import preview
+	import compress
+	reverse_proxy rescue-site:8080
+}
+
+import /etc/caddy/enabled/*.caddy

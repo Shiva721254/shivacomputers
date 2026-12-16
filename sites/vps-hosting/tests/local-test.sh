@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+# shellcheck disable=SC2016,SC2329  # single quotes are eval'd later; functions run through check()
+# End-to-end test of the VPS hosting on a Docker machine, without touching the real VPS or DNS.
+# It builds a fake /srv/web in a temp folder, deploys all three sites from the current commit, switches
+# the live hostnames on with Caddy's local certificate authority, and checks HTTPS, redirects, the real
+# visitor address, the automatic rollback after a broken deploy, and site-rollback.
+#   bash sites/vps-hosting/tests/local-test.sh            (from the repository root; needs ports 80/443)
+set -euo pipefail
+
+REPO="$(git rev-parse --show-toplevel)"
+TEST_ROOT="$(mktemp -d /tmp/shiva-web-test.XXXXXX)"
+readonly REPO TEST_ROOT
+readonly ORIGIN="$TEST_ROOT/origin.git"
+export WEB_ROOT="$TEST_ROOT/srv"
+export MSMTP_BUILD="${MSMTP_BUILD:-1}"
+readonly BIN="$WEB_ROOT/bin"
+FAILURES=0
+
+check() {
+    local name="$1"; shift
+    if "$@" >/dev/null 2>&1; then echo "PASS $name"; else echo "FAIL $name"; FAILURES=$((FAILURES + 1)); fi
+}
+
+https_status() {
+    curl --noproxy '*' -sk -o /dev/null -w '%{http_code}' --resolve "$1:443:127.0.0.1" "https://$1$2"
+}
+
+expect_status() { [[ "$(https_status "$1" "$2")" == "$3" ]]; }
+
+setup() {
+    git clone --quiet --bare "$REPO" "$ORIGIN"
+    git -C "$ORIGIN" update-ref refs/heads/main "$(git -C "$REPO" rev-parse HEAD)"
+    mkdir -p "$WEB_ROOT"/{bin,state,config,backups,caddy/enabled,main-web/storage,assist-site/{data,downloads}}
+    chown 33:33 "$WEB_ROOT/main-web/storage" && chmod 700 "$WEB_ROOT/main-web/storage"
+    git clone --quiet "$ORIGIN" "$WEB_ROOT/src"
+    prepare_vendor
+    cp "$REPO"/sites/vps-hosting/bin/* "$BIN/"
+    cp "$REPO/sites/assist-site/data/releases.json" "$WEB_ROOT/assist-site/data/"
+    printf 'ACME_EMAIL=test@example.com\nCADDY_EXTRA_GLOBAL=local_certs\nPREVIEW_USER=preview\nPREVIEW_HASH='%s'\n' \
+        "$(docker run --rm caddy:2.11-alpine caddy hash-password --plaintext test-pass)" > "$WEB_ROOT/config/caddy.env"
+    printf 'defaults\naccount default\nhost 127.0.0.1\nfrom website@shivacomputers.nl\n' > "$WEB_ROOT/main-web/msmtprc"
+    openssl rand -hex 32 > "$WEB_ROOT/config/backup.pass"
+}
+
+# Build containers here have no internet, so main-web's production packages are installed beforehand.
+# site-deploy's checkout keeps untracked files, so vendor/ survives every fetch.
+prepare_vendor() {
+    composer install --quiet --no-dev --optimize-autoloader --working-dir="$WEB_ROOT/src/sites/main-web"
+}
+
+# Caddy's local certificate authority (local_certs) signs the test certificates; trust it like a browser would.
+trust_local_ca() {
+    docker cp shiva-web-caddy-1:/data/caddy/pki/authorities/local/root.crt "$TEST_ROOT/root.crt"
+    export CURL_CA_BUNDLE="$TEST_ROOT/root.crt"
+}
+
+push_commit() {
+    local work="$TEST_ROOT/work"
+    rm -rf "$work"; git clone --quiet -b main "$ORIGIN" "$work"
+    eval "$1"
+    git -C "$work" -c user.name=test -c user.email=test@example.com commit -qam "$2"
+    git -C "$work" push --quiet origin HEAD:main
+}
+
+test_deploy_and_live() {
+    local site
+    for site in main-web assist-site rescue-site; do check "deploy $site" "$BIN/site-deploy" "$site"; done
+    trust_local_ca
+    for site in main-web assist-site rescue-site; do check "go-live $site" "$BIN/site-go-live" "$site"; done
+    check "main /en is 200" expect_status shivacomputers.nl /en 200
+    check "main /nl/contact is 200" expect_status shivacomputers.nl /nl/contact 200
+    check "www redirects" expect_status www.shivacomputers.nl /en 301
+    check "assist /en is 200" expect_status assist.shivacomputers.nl /en 200
+    check "assist API health" expect_status assist.shivacomputers.nl /api/v1/health 200
+    check "rescue /nl is 200" expect_status rescue.shivacomputers.nl /nl 200
+    check "preview needs a password" expect_status preview-rescue.shivacomputers.nl /en 401
+    check "HTTP goes to HTTPS" bash -c "curl --noproxy '*' -s -o /dev/null -w '%{http_code}' --resolve rescue.shivacomputers.nl:80:127.0.0.1 http://rescue.shivacomputers.nl/en | grep -q 308"
+    check "no Server header" bash -c "! curl --noproxy '*' -skI --resolve rescue.shivacomputers.nl:443:127.0.0.1 https://rescue.shivacomputers.nl/en | grep -qi '^server:'"
+    check "assist sends HSTS over HTTPS" bash -c "curl --noproxy '*' -skI --resolve assist.shivacomputers.nl:443:127.0.0.1 https://assist.shivacomputers.nl/en | grep -qi '^strict-transport-security'"
+}
+
+# A throwaway container with a tiny page that prints REMOTE_ADDR, on main-web's network.
+test_real_visitor_address() {
+    local net="shiva-web_edge-main" image
+    image="shiva-web/main-web:$(grep MAIN_WEB_TAG "$WEB_ROOT/state/tags.env" | cut -d= -f2)"
+    printf '<?php echo $_SERVER["REMOTE_ADDR"];\n' > "$TEST_ROOT/ip.php"; chmod 644 "$TEST_ROOT/ip.php"
+    docker run -d --rm --name ip-probe --network "$net" --ip 172.31.10.9 -e TRUSTED_PROXY=172.31.10.2 \
+        -v "$TEST_ROOT/ip.php:/var/www/html/public/ip.php:ro" "$image" >/dev/null
+    sleep 3
+    check "Caddy passes the visitor address" bash -c "docker exec shiva-web-caddy-1 wget -qO- --header 'X-Forwarded-For: 203.0.113.7' http://172.31.10.9:8080/ip.php | grep -qx 203.0.113.7"
+    check "spoofed header from elsewhere is ignored" bash -c "docker run --rm --network $net --ip 172.31.10.10 caddy:2.11-alpine wget -qO- --header 'X-Forwarded-For: 203.0.113.7' http://172.31.10.9:8080/ip.php | grep -qx 172.31.10.10"
+    docker rm -f ip-probe >/dev/null
+}
+
+test_rollbacks() {
+    local good
+    good="$(grep RESCUE_SITE_TAG "$WEB_ROOT/state/tags.env" | cut -d= -f2)"
+    push_commit 'echo "<?php syntax error" > "$work/sites/rescue-site/public/index.php"' "break rescue-site"
+    check "broken deploy is refused" bash -c "! '$BIN/site-deploy' rescue-site"
+    check "old version runs again" grep -qx "RESCUE_SITE_TAG=$good" "$WEB_ROOT/state/tags.env"
+    check "rescue still 200 after refused deploy" expect_status rescue.shivacomputers.nl /en 200
+    push_commit 'git -C "$work" checkout HEAD~1 -- sites/rescue-site/public/index.php; echo "<!-- v2 -->" >> "$work/sites/rescue-site/README.md"' "repair rescue-site"
+    check "second deploy works" "$BIN/site-deploy" rescue-site
+    check "site-rollback returns to the first version" "$BIN/site-rollback" rescue-site
+    check "rolled back tag is active" grep -qx "RESCUE_SITE_TAG=$good" "$WEB_ROOT/state/tags.env"
+}
+
+test_backup_and_off() {
+    check "backup is written" "$BIN/site-backup"
+    check "backup decrypts" bash -c "openssl enc -d -aes-256-cbc -pbkdf2 -pass file:$WEB_ROOT/config/backup.pass -in $WEB_ROOT/backups/web-*.enc | tar -tzf - | grep -q assist-site/data/releases.json"
+    check "go-live --off removes the hostname" "$BIN/site-go-live" rescue-site --off
+    check "rescue hostname no longer served" bash -c "! curl --noproxy '*' -sk -o /dev/null --max-time 5 --resolve rescue.shivacomputers.nl:443:127.0.0.1 https://rescue.shivacomputers.nl/en"
+}
+
+cleanup() {
+    docker compose -p shiva-web down -v --remove-orphans >/dev/null 2>&1 || true
+    docker rm -f ip-probe >/dev/null 2>&1 || true
+}
+
+trap cleanup EXIT
+setup
+test_deploy_and_live
+test_real_visitor_address
+test_rollbacks
+test_backup_and_off
+echo "Failures: $FAILURES"
+exit "$((FAILURES > 0))"

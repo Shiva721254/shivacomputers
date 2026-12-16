@@ -28,6 +28,7 @@ and are no longer the place to work.
 | `sites/main-web/` | shivacomputers.nl, bilingual PHP 8.2 MVC site | PHP, PHPUnit | Redesign on `main`/`develop`, not yet deployed (see its `docs/RELEASE-READINESS.md`) |
 | `sites/assist-site/` | assist.shivacomputers.nl: product site + read-only update API (`data/releases.json`) | PHP 8.2+, no DB, no JS | Active; PR #29 pending |
 | `sites/rescue-site/` | rescue.shivacomputers.nl, product page | PHP | Live as "in development" page |
+| `sites/vps-hosting/` | Hosting of the three sites on the STRATO VPS: Caddy + one container per site, deploy/rollback commands | Docker, Caddy, Bash | Added 16 Dec 2026; sites move from STRATO webhosting to the VPS (owner decision 16 Dec) |
 | `products/shiva-assist/` | **Shiva Assist**, Windows diagnose-and-safe-repair app | C# / .NET 10, WPF, xUnit | Owner testing on a second PC; unsigned |
 | `products/rescue-os/` | **Shiva Rescue OS**, read-only diagnostics on Linux | C# / .NET 10, shell | **Paused** |
 | `infrastructure/` | **Shiva DevOps Manager (SDM)**, private control plane | .NET 10 API + worker, EF Core/PostgreSQL, Vue 3 SPA | Active again (9 Dec 2026); not deployed |
@@ -35,7 +36,7 @@ and are no longer the place to work.
 
 Open the whole repo in VS Code with `shivacomputers.code-workspace`. The owner's local copy is
 `C:\Users\shiva\Desktop\Project\ShivaComputers` (Windows). Keep everything for the business in this repo; a new
-product goes in `products/<name>/`, a new site in `sites/<name>/`. Do not create new repositories.
+product goes in `products/<name>/`, a new site in `sites/<name>/`. Do not create new repositories. Exception (owner decision 16 Dec 2026): the SannaSoft studio site gets its own repository.
 
 `shiva-nav/` (shared navigation menu) is copied into each of the three sites on purpose, because each site deploys
 separately. When you change it, change all three copies.
