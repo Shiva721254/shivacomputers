@@ -1,0 +1,6 @@
+# Live hostname for rescue.shivacomputers.nl. Switched on by: site-go-live rescue-site
+rescue.shivacomputers.nl {
+	import security
+	import compress
+	reverse_proxy rescue-site:8080
+}

@@ -1,0 +1,10 @@
+# Live hostnames for shivacomputers.nl. Switched on by: site-go-live main-web
+shivacomputers.nl {
+	import security
+	import compress
+	reverse_proxy main-web:8080
+}
+
+www.shivacomputers.nl {
+	redir https://shivacomputers.nl{uri} permanent
+}

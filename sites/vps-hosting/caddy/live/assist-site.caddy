@@ -1,0 +1,6 @@
+# Live hostname for assist.shivacomputers.nl. Switched on by: site-go-live assist-site
+assist.shivacomputers.nl {
+	import security
+	import compress
+	reverse_proxy assist-site:8080
+}

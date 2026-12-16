@@ -1,0 +1,10 @@
+# Pages that must answer 200 after every deploy (checked from inside the Caddy container).
+/en
+/nl
+/en/contact
+/nl/contact
+/en/computer-support
+/en/remote-support
+/en/privacy
+/robots.txt
+/sitemap.xml

@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Shows what runs: containers, deployed commit per site, kept versions and live hostnames.
+source "$(dirname "$(readlink -f "$0")")/lib.sh"
+
+main() {
+    local site
+    compose ps --format 'table {{.Service}}\t{{.Status}}'
+    echo
+    for site in $SITES; do
+        printf '%-12s running %-8s kept: %s\n' "$site" "$(current_tag "$site")" \
+            "$(head -n "$KEEP_IMAGES" "$STATE/$site.history" 2>/dev/null | tail -n +2 | tr '\n' ' ')"
+    done
+    echo
+    echo "Live hostnames: $(find "$WEB_ROOT/caddy/enabled" -name '*.caddy' -printf '%f ' 2>/dev/null | sed 's/\.caddy//g')"
+    df -h "$WEB_ROOT" | tail -n 1 | awk '{print "Disk: " $5 " used of " $2}'
+}
+
+main "$@"

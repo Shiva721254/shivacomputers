@@ -1,0 +1,50 @@
+# Checks the VPS website hosting (sites/vps-hosting/): shellcheck, then the full end-to-end test, which builds
+# all three site images, runs Caddy with its local certificate authority and tests HTTPS, redirects, the real
+# visitor address, the automatic rollback after a broken deploy, site-rollback and the encrypted backup.
+# Runs only when the hosting or a site changes. It never touches the real VPS: deploys stay owner-run.
+name: vps-hosting · CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'sites/**'
+      - '.github/workflows/vps-hosting-ci.yml'
+  pull_request:
+    paths:
+      - 'sites/**'
+      - '.github/workflows/vps-hosting-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vps-hosting-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shellcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck
+        working-directory: sites/vps-hosting
+        run: shellcheck -x -P bin bin/* install.sh tests/local-test.sh
+
+  end-to-end:
+    runs-on: ubuntu-latest
+    needs: shellcheck
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          coverage: none
+          tools: composer
+      - name: Let root use this checkout (the test runs with sudo to set file owners)
+        run: sudo git config --system --add safe.directory '*'
+      - name: End-to-end test (fake /srv/web, local certificates)
+        run: sudo -E env "PATH=$PATH" bash sites/vps-hosting/tests/local-test.sh

@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Switches a website's real hostname on (after its DNS points at this VPS) or off again.
+#   site-go-live rescue-site         add the hostname, request the certificate, check HTTPS
+#   site-go-live rescue-site --off   remove the hostname again (use together with a DNS rollback)
+source "$(dirname "$(readlink -f "$0")")/lib.sh"
+
+readonly ENABLED="$WEB_ROOT/caddy/enabled"
+
+reload_caddy() { compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile --force >/dev/null; }
+
+wait_for_https() {
+    local host="$1"
+    for _ in $(seq 1 24); do
+        curl --noproxy '*' -fsS -o /dev/null --resolve "$host:443:127.0.0.1" "https://$host/robots.txt" && return 0
+        sleep 5
+    done
+    return 1
+}
+
+main() {
+    local site="${1:-}" host
+    require_site "$site"
+    host="$(live_host "$site")"
+    if [[ "${2:-}" == "--off" ]]; then
+        rm -f "$ENABLED/$site.caddy"; reload_caddy; say "$host switched off on this VPS"; return 0
+    fi
+    install -m 644 "$HOSTING/caddy/live/$site.caddy" "$ENABLED/$site.caddy"
+    reload_caddy
+    say "Waiting for the certificate of $host (up to 2 minutes)..."
+    wait_for_https "$host" || die "no valid HTTPS for $host yet; is its DNS already pointing here?"
+    say "$host is live on this VPS with a valid certificate"
+}
+
+main "$@"

@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Nightly backup of what Git cannot rebuild: main-web storage (form key, unsent messages), the Assist
+# release manifest, site settings and the live hostname list. Release binaries are not included: they are
+# re-uploaded from the GitHub release artifact. Encrypted with the key in /srv/web/config/backup.pass.
+# Run by the systemd timer shiva-web-backup.timer; the owner's weekly pull task copies /srv/web/backups.
+source "$(dirname "$(readlink -f "$0")")/lib.sh"
+
+readonly BACKUPS="$WEB_ROOT/backups"
+readonly KEEP_DAYS=14
+readonly DISK_WARN_PERCENT=80
+
+main() {
+    local file used
+    file="$BACKUPS/web-$(date +%Y%m%d-%H%M).tar.gz.enc"
+    tar -C "$WEB_ROOT" -czf - main-web/storage assist-site/data config caddy/enabled state \
+        | openssl enc -aes-256-cbc -pbkdf2 -salt -pass "file:$WEB_ROOT/config/backup.pass" -out "$file"
+    chmod 600 "$file"
+    [[ -z "${BACKUP_OWNER:-}" ]] || chown "$BACKUP_OWNER:" "$file"
+    find "$BACKUPS" -name 'web-*.tar.gz.enc' -mtime +"$KEEP_DAYS" -delete
+    used="$(df --output=pcent "$WEB_ROOT" | tail -n 1 | tr -dc '0-9')"
+    (( used < DISK_WARN_PERCENT )) || echo "WARNING: disk ${used}% full" >&2
+    say "Backup written: $file"
+}
+
+main "$@"

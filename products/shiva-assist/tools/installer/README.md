@@ -66,10 +66,11 @@ on a test folder. The public setup refuses these unsigned files by design: never
 5. Set the new three-part version in `Directory.Build.props`, push, then run **shiva-assist · Release** with "Rehearsal" unticked.
    The workflow signs the six programs, builds and signs both MSIs, builds the setup with the identity embedded, signs it,
    and `New-ReleaseManifest.ps1` rejects anything that is unsigned, untimestamped or signed by another identity.
-6. Download the artifact `website-upload-<version>` and upload with SFTP to the assist site (document root `public/`):
+6. Download the artifact `website-upload-<version>` and publish it on the VPS with
+   `sites/vps-hosting/tools/publish-assist.ps1` (see `docs/RELEASE-STEPS.md`, step 8), which follows this order:
    - everything in `public/downloads/shiva-assist/` **except** `releases.json`;
    - then `releases.json` **last** (this is the moment the setup offers the new version);
-   - add `data-releases-entry.json` to the `releases` list in the site's `data/releases.json`, run the site tests, upload.
+   - add `data-releases-entry.json` to the `releases` list in the site's `data/releases.json` (PR, tests), then it is published.
    Keep older versioned MSI and setup files; never overwrite a published versioned file.
 7. Test on a clean Windows PC: download from https://assist.shivacomputers.nl/en/download, install, reinstall/upgrade,
    uninstall. Check that SmartScreen shows "Shiva Computers" as publisher.
