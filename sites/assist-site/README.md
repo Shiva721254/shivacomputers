@@ -122,7 +122,7 @@ Environment variables (defaults in `config/app.php`):
 | `RELEASES_FILE` | `data/releases.json` |
 | `DOWNLOAD_HOSTS` | `assist.shivacomputers.nl,github.com,objects.githubusercontent.com` |
 
-On STRATO, where environment variables may not be available, change the defaults in `config/app.php` instead.
+On the VPS, set them in `/srv/web/config/assist-site.env` (see `sites/vps-hosting/README.md`); no code change needed.
 
 ## Tests
 
@@ -133,13 +133,12 @@ composer test
 
 Test cases: every page in every language (status, canonical, hreflang, one `<h1>`, no inline styles or scripts), redirects, 404s and 405s, security headers and CSP, HSTS rules, no error details in production, no cookies, release validation (40 invalid-field cases: look-alike hosts, impossible dates, credentials, ports, queries, encoded or dot-segment paths, SemVer grammar), SemVer precedence, manifest size and shape limits, repository behaviour, manifest integrity (schema, duplicate versions, EN/NL notes on shipped releases), API responses, identical translation structure for every language, and a simulated third language to prove the language menu, routes and sitemap scale. CI runs them on PHP 8.2, 8.3, 8.4 and 8.5 (the modernization target).
 
-## Deploying on STRATO
+## Deploying
 
-1. In the STRATO panel, create the subdomain **assist.shivacomputers.nl** and enable SSL for it. Check PHP ≥ 8.2.
-2. Point the subdomain's document root to the project's **`public/`** folder. `src/`, `views/`, `translations/`, `config/` and `data/` must stay outside the web root.
-3. Upload with SFTP (not `vendor/`, `tests/` or `.git/`). Check that `public/.htaccess` is present and URL rewriting works.
-4. Test `/` (should go to `/en`), `/en`, `/nl`, every page, `/api/v1/health` and HTTPS. Confirm `/data/releases.json` returns 404.
-5. Add `assist.shivacomputers.nl` to the main website's navigation or footer when you want it to be found.
+The site runs on the STRATO VPS in its own container: see `sites/vps-hosting/README.md`
+(`site.ps1 deploy assist-site`). The old STRATO webhosting upload (`tools/deploy.ps1`) is kept only until the
+move is finished. After a deploy, test `/` (should go to `/en`), `/en`, `/nl`, `/api/v1/health` and HTTPS, and
+confirm `/data/releases.json` returns 404.
 
 ## Before going live: content to confirm
 

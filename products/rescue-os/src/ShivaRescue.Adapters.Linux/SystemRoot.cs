@@ -71,7 +71,7 @@ public sealed class SystemRoot
                 return ReadOutcome.Missing;
             }
 
-            bytes = File.ReadAllBytes(path);
+            bytes = ReadToEnd(path);
             return ReadOutcome.Ok;
         }
         catch (UnauthorizedAccessException)
@@ -82,6 +82,18 @@ public sealed class SystemRoot
         {
             return ReadOutcome.Missing;
         }
+    }
+
+    /// <summary>
+    /// Reads until end of file without trusting the reported length. sysfs reports 4096 bytes for every attribute
+    /// but returns fewer, which makes <see cref="File.ReadAllBytes(string)"/> throw <see cref="EndOfStreamException"/>.
+    /// </summary>
+    private static byte[] ReadToEnd(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, bufferSize: 1);
+        using var buffer = new MemoryStream();
+        stream.CopyTo(buffer);
+        return buffer.ToArray();
     }
 
     public IReadOnlyList<string> ListDirectories(string absolutePath)

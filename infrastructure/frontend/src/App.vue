@@ -3,6 +3,8 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { useSession } from './stores/session'
 import { Action, globalControl, governanceMessage } from './governanceApi'
+import { api } from './api'
+import { providerBanner } from './providerBanner'
 
 const session = useSession()
 const route = useRoute()
@@ -27,6 +29,19 @@ const links = [
 ]
 
 watch(() => route.fullPath, () => { menuOpen.value = false })
+
+const providerMode = ref<string | null>(null)
+const banner = computed(() => providerBanner(providerMode.value))
+
+/** The health endpoint needs a session, so the mode is known only after sign-in; until then the synthetic text stays. */
+watch(signedIn, async (now) => {
+  if (!now) return
+  try {
+    providerMode.value = (await api.health()).providerMode
+  } catch {
+    providerMode.value = null
+  }
+}, { immediate: true })
 
 const stopMessage = ref<string | null>(null)
 
@@ -55,7 +70,7 @@ async function signOut(): Promise<void> {
 <template>
   <a class="skip-link" href="#main">Skip to content</a>
   <div class="synthetic-banner" role="note">
-    <strong>Synthetic data</strong> — No live GitHub connection, no repository writes, no AI services. Executions run only a scripted agent in an isolated workspace; integration produces a patch you apply yourself.
+    <strong>{{ banner.title }}</strong> — {{ banner.text }}
   </div>
   <div :class="['shell', { 'shell--public': !signedIn }]">
     <header v-if="signedIn" class="topbar">

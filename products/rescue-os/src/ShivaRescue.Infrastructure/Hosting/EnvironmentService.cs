@@ -5,10 +5,12 @@ namespace ShivaRescue.Infrastructure.Hosting;
 
 /// <summary>
 /// Detects the host so the composition root can pick the right adapters.
-/// Linux rescue: the live medium is mounted at <c>/run/live/medium</c>.
+/// Linux rescue: the live medium is mounted at <c>/run/live/medium</c>, or the image's build-info file exists.
 /// WinPE: Windows with the <c>HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\WinPE</c> registry key.
 /// </summary>
-public sealed class EnvironmentService(string liveMediumPath = "/run/live/medium") : IEnvironmentService
+public sealed class EnvironmentService(
+    string liveMediumPath = "/run/live/medium",
+    string buildInfoPath = "/etc/shiva-rescue/build-info") : IEnvironmentService
 {
     public const string ManifestPlatformLinux = "linux";
     public const string ManifestPlatformWindows = "windows";
@@ -21,7 +23,8 @@ public sealed class EnvironmentService(string liveMediumPath = "/run/live/medium
         if (OperatingSystem.IsLinux())
         {
             var os = RuntimeInformation.OSDescription;
-            return Directory.Exists(liveMediumPath)
+            // Either sign means the rescue image: fail safe, so device admission enforces read-only disks.
+            return Directory.Exists(liveMediumPath) || File.Exists(buildInfoPath)
                 ? new HostEnvironment(HostPlatform.LinuxRescue, "Shiva Rescue OS live system (" + os + ")", privileged)
                 : new HostEnvironment(HostPlatform.Linux, "Linux (" + os + ")", privileged);
         }

@@ -11,6 +11,9 @@ namespace ShivaRescue.Application.Reporting;
 /// <summary>Everything one workflow run produced, ready to be stored with the job or exported.</summary>
 public sealed record DiagnosticReport(JobNumber JobNumber, string Environment, WorkflowRun Run)
 {
+    /// <summary>Customer reference from intake, shown on the customer PDF. Not part of the JSON contract.</summary>
+    public string? CustomerReference { get; init; }
+
     public FindingStatus WorstStatus =>
         Run.Findings.Where(f => f.Status != FindingStatus.Error).Select(f => f.Status).DefaultIfEmpty(FindingStatus.Pass).Max();
 }

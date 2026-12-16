@@ -9,6 +9,7 @@ using ShivaRescue.Domain;
 using ShivaRescue.Infrastructure.Audit;
 using ShivaRescue.Infrastructure.Commands;
 using ShivaRescue.Infrastructure.Hosting;
+using ShivaRescue.Infrastructure.Platform;
 using ShivaRescue.Infrastructure.Workflows;
 
 namespace ShivaRescue.IntegrationTests;
@@ -97,6 +98,22 @@ public class RepositoryConfigurationTests
 }
 
 /// <summary>Runs real processes through the executor (Linux/macOS only).</summary>
+public class SysfsIntegrationTests
+{
+    [Fact]
+    public void Sysfs_attributes_are_read_although_their_reported_size_is_wrong()
+    {
+        const string attribute = "/sys/devices/system/cpu/online";
+        if (!OperatingSystem.IsLinux() || !File.Exists(attribute))
+        {
+            return;
+        }
+
+        // sysfs reports 4096 bytes for this file but returns a few; a length-trusting read throws.
+        Assert.NotNull(new SystemRoot("/").ReadText(attribute));
+    }
+}
+
 public class ProcessExecutorIntegrationTests
 {
     private static (ProcessCommandExecutor Executor, MemoryAuditLog Audit, string Dir) Create(string extraTool = "")
@@ -111,7 +128,7 @@ public class ProcessExecutorIntegrationTests
               {{extraTool}} ] }
             """);
         var audit = new MemoryAuditLog();
-        return (new ProcessCommandExecutor(manifest, new PermissionService(new ExecutionScope()), audit, "linux", dir), audit, dir);
+        return (new ProcessCommandExecutor(manifest, new PermissionService(new ExecutionScope()), audit, new NoDeviceAdmission("integration test"), "linux", dir), audit, dir);
     }
 
     [Fact]
@@ -186,7 +203,7 @@ public class EndToEndTests
         scope.Begin(job);
         var audit = new MemoryAuditLog();
         var manifest = ToolManifest.Load(Repo.Path("configuration", "tool-manifest.json"));
-        var executor = new ProcessCommandExecutor(manifest, new PermissionService(scope), audit, "linux");
+        var executor = new ProcessCommandExecutor(manifest, new PermissionService(scope), audit, new LinuxDeviceAdmission(new SystemRoot("/"), enforceReadOnly: false), "linux");
         var environment = new EnvironmentService();
         var platform = LinuxPlatform.Create(environment, new SystemRoot("/"), executor, new SerialHasher(new byte[32]));
         var workflow = WorkflowJsonLoader.LoadFile(Repo.Path("workflows", "full-diagnostics.json")).Definition!;

@@ -1,0 +1,17 @@
+# Copy to /srv/web/main-web/msmtprc, fill in the password, then: chmod 640 and chown root:33 (www-data).
+# The contact form sends through STRATO's own mail server, so SPF for shivacomputers.nl stays valid.
+# The login must be a real STRATO mailbox; From and login must be the same address.
+defaults
+auth           on
+tls            on
+tls_starttls   off
+tls_trust_file /etc/ssl/certs/ca-certificates.crt
+
+account        strato
+host           smtp.strato.de
+port           465
+from           website@shivacomputers.nl
+user           website@shivacomputers.nl
+password       CHANGE-ME
+
+account default : strato

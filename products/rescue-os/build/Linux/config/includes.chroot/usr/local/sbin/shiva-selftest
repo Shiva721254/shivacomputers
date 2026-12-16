@@ -1,0 +1,74 @@
+#!/bin/sh
+# Guest half of the automated disk-safety test (tests/SystemTests/test-vm.sh --auto).
+# Prints KEY=value evidence lines between SHIVA-SELFTEST BEGIN/END markers on the serial console,
+# then powers the VM off. It refuses to run unless shiva.selftest=1 is on the kernel command line,
+# and it only touches the virtual disk whose serial is SHIVATEST0001.
+#
+# shiva.selftest.control=writable is the negative control: it removes the read-only flag first, so the
+# host can prove that it does detect a write. Never use it outside the throw-away test VM.
+set -u
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
+cmdline=$(cat /proc/cmdline)
+case " $cmdline " in
+    *" shiva.selftest=1 "*) ;;
+    *) echo "shiva-selftest: not requested on the kernel command line; doing nothing." >&2; exit 0 ;;
+esac
+
+say() { printf '%s\n' "$*"; }
+
+find_test_disk() {
+    for dir in /sys/class/block/*; do
+        name=${dir##*/}
+        [ -e "$dir/partition" ] && continue
+        serial=$(tr -d ' ' 2>/dev/null < "$dir/device/serial") || continue
+        if [ "$serial" = SHIVATEST0001 ]; then
+            printf '%s\n' "$name"
+            return 0
+        fi
+    done
+    return 1
+}
+
+finish() {
+    say "SHIVA-SELFTEST END"
+    sync
+    systemctl poweroff --no-block
+    exit 0
+}
+
+say "SHIVA-SELFTEST BEGIN"
+udevadm settle --timeout=60 || say "UDEV-SETTLE=timeout"
+
+disk=$(find_test_disk) || { say "TEST-DISK=missing"; finish; }
+say "TEST-DISK=$disk"
+
+case " $cmdline " in
+    *" shiva.selftest.control=writable "*)
+        say "MODE=negative-control"
+        blockdev --setrw "/dev/$disk" ;;
+    *) say "MODE=protected" ;;
+esac
+say "RO=$(cat "/sys/class/block/$disk/ro" 2>/dev/null || echo unknown)"
+
+reports=/run/shiva-selftest
+mkdir -p "$reports"
+shiva-rescue scan --job SC-2026-9999 --consent vm-selftest --reports "$reports" --no-color >/dev/null 2>&1
+say "SCAN-EXIT=$?"
+record=$(grep -h '"tool":"smartctl"' "$reports"/SC-2026-9999/audit.jsonl 2>/dev/null \
+    | grep "\"target\":\"/dev/$disk\"" | tail -n 1)
+outcome=$(printf '%s\n' "$record" | sed -n 's/.*"outcome":"\([A-Za-z]*\)".*/\1/p')
+say "SMARTCTL-OUTCOME=${outcome:-none}"
+# The reason the tool gave (for a refusal), so a failed run explains itself in the CI log.
+say "SMARTCTL-DETAIL=$(printf '%s\n' "$record" | sed -n 's/.*"detail":"\([^"]*\)".*/\1/p')"
+
+# A deliberate write of one block of zeroes, straight to the device. It must be refused by the kernel.
+if dd if=/dev/zero of="/dev/$disk" bs=4096 count=1 oflag=direct conv=notrunc status=none 2>/run/shiva-dd.err; then
+    say "WRITE-ATTEMPT=succeeded"
+else
+    say "WRITE-ATTEMPT=denied"
+    say "WRITE-ERROR=$(head -n 1 /run/shiva-dd.err)"
+fi
+sync
+finish

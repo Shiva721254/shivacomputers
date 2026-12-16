@@ -13,8 +13,8 @@ Unified diagnostics, repair and recovery framework for Windows PCs, by Shiva Com
 ## Architecture in one picture
 
 ```text
-  CLI (now) · Avalonia UI (Release 1) · Windows PE host (Release 2, ADR-0008)
-        │  calls use cases
+  CLI · Avalonia technician app (Release 1, skeleton) · Windows PE host (Release 2, ADR-0008)
+        │  both start jobs through Hosting: one composition root + job lifecycle (ADR-0013)
         ▼
   Application ── modules (Diagnostics, Repair, …) · workflow engine · shared rules · reporting
         │  depends on contracts only (IStorageDiagnostics, ICommandExecutor, …)
@@ -39,11 +39,16 @@ adapter maps its own data to the same metrics, and the same rule judges it.
 | Shared command executor, tool manifest, permission service, audit log | ✅ |
 | Linux adapters: hardware, firmware/Secure Boot/TPM, battery, storage, SMART/NVMe, OEM key | ✅ |
 | Shared rules and remediation advice | ✅ |
-| CLI: `scan`, `workflow list/validate/run`, `devices`, `environment` | ✅ |
+| CLI: `scan`, `workflow list/validate/run`, `devices`, `environment`; `scan --pdf nl\|en` | ✅ |
+| Shared host layer (`ShivaRescue.Hosting`): one composition root and job lifecycle for CLI and app | ✅ Stage C groundwork, pending review |
+| Customer PDF report in Dutch and English (built-in PDF writer, ADR-0013) | ✅ Stage C groundwork, pending review |
+| Avalonia technician app: intake with consent, progress, results, save customer PDF | ✍️ skeleton; headless-tested, not yet on the ISO |
 | Kernel read-only guard for customer disks | ✅ tested on loop devices |
+| Device admission: no command on a disk that is not verified read-only; identity pinned per run | ✅ unit-tested (Stage A, pending review) |
+| Automated VM disk-safety test (`test-vm.sh --auto`) and CI job | ✍️ written; first run with the first ISO |
 | Debian live-build, ISO build, VM safety test, media assembly, CI | ✍️ written; first ISO build pending |
 | Windows PE build script | ✍️ written; not yet run |
-| Avalonia UI, network check, PDF report, job database | ⏭ Release 1 |
+| Network check, job database, app on the live ISO (kiosk) | ⏭ Release 1 |
 | Imaging, Windows repair, installation, erasure | ⏭ Release 2 |
 
 ## Repository layout
@@ -54,7 +59,9 @@ src/
   ShivaRescue.Application/       Abstractions (contracts), Rules, Security, Workflows, Modules, Reporting
   ShivaRescue.Infrastructure/    Commands (executor, manifest), Audit, Configuration, Hosting, Platform
   ShivaRescue.Adapters.Linux/    sysfs/procfs reader, lsblk and smartctl parsers, Linux adapters
-  ShivaRescue.CLI/               shiva-rescue command-line host and composition root
+  ShivaRescue.Hosting/           Shared composition root, DiagnosticSession, ITechnicianService (ADR-0013)
+  ShivaRescue.CLI/               shiva-rescue command-line host
+  ShivaRescue.App/               shiva-rescue-app, Avalonia technician app (views, view models, NL/EN texts)
 workflows/                       Versioned JSON workflows
 configuration/                   tool-manifest.json
 tools/                           Third-party tool sources (sources.json); binaries never committed
@@ -65,7 +72,8 @@ build/
   BootableMedia/                 assemble-media.sh (shared partition layout + MANIFEST.sha256)
 tests/
   UnitTests/                     Rules, adapters, executor, workflows, architecture rules
-  IntegrationTests/              Real processes, shipped configuration, end-to-end workflow
+  IntegrationTests/              Real processes, shipped configuration, end-to-end workflow and job session
+  AppTests/                      Technician app: view model, dependency rule, headless rendering (xUnit v3)
   SystemTests/                   test-vm.sh (QEMU/OVMF, proves the customer disk is unchanged)
 docs/                            Specification, ADRs, licence register, test results
 ```
@@ -119,8 +127,25 @@ dotnet run --project src/ShivaRescue.CLI -- workflow validate windows-startup-re
 | 1 | Usage or configuration error |
 
 Each run writes `<reports>/<job>/<workflow>-<time>.json` (schema `shiva.rescue.scan/1.1`) and appends to
-`<reports>/<job>/audit.jsonl`. On a normal Linux PC your own disks show as **Degraded: writable**; that is correct,
+`<reports>/<job>/audit.jsonl`. With `--pdf nl` or `--pdf en` it also writes the customer report
+`<workflow>-<time>-nl.pdf`, and the audit log records it. On a normal Linux PC your own disks show as **Degraded: writable**; that is correct,
 because the read-only guard only runs inside the live system.
+
+## Use the technician app
+
+```bash
+export AVALONIA_TELEMETRY_OPTOUT=1                        # optional: no anonymous Avalonia build telemetry
+sudo dotnet run --project src/ShivaRescue.App              # window (desktop, WSL 2 with WSLg, or X11)
+sudo dotnet run --project src/ShivaRescue.App -- --drm     # full screen without a desktop (how the live USB will run it)
+```
+
+The app has three screens: **intake** (job number, customer reference, how consent was given, and a consent
+checkbox; nothing runs without them), **progress** (one line per workflow step) and **results** (findings, the
+technician's next steps, and buttons that save the customer PDF in Dutch or English next to the JSON report).
+A banner shows whether customer disks are protected: green on the rescue system, amber on a development PC.
+It reaches the engine only through `ITechnicianService` in `ShivaRescue.Hosting`, the same job lifecycle as the CLI.
+
+Headless screenshots of every screen: `SHIVA_SCREENSHOT_DIR=/tmp/shots dotnet test tests/AppTests/ShivaRescue.AppTests/ShivaRescue.AppTests.csproj`.
 
 ## Add a workflow
 
@@ -141,11 +166,12 @@ because the read-only guard only runs inside the live system.
 
 ```bash
 sudo build/Linux/build-iso.sh --hash-key-file ~/shiva-hash.key      # Debian 13, root
-tests/SystemTests/test-vm.sh out/shiva-rescue-os-0.2.0-amd64.iso --secure-boot
-build/BootableMedia/assemble-media.sh /media/$USER/SHIVA_DATA out/shiva-rescue-os-0.2.0-amd64.iso
+tests/SystemTests/test-vm.sh out/shiva-rescue-os-0.2.1-amd64.iso --auto            # unattended safety test
+tests/SystemTests/test-vm.sh out/shiva-rescue-os-0.2.1-amd64.iso --secure-boot     # interactive boot check
+build/BootableMedia/assemble-media.sh /media/$USER/SHIVA_DATA out/shiva-rescue-os-0.2.1-amd64.iso
 ```
 
-Or let CI build it: *Actions → CI → Run workflow → Build the live ISO*. Store the serial-hash key as the repository
+Or let CI build it: *Actions → rescue-os · CI → Run workflow → tick "Build the live ISO"*. This also runs the VM disk-safety test. Store the serial-hash key as the repository
 secret `SHIVA_HASH_KEY`.
 
 ## Safety rules for contributors

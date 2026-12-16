@@ -15,6 +15,7 @@
     <ProjectReference Include="..\ShivaRescue.Application\ShivaRescue.Application.csproj" />
     <ProjectReference Include="..\ShivaRescue.Infrastructure\ShivaRescue.Infrastructure.csproj" />
     <ProjectReference Include="..\ShivaRescue.Adapters.Linux\ShivaRescue.Adapters.Linux.csproj" />
+    <ProjectReference Include="..\ShivaRescue.Hosting\ShivaRescue.Hosting.csproj" />
   </ItemGroup>
 
   <!-- Configuration travels with the executable: Configuration/tool-manifest.json and Configuration/workflows/*.json -->

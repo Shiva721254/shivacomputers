@@ -123,19 +123,8 @@ public sealed class GitHubAppTokenSource : IGitHubWriteTokens, IDisposable
         return buffer.ToArray();
     }
 
-    /// <summary>RS256 JWT: issued 60 s in the past against clock drift, expires after 9 minutes (GitHub allows 10).</summary>
-    internal string AppJwt()
-    {
-        var now = time.GetUtcNow().ToUnixTimeSeconds();
-        var header = B64(JsonSerializer.SerializeToUtf8Bytes(new { alg = "RS256", typ = "JWT" }));
-        var payload = B64(JsonSerializer.SerializeToUtf8Bytes(new { iat = now - 60, exp = now + 540, iss = options.AppId.ToString(System.Globalization.CultureInfo.InvariantCulture) }));
-        using var rsa = RSA.Create();
-        rsa.ImportFromPem(File.ReadAllText(options.PrivateKeyPath));
-        var signature = rsa.SignData(Encoding.ASCII.GetBytes($"{header}.{payload}"), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
-        return $"{header}.{payload}.{B64(signature)}";
-    }
-
-    private static string B64(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+    /// <summary>RS256 JWT for this App (see <see cref="GitHubAppJwt"/>).</summary>
+    internal string AppJwt() => GitHubAppJwt.Create(options.AppId, options.PrivateKeyPath, time);
 
     public void Dispose() => http.Dispose();
 }

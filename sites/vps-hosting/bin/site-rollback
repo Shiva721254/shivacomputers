@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Starts the previous image of one website again (no rebuild, no DNS change). Takes under a minute.
+#   site-rollback main-web
+source "$(dirname "$(readlink -f "$0")")/lib.sh"
+
+main() {
+    local site="${1:-}" now prev
+    require_site "$site"
+    now="$(current_tag "$site")"
+    prev="$(previous_tag "$site")"
+    [[ -n "$prev" ]] || die "no previous version of $site is kept"
+    docker image inspect "shiva-web/$site:$prev" >/dev/null 2>&1 || die "image $prev was removed"
+    set_tag "$site" "$prev"
+    start_site "$site" || die "$prev did not become healthy; check: docker logs shiva-web-$site-1"
+    smoke_test "$site" || echo "WARNING: $prev runs, but some pages failed the check" >&2
+    remember_tag "$site" "$prev"
+    say "$site rolled back from $now to $prev"
+}
+
+main "$@"

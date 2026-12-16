@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Security.Cryptography;
@@ -12,16 +13,21 @@ namespace ShivaRescue.Infrastructure.Commands;
 /// The shared command executor. In order: find the tool in the manifest, check the platform, validate the
 /// typed arguments, authorize through the permission service, resolve and verify the executable, run it
 /// without a shell under a time limit, and write one redacted audit record per request, including refusals.
+/// A command scoped to a device also passes <see cref="IDeviceAdmission"/>: the device must be admitted (in the
+/// rescue system: verified read-only) and keep the identity it had when first seen in this run, before and after
+/// the command. A device that changes identity is refused, and a result from a device that changed is discarded.
 /// </summary>
 public sealed class ProcessCommandExecutor(
     ToolManifest manifest,
     PermissionService permissions,
     IAuditLog audit,
+    IDeviceAdmission admission,
     string platform,
     string? toolsRoot = null,
     TimeProvider? time = null) : ICommandExecutor
 {
     private readonly TimeProvider _time = time ?? TimeProvider.System;
+    private readonly ConcurrentDictionary<string, DeviceIdentity> _pinned = new(StringComparer.Ordinal);
 
     public async Task<CommandResult> ExecuteAsync(CommandRequest request, CancellationToken cancellationToken)
     {
@@ -50,6 +56,11 @@ public sealed class ProcessCommandExecutor(
             return Refuse(request, tool, CommandOutcome.Denied, decision.Reason);
         }
 
+        if (AdmitDevice(request.Target) is { } refusal)
+        {
+            return Refuse(request, tool, CommandOutcome.Denied, refusal);
+        }
+
         var executable = Resolve(tool);
         if (executable is null)
         {
@@ -63,8 +74,31 @@ public sealed class ProcessCommandExecutor(
 
         var timeout = request.Timeout is { } t && t < tool.MaxTimeout ? t : tool.MaxTimeout;
         var result = await RunAsync(request, executable, timeout, cancellationToken);
+        if (AdmitDevice(request.Target) is { } changed)
+        {
+            return Refuse(request, tool, CommandOutcome.Denied, "Result discarded: " + changed);
+        }
+
         Record(request, tool, decision.Reason, result);
         return result;
+    }
+
+    /// <summary>Returns null when the target may be used, otherwise the reason it may not.</summary>
+    private string? AdmitDevice(string? target)
+    {
+        if (target is null)
+        {
+            return null;
+        }
+
+        var check = admission.Check(target);
+        if (!check.Admitted || check.Identity is null)
+        {
+            return check.Reason;
+        }
+
+        var first = _pinned.GetOrAdd(target, check.Identity);
+        return first == check.Identity ? null : $"{target} is no longer the device first seen in this run (identity changed).";
     }
 
     private static async Task<CommandResult> RunAsync(CommandRequest request, string executable, TimeSpan timeout, CancellationToken cancellationToken)

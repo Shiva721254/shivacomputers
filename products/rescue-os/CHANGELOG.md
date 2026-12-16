@@ -2,6 +2,48 @@
 
 All notable changes are recorded here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased] - Stage C groundwork: technician app and customer report (December 2026)
+
+### Added
+- **`ShivaRescue.Hosting`**: the one composition root (`RescueHost`, moved from the CLI) and the job lifecycle
+  (`DiagnosticSession`: consent → audit log → guarded engine → JSON report → PDF), shared by the CLI and the app.
+  `ITechnicianService` is the app's only door to the engine (ADR-0013).
+- **Customer PDF report** in Dutch and English (`Application/Reporting/Pdf`): built-in PDF 1.4 writer (Helvetica,
+  WinAnsi, no dependencies, deterministic), verdict, results per component with coloured status, customer advice,
+  page numbers. Technician-only items (test environment, guard status, routing) are left out; all engine text is
+  redacted. The "nothing was changed" sentence appears only when every step that ran was a read action.
+- CLI `scan --pdf nl|en`.
+- **Avalonia technician app skeleton** (`ShivaRescue.App`, Avalonia 12.2.1): intake with consent, progress, results,
+  save customer PDF, NL/EN switch, host banner; `--drm` for full-screen use without a desktop.
+- Tests: PDF structure and content, NL/EN parity, shared session end to end, app view model, the app's dependency
+  rule, and headless rendering of every screen (`tests/AppTests`, xUnit v3).
+
+## Stage A: safety close-out (December 2026, merged)
+
+### Added
+- **Device admission** (`IDeviceAdmission`, `LinuxDeviceAdmission`): before and after every command scoped to a
+  device, the executor checks sysfs. In the rescue system a disk is refused unless the disk and all its partitions
+  report `ro = 1` and nothing is stacked on top (dm/LVM/md). A guard failure now blocks diagnostics on that disk.
+- **Device identity pinning**: the executor remembers each device's identity (major:minor, size, serial/WWID) when
+  first seen in a run. A later mismatch is refused, and a result from a device that changed mid-command is discarded.
+- Hosts without a device adapter get `NoDeviceAdmission` (refuses every device); a development Linux host
+  admits writable disks but says so in the audit record. There is no permissive default.
+- **Automated VM disk-safety test**: `test-vm.sh --auto` boots the ISO unattended with a throw-away disk; the guest
+  self-test (`shiva-selftest`, only with `shiva.selftest=1`) runs a scan and a deliberate raw write, and prints
+  evidence on the serial console. PASS needs: diagnostic completed, write refused, hash unchanged.
+  `--negative-control` proves the test detects a write.
+- CI (`rescue-os-ci.yml`): manual "Build the live ISO" input restored, plus a VM disk-safety job that runs both modes.
+
+### Fixed
+- Every sysfs read failed on real hardware: sysfs reports 4096 bytes per attribute but returns fewer, so
+  `File.ReadAllBytes` threw and `SystemRoot` treated the attribute as missing. Device admission therefore refused
+  even a correctly read-only disk (first VM safety run, CI run #8), and the hardware, firmware and battery
+  adapters silently lost data. `SystemRoot` now reads to end of file without trusting the length.
+- The VM self-test also prints the refusal reason (`SMARTCTL-DETAIL`), so a failed run explains itself.
+
+### Changed
+- The rescue system is detected by the live medium **or** `/etc/shiva-rescue/build-info`, so enforcement fails safe.
+
 ## [0.2.1] - 2026-11-15 (Windows development)
 
 ### Fixed

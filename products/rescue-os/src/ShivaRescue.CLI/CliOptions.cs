@@ -1,3 +1,4 @@
+using ShivaRescue.Application.Reporting.Pdf;
 using ShivaRescue.Domain;
 
 namespace ShivaRescue.CLI;
@@ -29,6 +30,9 @@ internal sealed record CliOptions
     public string? Consent { get; init; }
 
     public bool AllowCopy { get; init; }
+
+    /// <summary>Also write the customer PDF report in this language (<c>--pdf en</c> or <c>--pdf nl</c>).</summary>
+    public ReportLanguage? Pdf { get; init; }
 
     public string? ConfigDir { get; init; }
 
@@ -73,6 +77,9 @@ internal sealed record CliOptions
                 case "--consent":
                     options = Next() is { Length: > 0 } m ? options with { Consent = m } : options with { Error = "--consent needs how consent was given, e.g. signed-intake-form." };
                     break;
+                case "--pdf":
+                    options = ParsePdf(Next()) is { } language ? options with { Pdf = language } : options with { Error = "--pdf needs a language: en or nl." };
+                    break;
                 case "--allow-copy":
                     options = options with { AllowCopy = true };
                     break;
@@ -106,4 +113,11 @@ internal sealed record CliOptions
 
         return options with { Positional = positional };
     }
+
+    private static ReportLanguage? ParsePdf(string? value) => value?.ToLowerInvariant() switch
+    {
+        "en" => ReportLanguage.English,
+        "nl" => ReportLanguage.Dutch,
+        _ => null,
+    };
 }

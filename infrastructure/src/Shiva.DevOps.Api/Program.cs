@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.FileProviders;
@@ -12,6 +13,8 @@ namespace Shiva.DevOps.Api;
 ///   migrate                       apply migrations with ConnectionStrings:SdmMigrations (schema-owner role)
 ///   seed-synthetic                create the synthetic GitHub account and installation
 ///   provision-user EMAIL ROLE     create a user; password from SDM_PROVISION_PASSWORD (never a default)
+///   grant-membership EMAIL PROJECT_CODE ROLE   give a non-owner account a project role (Auditor/Observer)
+///   register-installation INSTALLATION_ID ACCOUNT_ID LOGIN [User|Organization]   real read-only installation (Observer:Mode=GitHub)
 /// Without a command the web server starts. There is no public registration.
 /// </summary>
 #pragma warning disable CA1052 // WebApplicationFactory<Program> needs an instantiable type argument
@@ -35,7 +38,13 @@ public class Program
         return 0;
     }
 
-    private static bool IsCommand(string arg) => arg is "migrate" or "seed-synthetic" or "provision-user" or "grant-membership";
+    /// <summary>Every operator command. A verb missing here silently starts the web server instead (found 14 Dec 2026).</summary>
+    public static readonly IReadOnlySet<string> Commands = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "migrate", "seed-synthetic", "provision-user", "grant-membership", "register-installation",
+    };
+
+    public static bool IsCommand(string arg) => Commands.Contains(arg);
 
     public static WebApplication Build(WebApplicationBuilder builder)
     {
@@ -141,6 +150,11 @@ public class Program
             return 0;
         }
 
+        if (args[0] == "register-installation")
+        {
+            return await RegisterInstallationAsync(setup, scope.ServiceProvider, args);
+        }
+
         if (args[0] == "grant-membership")
         {
             if (args.Length < 4 || !Enum.TryParse<ProjectRole>(args[3], out var role) || !Enum.IsDefined(role))
@@ -162,6 +176,24 @@ public class Program
         var user = await setup.ProvisionUserAsync(args[1], Environment.GetEnvironmentVariable("SDM_PROVISION_PASSWORD") ?? string.Empty, args[2], CancellationToken.None);
         Console.WriteLine($"Provisioned {args[2]} {user.Id}. Sign in and enrol MFA before owner operations.");
         _ = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+        return 0;
+    }
+    /// <summary>P05-F01: register-installation INSTALLATION_ID ACCOUNT_ID ACCOUNT_LOGIN [User|Organization].</summary>
+    private static async Task<int> RegisterInstallationAsync(SdmSetup setup, IServiceProvider services, string[] args)
+    {
+        const string usage = "Usage: register-installation INSTALLATION_ID ACCOUNT_ID ACCOUNT_LOGIN [User|Organization]";
+        var type = GitHubAccountType.User;
+        if (args.Length is < 4 or > 5 || !long.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out var installationId)
+            || !long.TryParse(args[2], NumberStyles.None, CultureInfo.InvariantCulture, out var accountId)
+            || (args.Length == 5 && !Enum.TryParse(args[4], ignoreCase: false, out type)) || !Enum.IsDefined(type))
+        {
+            Console.Error.WriteLine(usage);
+            return 2;
+        }
+
+        var options = services.GetRequiredService<Shiva.DevOps.Infrastructure.GitHubRead.GitHubReadOptions>();
+        var owner = new ObservedAccount(accountId, GitHubAccount.ValidateLogin(args[3]), type);
+        Console.WriteLine(await setup.RegisterGitHubInstallationAsync(options, installationId, owner, CancellationToken.None));
         return 0;
     }
 }

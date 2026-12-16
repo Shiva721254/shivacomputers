@@ -17,7 +17,7 @@ always: **test → sign → package → upload files → publish the manifest la
 | 5 | GitHub secrets/variables for signing | Owner | Free | After 4 |
 | 6 | Release PR `develop` → `main` | Owner approves and merges | Free | After 1-2 |
 | 7 | Signed build: Actions → **shiva-assist · Release**, Rehearsal unticked | Owner | Free | After 5-6 |
-| 8 | Upload to STRATO: files first, `releases.json` last, then the site's `data/releases.json` | Owner | Free | After 7 |
+| 8 | Publish on the VPS with `publish-assist.ps1`: files first, `releases.json` last, then the site's `data/releases.json` | Owner | Free | After 7 |
 | 9 | Clean-PC download test (SmartScreen shows "Shiva Computers") | Owner | Free | After 8 |
 
 ## Step 3: rehearsal (practise without signing)
@@ -43,14 +43,21 @@ our setup refuses unsigned files on purpose. Options:
 - **Fallback: cloud OV certificate** (e.g. SSL.com eSigner, Sectigo OV): usually a few hundred euros per year and
   needs code changes in the setup and the workflow (see `tools/installer/README.md`, step 1).
 
-## Step 8: upload order on STRATO (SFTP, document root `public/`)
+## Step 8: publish on the VPS (assist.shivacomputers.nl runs on the STRATO VPS since the move)
 
-1. Upload every file in `public/downloads/shiva-assist/` **except** `releases.json`.
-2. Upload `releases.json` **last**: from that moment the setup offers the new version.
-3. Add `data-releases-entry.json` to `data/releases.json` of `sites/assist-site` (PR into `develop`), run its
-   tests, and upload `data/releases.json`. The download page then shows the button.
+The download files live on the VPS in `/srv/web/assist-site/downloads/` and the site's manifest in
+`/srv/web/assist-site/data/releases.json`. Both are outside the site's container image, so a website deploy never
+touches them. The order matters and is done for you by the script:
 
-Rollback: put back the previous `releases.json` (and `data/releases.json`). Never overwrite or delete a
+1. Add `data-releases-entry.json` to `sites/assist-site/data/releases.json` (PR into `develop`, tests green,
+   release PR into `main`), then `git pull` on your PC.
+2. Unzip the `website-upload-<version>` artifact and run, from the repository folder:
+   `.\sites\vps-hosting\tools\publish-assist.ps1 -Artifact <unzipped folder>`
+   It uploads every versioned file (never overwriting a published one), then `releases.json` **last** (from that
+   moment the setup offers the new version), then the site's `data/releases.json` (the download page shows the button).
+   Each manifest is uploaded under a temporary name and renamed, so nobody reads a half-written file.
+
+Rollback: upload the previous `releases.json` (and `data/releases.json`) the same way. Never overwrite or delete a
 versioned file that was already published.
 
 ## Known limitations for 0.2.0 (accepted for the first release, fix later)

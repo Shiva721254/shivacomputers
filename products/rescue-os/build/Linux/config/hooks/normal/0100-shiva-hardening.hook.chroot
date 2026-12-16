@@ -4,6 +4,7 @@ set -eu
 
 # Permissions that Git cannot carry reliably.
 chmod 0755 /usr/local/sbin/shiva-readonly-guard
+chmod 0755 /usr/local/sbin/shiva-selftest
 chmod 0440 /etc/sudoers.d/shiva-rescue
 if [ -f /usr/local/bin/shiva-rescue ]; then
     chmod 0755 /usr/local/bin/shiva-rescue
@@ -21,6 +22,9 @@ fi
 for unit in ssh.service avahi-daemon.service cups.service; do
     systemctl mask "$unit" 2>/dev/null || true
 done
+
+# VM disk-safety self-test: enabled, but its unit only starts with shiva.selftest=1 on the kernel command line.
+systemctl enable shiva-selftest.service
 
 # Validate the sudoers fragment so a typo cannot lock the technician out.
 visudo -cf /etc/sudoers.d/shiva-rescue

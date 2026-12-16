@@ -9,8 +9,8 @@ namespace Shiva.DevOps.Infrastructure;
 public static class DependencyInjection
 {
     /// <summary>
-    /// Registers persistence and the observer. Fails closed: a missing connection string or any attempt to select the
-    /// real GitHub provider stops startup. Phase 1 has no real provider activation.
+    /// Registers persistence and the observer. Fails closed: a missing connection string, an unknown observer mode or an
+    /// incomplete read-only GitHub configuration stops startup (P05-F01).
     /// </summary>
     public static IServiceCollection AddSdmInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
@@ -20,12 +20,7 @@ public static class DependencyInjection
             throw new InvalidOperationException("ConnectionStrings:Sdm is required (runtime database role). Startup stopped.");
         }
 
-        var mode = configuration["Observer:Mode"] ?? "Synthetic";
-        if (!string.Equals(mode, "Synthetic", StringComparison.OrdinalIgnoreCase))
-        {
-            throw new InvalidOperationException("Only the synthetic observer is authorized in Phase 1 (Observer:Mode=Synthetic). Startup stopped.");
-        }
-
+        var readOptions = GitHubRead.GitHubReadOptions.From(configuration);
         services.AddDbContext<SdmDbContext>(o => o.UseNpgsql(connectionString, npgsql =>
         {
             npgsql.MigrationsHistoryTable("__ef_migrations_history", SdmDbContext.Schema);
@@ -35,7 +30,7 @@ public static class DependencyInjection
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton(new StaleThreshold(TimeSpan.FromMinutes(configuration.GetValue("Sync:StaleAfterMinutes", 30))));
         services.AddSingleton<SyntheticProviderState>();
-        services.AddSingleton<IGitHubObserver, SyntheticGitHubObserver>();
+        AddObserver(services, readOptions);
         services.AddScoped<IProjectStore, ProjectStore>();
         services.AddScoped<ISystemStatusStore, SystemStatusStore>();
         services.AddSingleton(new HostInspectorOptions { BackupDirectory = configuration["Health:BackupDirectory"] });
@@ -112,6 +107,28 @@ public static class DependencyInjection
             default:
                 throw new InvalidOperationException("Agent:Mode must be None or Scripted in Phase 3. Startup stopped.");
         }
+    }
+
+    /// <summary>
+    /// P05-F01: the synthetic observer (default) or the real read-only GitHub observer behind the allowlist. The real one
+    /// never writes: <see cref="IGitHubObserver"/> has no mutation methods and its token carries read permissions only.
+    /// </summary>
+    private static void AddObserver(IServiceCollection services, GitHubRead.GitHubReadOptions options)
+    {
+        services.AddSingleton(options);
+        if (!options.Enabled)
+        {
+            services.AddSingleton<IGitHubObserver, SyntheticGitHubObserver>();
+            return;
+        }
+
+        services.AddSingleton(sp => new GitHubRead.GitHubReadTokenSource(options, sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton<IGitHubObserver>(sp =>
+        {
+            var time = sp.GetRequiredService<TimeProvider>();
+            var real = GitHubObserver.CreateProduction(sp.GetRequiredService<GitHubRead.GitHubReadTokenSource>().TokenAsync, time);
+            return new GitHubRead.AllowlistedGitHubObserver(real, options, time);
+        });
     }
 
     /// <summary>P04-F01: GitHub writes are off unless GitHub:WriteMode=Enabled with complete, valid settings.</summary>

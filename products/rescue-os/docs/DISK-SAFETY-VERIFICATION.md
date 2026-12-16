@@ -1,5 +1,24 @@
 # SC-RECOVERY-SAFETY-001 Phase 5 source review
 
+## Stage A update (14 December 2026): candidate for independent review
+
+Built and tested (`dotnet test`: 149 unit + 11 integration passed; shellcheck clean). Not yet accepted:
+independent review is required, and the VM test has not run yet because no ISO has been built.
+
+| Phase 5 blocker | Stage A change | Evidence |
+|---|---|---|
+| Guard failure not consumed; diagnostics proceed | `LinuxDeviceAdmission` re-reads `/sys/class/block/<disk>[/<part>]/ro` before every device command; not `1` means refused (exit code of the guard is no longer relied on) | Unit tests: writable disk, writable partition, unreadable state |
+| Executor has no device resolver | `ProcessCommandExecutor` now requires an `IDeviceAdmission` (constructor, no default); composition root picks enforce (rescue), observe (dev Linux) or refuse-all (other) | Unit tests; architecture tests still pass |
+| Aliases, stale/reused nodes, hotplug | Only plain `/dev/<name>` paths admitted; identity (major:minor, size, serial/WWID) pinned on first use and re-checked before **and after** each command | Unit tests: identity change refused; result discarded when the device changes during a command |
+| dm/LVM/md stacking | Any holder on the disk or a partition means refused (the udev rule excludes those devices from the guard) | Unit test: `holders/dm-0` |
+| Manual VM harness | `test-vm.sh --auto` + guest `shiva-selftest`: diagnostic outcome, raw-write denial and hash in one unattended run; `--negative-control` proves detection | Pending: first CI run after the ISO builds |
+| Rescue detection could fail open | Live medium **or** image build-info marks the rescue system | Unit test |
+
+Still open, and not claimed: executable inode pinning (TOCTOU on tool paths); a root process inside the live
+system can still run `blockdev --setrw` (the guard is a kernel flag, by design in ADR-07); technician/boot media
+compatibility with the guard, which Stage B checks on real hardware.
+
+
 28 November 2026. PARTIAL CANDIDATE, NOT ACCEPTED. Baseline e689f0769ea4be1e76ecb49226b31e00b455d2ad; tree 5871ea38b50ca56c7398efb2f648cb3c61bab2dd. No script, test, build, VM, device or dependency execution.
 
 ## Implemented source

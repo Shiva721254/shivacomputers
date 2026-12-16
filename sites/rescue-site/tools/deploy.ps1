@@ -37,9 +37,9 @@ set -e
 mkdir -p $folder && tar -xzf site.tgz -C $folder && rm -f site.tgz
 if [ -f $LiveFolder/data/releases.json ]; then cp $LiveFolder/data/releases.json $folder/data/releases.json; echo 'Kept live data/releases.json'; fi
 find $folder -type d -exec chmod 755 {} + && find $folder -type f -exec chmod 644 {} +
-if [ -f $LiveFolder/config/app.php ] && ! cmp -s $LiveFolder/config/app.php $folder/config/app.php; then
+if [ -f $LiveFolder/config/app.php ] && ! diff -q --strip-trailing-cr $LiveFolder/config/app.php $folder/config/app.php >/dev/null; then
   echo 'WARNING: live config/app.php differs from the new one. Do NOT switch yet; send this to Claude:'
-  diff $LiveFolder/config/app.php $folder/config/app.php || true
+  diff --strip-trailing-cr $LiveFolder/config/app.php $folder/config/app.php || true
   exit 3
 fi
 [ -f $LiveFolder/config/app.php ] || echo "NOTE: live folder $LiveFolder not found; config not compared."

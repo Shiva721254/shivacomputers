@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Technician app (Release 1, ADR-0004). It reaches the engine only through ShivaRescue.Hosting's
+    ITechnicianService, so every scan goes through consent, the permission service, the tool manifest and
+    device admission. An architecture test fails the build if this project uses Infrastructure or adapters directly.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>shiva-rescue-app</AssemblyName>
+    <RootNamespace>ShivaRescue.App</RootNamespace>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <!-- Release builds for the live system: self-contained, no .NET runtime needed on the ISO -->
+    <RuntimeIdentifier Condition="'$(Configuration)' == 'Release'">linux-x64</RuntimeIdentifier>
+    <SelfContained Condition="'$(Configuration)' == 'Release'">true</SelfContained>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.1" />
+    <!-- Kiosk mode on the live USB without a desktop: draws straight to the screen via DRM -->
+    <PackageReference Include="Avalonia.LinuxFramebuffer" Version="12.2.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ShivaRescue.Domain\ShivaRescue.Domain.csproj" />
+    <ProjectReference Include="..\ShivaRescue.Application\ShivaRescue.Application.csproj" />
+    <ProjectReference Include="..\ShivaRescue.Hosting\ShivaRescue.Hosting.csproj" />
+  </ItemGroup>
+
+  <!-- Same configuration as the CLI: tool manifest and workflows travel with the executable -->
+  <ItemGroup>
+    <None Include="..\..\configuration\*.json" Link="Configuration\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\workflows\*.json" Link="Configuration\workflows\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
