@@ -16,9 +16,13 @@ export MSMTP_BUILD="${MSMTP_BUILD:-1}"
 readonly BIN="$WEB_ROOT/bin"
 FAILURES=0
 
+# On a failure the last lines of the command's output are shown, so a CI log says why.
 check() {
-    local name="$1"; shift
-    if "$@" >/dev/null 2>&1; then echo "PASS $name"; else echo "FAIL $name"; FAILURES=$((FAILURES + 1)); fi
+    local name="$1" out; shift
+    if out="$("$@" 2>&1)"; then echo "PASS $name"; return; fi
+    echo "FAIL $name"
+    FAILURES=$((FAILURES + 1))
+    printf '%s\n' "$out" | tail -n 25 | sed 's/^/    | /'
 }
 
 https_status() {
@@ -36,7 +40,7 @@ setup() {
     prepare_vendor
     cp "$REPO"/sites/vps-hosting/bin/* "$BIN/"
     cp "$REPO/sites/assist-site/data/releases.json" "$WEB_ROOT/assist-site/data/"
-    printf 'ACME_EMAIL=test@example.com\nCADDY_EXTRA_GLOBAL=local_certs\nPREVIEW_USER=preview\nPREVIEW_HASH='%s'\n' \
+    printf "ACME_EMAIL=test@example.com\nCADDY_EXTRA_GLOBAL=local_certs\nPREVIEW_USER=preview\nPREVIEW_HASH='%s'\n" \
         "$(docker run --rm caddy:2.11-alpine caddy hash-password --plaintext test-pass)" > "$WEB_ROOT/config/caddy.env"
     printf 'defaults\naccount default\nhost 127.0.0.1\nfrom website@shivacomputers.nl\n' > "$WEB_ROOT/main-web/msmtprc"
     openssl rand -hex 32 > "$WEB_ROOT/config/backup.pass"
