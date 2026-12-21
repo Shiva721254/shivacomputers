@@ -27,4 +27,13 @@
 	encode @compressible zstd gzip
 }
 
+# Password protection and noindex for optional test sites, such as live/boekhouding-preview.caddy.
+(preview) {
+	import security
+	basic_auth {
+		{$PREVIEW_USER} {$PREVIEW_HASH}
+	}
+	header X-Robots-Tag "noindex, nofollow"
+}
+
 import /etc/caddy/enabled/*.caddy

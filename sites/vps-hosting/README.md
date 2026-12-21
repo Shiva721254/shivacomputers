@@ -60,7 +60,9 @@ settings or data, so it is safe to run again.
 
 ## Preview hostnames
 
-Retired on 21 December 2026: only live hostnames enabled in `/srv/web/caddy/enabled` are served by Caddy.
+`preview-main`, `preview-assist` and `preview-rescue.shivacomputers.nl` were retired on 21 December 2026: Caddy only
+serves the hostnames enabled in `/srv/web/caddy/enabled`. The shared `(preview)` snippet and its login
+(`PREVIEW_USER` / `PREVIEW_HASH` in `caddy.env`) stay, because the [bookkeeping preview](BOOKKEEPING-PREVIEW.md) uses them.
 
 ## Tests
 
