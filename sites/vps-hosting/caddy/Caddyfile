@@ -27,4 +27,12 @@
 	encode @compressible zstd gzip
 }
 
+(preview) {
+	import security
+	basic_auth {
+		{$PREVIEW_USER} {$PREVIEW_HASH}
+	}
+	header X-Robots-Tag "noindex, nofollow"
+}
+
 import /etc/caddy/enabled/*.caddy
