@@ -501,7 +501,7 @@ return [
             ],
             'unavailable' => [
                 'title' => 'Nog niet beschikbaar',
-                'text' => 'Shiva Assist wordt in fasen gebouwd, te beginnen met een betrouwbare diagnose die alleen leest. De eerste versie verschijnt hier zodra die grondig is getest op echte computers. Tot die tijd helpt Shiva Computers u graag persoonlijk.',
+                'text' => 'Shiva Assist wordt momenteel intern gebruikt door technici van Shiva Computers tijdens reparaties op locatie en ondersteuning op afstand. Een publieke download is nog niet beschikbaar. Tot die tijd helpt Shiva Computers u graag persoonlijk.',
                 'button' => 'Nu hulp vragen',
             ],
             'preview' => 'Een testversie (%s) is beschikbaar voor uitgenodigde testers.',

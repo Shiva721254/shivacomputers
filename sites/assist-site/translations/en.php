@@ -502,7 +502,7 @@ return [
             ],
             'unavailable' => [
                 'title' => 'Not available yet',
-                'text' => 'Shiva Assist is being built in stages, starting with a reliable read-only diagnosis. The first version will be published here once it has been tested thoroughly on real computers. Until then, Shiva Computers can help you in person.',
+                'text' => 'Shiva Assist is currently used internally by Shiva Computers technicians during on-site and remote repairs. A public self-service download is not published yet. Until then, Shiva Computers can help you directly.',
                 'button' => 'Get help now',
             ],
             'preview' => 'A test version (%s) is available to invited testers.',
