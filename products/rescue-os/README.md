@@ -48,7 +48,9 @@ adapter maps its own data to the same metrics, and the same rule judges it.
 | Automated VM disk-safety test (`test-vm.sh --auto`) and CI job | ✍️ written; first run with the first ISO |
 | Debian live-build, ISO build, VM safety test, media assembly, CI | ✍️ written; first ISO build pending |
 | Windows PE build script | ✍️ written; not yet run |
-| Network check, job database, app on the live ISO (kiosk) | ⏭ Release 1 |
+| Network check: wired/wireless adapters, link, DHCP address, DNS, internet (FR-09, ADR-0014) | ✅ Stage C, pending review |
+| Job database (SQLite, `shiva-jobs.db` in the reports root): jobs, consents, runs, documents; CLI `jobs`, app "Recent jobs" | ✅ Stage C, pending review |
+| App on the live ISO (kiosk) | ⏭ Release 1 |
 | Imaging, Windows repair, installation, erasure | ⏭ Release 2 |
 
 ## Repository layout
@@ -117,6 +119,9 @@ dotnet run --project src/ShivaRescue.CLI -- workflow list
 sudo dotnet run --project src/ShivaRescue.CLI -- scan --job SC-2026-0142 --consent signed-intake-form --customer CUST-001
 sudo dotnet run --project src/ShivaRescue.CLI -- workflow run storage-health --job SC-2026-0142 --consent signed-intake-form
 dotnet run --project src/ShivaRescue.CLI -- workflow validate windows-startup-repair
+sudo dotnet run --project src/ShivaRescue.CLI -- workflow run network-check --job SC-2026-0142 --consent signed-intake-form
+dotnet run --project src/ShivaRescue.CLI -- jobs                     # recent jobs from the job database
+dotnet run --project src/ShivaRescue.CLI -- jobs show SC-2026-0142   # consents, runs and documents of one job
 ```
 
 | Exit code | Meaning |
@@ -128,7 +133,10 @@ dotnet run --project src/ShivaRescue.CLI -- workflow validate windows-startup-re
 
 Each run writes `<reports>/<job>/<workflow>-<time>.json` (schema `shiva.rescue.scan/1.1`) and appends to
 `<reports>/<job>/audit.jsonl`. With `--pdf nl` or `--pdf en` it also writes the customer report
-`<workflow>-<time>-nl.pdf`, and the audit log records it. On a normal Linux PC your own disks show as **Degraded: writable**; that is correct,
+`<workflow>-<time>-nl.pdf`, and the audit log records it. Every job, consent, run and PDF is also recorded in the
+job database `<reports>/shiva-jobs.db` (ADR-0014). A job number belongs to one customer reference: reusing it for
+another customer is refused. The network check sends traffic only when an adapter has an address: one DNS lookup
+and one TCP connection to `shivacomputers.nl:443`, at most 4 seconds each. On a normal Linux PC your own disks show as **Degraded: writable**; that is correct,
 because the read-only guard only runs inside the live system.
 
 ## Use the technician app

@@ -17,6 +17,7 @@ public static class ActionSet
         new CheckBitLockerStatusAction(),
         new CheckDiskHealthAction(),
         new DetectOemLicenseAction(),
+        new CheckNetworkConnectivityAction(),
         new GenerateDiagnosticReportAction(),
         new RequestRepairApprovalAction(),
     ]);

@@ -2,7 +2,21 @@
 
 All notable changes are recorded here. Versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased] - Stage C groundwork: technician app and customer report (December 2026)
+## [Unreleased] - Stage C: network check and job database (December 2026)
+
+### Added
+- **Network check** (`CheckNetworkConnectivity`, FR-09): physical wired and wireless adapters from sysfs (driver,
+  link; "unknown" with carrier counts as up), IPv4 address (DHCP vs self-assigned 169.254), default route, DNS
+  servers. Only with a real address: one DNS lookup and one TCP connect to `shivacomputers.nl:443`, 4 s each.
+  Shared rules in `NetworkRules`; not being connected is information, not a fault. Address/DNS/internet results are
+  technician-only in the customer PDF. New workflow `network-check`; `full-diagnostics` 1.1 includes the check.
+- **Job database** (`SqliteJobStore`, `shiva-jobs.db` in the reports root, ADR-0014): jobs, append-only consents,
+  runs (with worst and headline status, report path) and documents; schema version 1; file mode 0600. The shared
+  session saves every job, run and PDF. A job number reused for another customer is refused before anything is written.
+- CLI `jobs` and `jobs show <job>`; app intake screen lists recent jobs, choosing one fills in job and customer.
+- The CLI single file now carries the native SQLite library (`IncludeNativeLibrariesForSelfExtract`).
+
+## Stage C groundwork: technician app and customer report (December 2026, merged)
 
 ### Added
 - **`ShivaRescue.Hosting`**: the one composition root (`RescueHost`, moved from the CLI) and the job lifecycle

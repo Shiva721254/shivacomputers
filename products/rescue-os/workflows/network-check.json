@@ -1,0 +1,13 @@
+{
+  "schema": "shiva.rescue.workflow/1.0",
+  "workflowId": "network-check",
+  "name": "Network check",
+  "version": "1.0",
+  "description": "Wired and wireless adapters, link, DHCP address, DNS and internet. Reads nothing from the customer's disks; the only traffic is one DNS lookup and one TCP connection to shivacomputers.nl.",
+  "requiresConsent": ["Diagnose"],
+  "steps": [
+    { "action": "DetectEnvironment" },
+    { "action": "CheckNetworkConnectivity" },
+    { "action": "GenerateDiagnosticReport" }
+  ]
+}

@@ -1,4 +1,6 @@
 using System.Text.Json;
+using Microsoft.Data.Sqlite;
+using ShivaRescue.Application.Abstractions;
 using ShivaRescue.Application.Reporting.Pdf;
 using ShivaRescue.Domain;
 using ShivaRescue.Hosting;
@@ -13,7 +15,11 @@ public sealed class SessionTests : IDisposable
 {
     private readonly string _work = Directory.CreateTempSubdirectory("shiva-session-").FullName;
 
-    public void Dispose() => Directory.Delete(_work, recursive: true);
+    public void Dispose()
+    {
+        SqliteConnection.ClearAllPools();
+        Directory.Delete(_work, recursive: true);
+    }
 
     [Fact]
     public async Task A_job_records_consent_runs_and_stores_json_audit_and_both_pdfs()
@@ -34,6 +40,36 @@ public sealed class SessionTests : IDisposable
         Assert.EndsWith("-nl.pdf", dutch, StringComparison.Ordinal);
         Assert.StartsWith("%PDF-1.4", await File.ReadAllTextAsync(english), StringComparison.Ordinal);
         AssertAudited(await File.ReadAllLinesAsync(result.AuditLogPath));
+        AssertSavedInJobDatabase(result);
+    }
+
+    [Fact]
+    public async Task A_second_diagnosis_joins_the_job_and_another_customer_is_refused()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        var host = RescueHost.Build(new HostOptions(ConfigurationCopy()));
+        var service = new TechnicianService(host, "0.0.0-test");
+        await service.RunDiagnosticsAsync(Request(), progress: null, CancellationToken.None);
+        await service.RunDiagnosticsAsync(Request(), progress: null, CancellationToken.None);
+        var session = new DiagnosticSession(host, "0.0.0-test");
+
+        Assert.Throws<JobConflictException>(() => session.Start(Request() with { Customer = "OTHER" }));
+        var details = session.FindJob(JobNumber.Create(2026, 9002), Path.Combine(_work, "reports"))!;
+        Assert.Equal(("TEST", 2, 2), (details.Summary.CustomerReference, details.Runs.Count, details.Consents.Count));
+    }
+
+    private void AssertSavedInJobDatabase(DiagnosticJobResult result)
+    {
+        var host = RescueHost.Build(new HostOptions(ConfigurationCopy()));
+        var details = new DiagnosticSession(host, "0.0.0-test").FindJob(JobNumber.Create(2026, 9002), Path.Combine(_work, "reports"))!;
+        var run = Assert.Single(details.Runs);
+        Assert.Equal((result.JsonReportPath, "full-diagnostics"), (run.ReportPath, run.WorkflowId));
+        Assert.Equal(["customer-pdf-nl", "customer-pdf-en"], details.Documents.Select(d => d.Kind));
+        Assert.True(File.Exists(Path.Combine(_work, "reports", "shiva-jobs.db")));
     }
 
     private static void AssertAudited(string[] audit)
