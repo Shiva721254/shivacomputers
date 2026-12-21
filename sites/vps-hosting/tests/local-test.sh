@@ -152,7 +152,7 @@ setup_bookkeeping_preview() {
     touch "$TEST_ROOT/boekhouding-network-created"
     mkdir -p "$TEST_ROOT/boekhouding-probe"
     printf 'boekhouding-preview\n' > "$TEST_ROOT/boekhouding-probe/index.html"
-    docker run -d --rm --name "boekhouding-ci-probe-$" --network boekhouding-edge --network-alias boekhouding-app \
+    docker run -d --rm --name "boekhouding-ci-probe-$$" --network boekhouding-edge --network-alias boekhouding-app \
         -v "$TEST_ROOT/boekhouding-probe:/srv:ro" caddy:2.11-alpine caddy file-server --listen :8080 --root /srv >/dev/null || return 1
     touch "$WEB_ROOT/config/boekhouding-edge.enabled"
     cp "$REPO/sites/vps-hosting/caddy/live/boekhouding-preview.caddy" "$WEB_ROOT/caddy/enabled/" || return 1
@@ -173,7 +173,7 @@ cleanup() {
     docker compose -p shiva-web down -v --remove-orphans >/dev/null 2>&1 || true
     docker rm -f ip-probe >/dev/null 2>&1 || true
     if [[ -f "$TEST_ROOT/boekhouding-network-created" ]]; then
-        docker rm -f "boekhouding-ci-probe-$" >/dev/null 2>&1 || true
+        docker rm -f "boekhouding-ci-probe-$$" >/dev/null 2>&1 || true
         docker network disconnect -f boekhouding-edge shiva-web-caddy-1 >/dev/null 2>&1 || true
         docker network rm boekhouding-edge >/dev/null 2>&1 || true
     fi
