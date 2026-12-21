@@ -1,0 +1,13 @@
+# Synthetic-data preview only. Copy into /srv/web/caddy/enabled after the edge network is connected.
+# Reuses the existing owner-only preview credentials; no access logging is enabled.
+shivaboekhouding.nl {
+    import preview
+    import compress
+    reverse_proxy boekhouding-app:8080 {
+        header_up -Authorization
+    }
+}
+
+www.shivaboekhouding.nl {
+    redir https://shivaboekhouding.nl{uri} permanent
+}
