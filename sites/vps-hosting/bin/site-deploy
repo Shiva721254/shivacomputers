@@ -21,7 +21,7 @@ checkout() {
 }
 
 checkout_standalone() {
-    local site="$1" repo="$2" commit="$3" dir="$SOURCES/$site" actual
+    local repo="$2" commit="$3" dir="$SOURCES/$1" actual
     validate_sha "$commit"
     mkdir -p "$SOURCES"
     if [[ ! -d "$dir/.git" ]]; then git clone --quiet --no-checkout "$repo" "$dir"; fi
@@ -96,7 +96,7 @@ restore_previous() {
 }
 
 resolve_source() {
-    local site="$1" pin="$HOSTING/sources/$site.env"
+    local pin="$HOSTING/sources/$1.env"
     if [[ -n "$SOURCE_REPO" || -n "$SOURCE_COMMIT" ]]; then
         [[ -n "$SOURCE_REPO" && -n "$SOURCE_COMMIT" ]] || die "pass both --source-repo and --source-commit"
         return 0

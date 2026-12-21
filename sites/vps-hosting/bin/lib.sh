@@ -11,6 +11,7 @@ set -euo pipefail
 
 readonly WEB_ROOT="${WEB_ROOT:-/srv/web}"
 readonly SRC="$WEB_ROOT/src"
+# shellcheck disable=SC2034  # used by site-deploy
 readonly SOURCES="$WEB_ROOT/sources"
 readonly HOSTING="$SRC/sites/vps-hosting"
 readonly STATE="$WEB_ROOT/state"
