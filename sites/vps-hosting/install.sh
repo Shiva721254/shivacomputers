@@ -14,7 +14,7 @@ readonly WWW_DATA_UID=33
 make_folders() {
     sudo mkdir -p "$WEB_ROOT"
     sudo chown "$USER:$USER" "$WEB_ROOT"
-    mkdir -p "$WEB_ROOT"/{bin,state,config,backups,caddy/enabled} \
+    mkdir -p "$WEB_ROOT"/{bin,state,config,backups,sources,caddy/enabled} \
         "$WEB_ROOT"/main-web/storage "$WEB_ROOT"/assist-site/{data,downloads}
     chmod 700 "$WEB_ROOT/config" "$WEB_ROOT/backups"
     sudo chown "$WWW_DATA_UID:$WWW_DATA_UID" "$WEB_ROOT/main-web/storage"

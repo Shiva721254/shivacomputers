@@ -9,11 +9,13 @@ ARG PHP_VERSION=8.3
 # (vendor/ is never in Git; the local test pre-installs it because its build containers have no internet.)
 FROM composer:2 AS files
 ARG SITE
+ARG REVISION=unknown
 WORKDIR /app
 COPY ${SITE}/ ./
 RUN test -n "${SITE}" \
     && if [ -f composer.lock ] && [ ! -d vendor ]; then composer install --no-dev --optimize-autoloader --no-interaction --no-progress --no-scripts --ignore-platform-reqs; fi \
-    && rm -rf tests docs tools dist storage .phpunit.cache phpunit.xml Dockerfile docker-compose.yml ./*.md
+    && if [ -d public ]; then printf '%s\n' "${REVISION}" > public/release.txt; fi \
+    && rm -rf tests docs tools dist storage ops .phpunit.cache phpunit.xml Dockerfile docker-compose.yml ./*.md
 
 # Stage 2: Apache + PHP, non-root, read-only friendly.
 FROM php:${PHP_VERSION}-apache

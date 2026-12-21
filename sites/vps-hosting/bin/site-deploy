@@ -1,21 +1,67 @@
 #!/usr/bin/env bash
-# Deploys one website from the latest main: build an image tagged with the commit, start it, smoke-test it.
-# If the smoke test fails, the previous image is started again automatically.
-#   site-deploy main-web                 latest origin/main (normal use)
-#   site-deploy main-web --ref <branch>  any branch or commit, for preview testing only
+# Deploys one website: builds an image tagged with the commit, writes /release.txt, starts it, and smoke-tests it.
+# If checks fail, the previous image is started again automatically.
+#   site-deploy main-web                                              latest origin/main (or pinned sources/<site>.env)
+#   site-deploy main-web --ref <branch>                               monorepo branch or commit (preview testing)
+#   site-deploy main-web --source-repo <url> --source-commit <sha40>  pinned standalone repo commit
 source "$(dirname "$(readlink -f "$0")")/lib.sh"
+
+validate_sha() {
+    [[ "${1:-}" =~ ^[0-9a-f]{40}$ ]] || die "source commit must be a 40-character lowercase hex SHA"
+}
+
+read_pin_value() {
+    grep -E "^$2=" "$1" | tail -n 1 | cut -d= -f2- | tr -d '\r' || true
+}
 
 checkout() {
     git -C "$SRC" fetch --quiet origin "$1"
     git -C "$SRC" checkout --quiet --detach FETCH_HEAD
-    git -C "$SRC" rev-parse --short=7 HEAD
+    git -C "$SRC" rev-parse HEAD
+}
+
+checkout_standalone() {
+    local site="$1" repo="$2" commit="$3" dir="$SOURCES/$site" actual
+    validate_sha "$commit"
+    mkdir -p "$SOURCES"
+    if [[ ! -d "$dir/.git" ]]; then git clone --quiet --no-checkout "$repo" "$dir"; fi
+    git -C "$dir" remote set-url origin "$repo"
+    git -C "$dir" fetch --quiet --depth 1 origin "$commit" || git -C "$dir" fetch --quiet origin
+    git -C "$dir" checkout --quiet --detach "$commit"
+    actual="$(git -C "$dir" rev-parse HEAD)"
+    [[ "$actual" == "$commit" ]] || die "checked out $actual, expected $commit"
+    echo "$dir"
+}
+
+stage_build_context() {
+    local site="$1" source_dir="$2" ctx
+    ctx="$(mktemp -d "${TMPDIR:-/tmp}/shiva-build.XXXXXX")"
+    mkdir -p "$ctx/$site"
+    cp -a "$HOSTING" "$ctx/vps-hosting"
+    cp -a "$source_dir/." "$ctx/$site/"
+    rm -rf "$ctx/$site/.git"
+    echo "$ctx"
 }
 
 build_image() {
-    say "Building shiva-web/$1:$2"
-    docker build --quiet -f "$HOSTING/site.Dockerfile" -t "shiva-web/$1:$2" \
-        --build-arg SITE="$1" --build-arg PHP_VERSION="$(php_version "$1")" \
-        --build-arg WITH_MSMTP="$(with_msmtp "$1")" "$SRC/sites" >/dev/null
+    local site="$1" tag="$2" revision="$3" ctx="$4"
+    say "Building shiva-web/$site:$tag (revision $revision)"
+    docker build --quiet -f "$ctx/vps-hosting/site.Dockerfile" -t "shiva-web/$site:$tag" \
+        --build-arg SITE="$site" --build-arg PHP_VERSION="$(php_version "$site")" \
+        --build-arg WITH_MSMTP="$(with_msmtp "$site")" --build-arg REVISION="$revision" "$ctx" >/dev/null
+}
+
+build_target() {
+    local site="$1" ctx="$SRC/sites" source_dir rc=0
+    if [[ -n "$SOURCE_REPO" ]]; then
+        source_dir="$(checkout_standalone "$site" "$SOURCE_REPO" "$SOURCE_COMMIT")"
+        REVISION="$SOURCE_COMMIT"
+        TAG="ext-${REVISION:0:7}"
+        ctx="$(stage_build_context "$site" "$source_dir")"
+    fi
+    build_image "$site" "$TAG" "$REVISION" "$ctx" || rc=$?
+    [[ "$ctx" == "$SRC/sites" ]] || rm -rf "$ctx"
+    return "$rc"
 }
 
 # Folders mounted into the container keep their data across deploys; refresh the rules file they need.
@@ -49,18 +95,56 @@ restore_previous() {
     die "$site $tag failed its checks; $old was started again"
 }
 
-main() {
-    local site="${1:-}" ref="main" old tag
-    require_site "$site"
-    [[ "${2:-}" == "--ref" ]] && ref="${3:?branch or commit missing}"
-    old="$(current_tag "$site")"
-    tag="$(checkout "$ref")"
-    build_image "$site" "$tag"
+resolve_source() {
+    local site="$1" pin="$HOSTING/sources/$site.env"
+    if [[ -n "$SOURCE_REPO" || -n "$SOURCE_COMMIT" ]]; then
+        [[ -n "$SOURCE_REPO" && -n "$SOURCE_COMMIT" ]] || die "pass both --source-repo and --source-commit"
+        return 0
+    fi
+    [[ -f "$pin" ]] || return 0
+    SOURCE_REPO="$(read_pin_value "$pin" SOURCE_REPO)"
+    SOURCE_COMMIT="$(read_pin_value "$pin" SOURCE_COMMIT)"
+    [[ -n "$SOURCE_REPO" && -n "$SOURCE_COMMIT" ]] || die "invalid source pin file: $pin"
+}
+
+parse_args() {
+    REF="main"
+    SOURCE_REPO=""
+    SOURCE_COMMIT=""
+    while (( $# > 0 )); do
+        case "$1" in
+            --ref) REF="${2:?branch or commit missing}"; shift 2 ;;
+            --source-repo) SOURCE_REPO="${2:?source repo URL missing}"; shift 2 ;;
+            --source-commit) SOURCE_COMMIT="${2:?source commit SHA missing}"; shift 2 ;;
+            *) die "unknown option '$1'" ;;
+        esac
+    done
+}
+
+activate_and_verify() {
+    local site="$1" tag="$2" revision="$3" old="$4"
     prepare_data "$site"
     set_tag "$site" "$tag"
-    if ! { start_site "$site" && smoke_test "$site"; }; then restore_previous "$site" "$tag" "$old"; fi
-    remember_tag "$site" "$tag"; prune_images "$site"; refresh_commands
-    say "$site is now running $tag (was ${old:-nothing})"
+    if ! { start_site "$site" && smoke_test "$site" && verify_release_marker "$site" "$revision"; }; then
+        restore_previous "$site" "$tag" "$old"
+    fi
+    remember_tag "$site" "$tag"
+    prune_images "$site"
+    refresh_commands
+}
+
+main() {
+    local site="${1:-}" old
+    require_site "$site"
+    shift
+    parse_args "$@"
+    old="$(current_tag "$site")"
+    REVISION="$(checkout "$REF")"
+    TAG="${REVISION:0:7}"
+    resolve_source "$site"
+    build_target "$site"
+    activate_and_verify "$site" "$TAG" "$REVISION" "$old"
+    say "$site is now running $TAG (was ${old:-nothing})"
 }
 
 main "$@"
