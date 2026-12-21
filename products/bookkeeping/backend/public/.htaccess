@@ -1,9 +1,0 @@
-Options -Indexes
-RewriteEngine On
-RewriteCond %{HTTPS} !=on
-RewriteCond %{HTTP_HOST} !^localhost [NC]
-RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
-# API requests go to the front controller; built Vue files are served directly.
-RewriteRule ^api/ index.php [QSA,L]
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteRule ^ app.html [L]
