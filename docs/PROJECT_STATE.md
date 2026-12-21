@@ -20,7 +20,7 @@
 | `sites/rescue-site/` | `rescue.shivacomputers.nl` product page | PHP | Live via `sites/vps-hosting/`. |
 | `products/shiva-assist/` | **Shiva Assist** Windows diagnose-and-safe-repair app | C# / .NET 10, WPF, xUnit | **Internal technician-only tool (21 Dec 2026 decision):** unsigned, run by owner during on-site/remote repairs; public download & code signing deferred. |
 | `products/rescue-os/` | **Shiva Rescue OS** read-only Linux diagnostics | C# / .NET 10, Avalonia, SQLite, shell | Stage C + D (`jobs prune` AVG/GDPR retention) released to `main` (`08e5e7a`); ISO build + VM disk-safety CI PASS (run `50831834410`). |
-| `infrastructure/` | **Shiva DevOps Manager (SDM)** private control plane | .NET 10 API + worker, EF Core/PostgreSQL, Vue 3 SPA | Phases 1–4 + PR #39 (`feature/sdm-delivery-retry-cancel`) merged; not yet deployed to home server. |
+| `infrastructure/` | **Shiva DevOps Manager (SDM)** private control plane | .NET 10 API + worker, EF Core/PostgreSQL, Vue 3 SPA | Phases 1–4 + PR #39 (`feature/sdm-delivery-retry-cancel`) merged; target host updated to **STRATO VPS** (`31.70.201.179`, isolated Compose project `sdm`, SSH tunnel only; not yet installed). |
 | `engineering/` | Engineering notes, standards, historical evidence | Markdown / JSON | Reference archive (exclude from routine scans). |
 
 ## 3. Owner-approved business separation direction
@@ -37,7 +37,7 @@
 
 - **Rescue OS Release 1 ISO:** Trigger one `build_iso=true` CI run on `main` (`08e5e7a`) to include `jobs prune` in the downloadable ISO artifact, then flash a test USB stick.
 - **Bookkeeping separation:** Migrate `products/bookkeeping/` to its new dedicated STRATO domain/repository when ready, then archive/remove from this monorepo.
-- **SDM go-live:** Home-server install and first dry-run delivery.
+- **SDM go-live:** Install SDM on the STRATO VPS (`31.70.201.179`, isolated Compose project `sdm`, SSH tunnel only) and run first dry-run delivery.
 
 ## 5. Authorization boundaries
 
