@@ -1,6 +1,8 @@
-# Home-server runbook — Shiva DevOps Manager (SDM-P04-F06)
+# STRATO VPS runbook (formerly Home-server runbook) — Shiva DevOps Manager (SDM-P04-F06)
 
-Status: **package ready, not deployed.** Owner decision 2 Dec 2026: SDM runs on the future home server; STRATO webspace cannot run it (.NET, PostgreSQL and a background worker are needed).
+Status: **package ready, not deployed.**
+- **Owner decision (21 Dec 2026):** The planned home server is retired; SDM runs on the **STRATO Linux VPS** (`31.70.201.179`, Ubuntu 26.04, Docker) as its own isolated Compose project (`sdm`, e.g. `docker compose -p sdm -f deploy/compose.yml --env-file deploy/.env up -d --build`). It shares **no networks, volumes, or Caddy routes** with `shiva-web` and stays reachable **only over an SSH tunnel** to `127.0.0.1:8080` (never exposed on public ports 80/443).
+- *(Historical note, 2 Dec 2026: originally planned for a future home server because STRATO shared webspace cannot run .NET, PostgreSQL, and a background worker; superseded by the STRATO VPS.)*
 
 ## What runs
 | Service | Role | Network |
