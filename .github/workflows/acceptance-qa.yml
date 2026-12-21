@@ -1,0 +1,105 @@
+name: main-web · Acceptance QA (WP-01)
+
+# Isolated automated acceptance QA workflow for ShivaComputers.nl (WP-01).
+# Runs in ephemeral Docker + Playwright infrastructure; never deploys or merges.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/acceptance-qa.yml'
+      - 'qa/acceptance.cjs'
+      - 'sites/main-web/**'
+      - 'sites/vps-hosting/site.Dockerfile'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: acceptance-qa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  acceptance:
+    name: Docker PHP 8.5 + Playwright (Chromium & Firefox)
+    runs-on: ubuntu-latest
+    env:
+      QA_IMAGE: shiva-web/main-web:qa
+      QA_CONTAINER: shiva-main-web-qa
+      QA_PORT: '8080'
+      QA_DEPS_DIR: /tmp/shiva-qa-deps
+      QA_REPORT_PATH: /tmp/shiva-qa-report.json
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build isolated PHP 8.5 main-web image
+        run: |
+          docker build \
+            -f sites/vps-hosting/site.Dockerfile \
+            --build-arg SITE=main-web \
+            --build-arg PHP_VERSION=8.5 \
+            --build-arg WITH_MSMTP=0 \
+            --build-arg REVISION="${{ github.sha }}" \
+            -t "${QA_IMAGE}" \
+            sites
+
+      - name: Start isolated main-web container
+        run: |
+          docker run -d \
+            --name "${QA_CONTAINER}" \
+            --read-only \
+            --cap-drop=ALL \
+            --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+            --tmpfs /var/run/apache2:rw,noexec,nosuid,size=8m \
+            --tmpfs /var/lib/site-storage:rw,noexec,nosuid,uid=33,gid=33,mode=0700,size=16m \
+            -p "127.0.0.1:${QA_PORT}:8080" \
+            -e APP_ENV=development \
+            -e APP_URL="http://localhost:${QA_PORT}" \
+            -e STORAGE_PATH=/var/lib/site-storage \
+            -e TRUSTED_PROXY=127.0.0.1 \
+            "${QA_IMAGE}"
+
+      - name: Wait for application readiness
+        run: |
+          for i in $(seq 1 30); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${QA_PORT}/en" || true)"
+            if [ "${code}" = "200" ]; then
+              echo "Application ready on http://127.0.0.1:${QA_PORT}/en"
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs "${QA_CONTAINER}" || true
+          echo "Application failed to become ready." >&2
+          exit 1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Playwright and axe-core in isolated temp directory
+        run: |
+          mkdir -p "${QA_DEPS_DIR}"
+          (cd "${QA_DEPS_DIR}" && npm init -y >/dev/null && npm install --no-audit --no-fund playwright @axe-core/playwright)
+          "${QA_DEPS_DIR}/node_modules/.bin/playwright" install --with-deps chromium firefox
+
+      - name: Run automated acceptance QA suite
+        env:
+          BASE_URL: http://127.0.0.1:8080
+          NODE_PATH: /tmp/shiva-qa-deps/node_modules
+        run: node qa/acceptance.cjs
+
+      - name: Upload QA report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: acceptance-qa-report
+          path: /tmp/shiva-qa-report.json
+          if-no-files-found: warn
+
+      - name: Stop isolated container
+        if: always()
+        run: |
+          docker rm -f "${QA_CONTAINER}" >/dev/null 2>&1 || true
