@@ -4,7 +4,7 @@
 
 ## 1. Active PRs & engineering queue
 
-1. **Rescue OS Stage D / Release 1 (`products/rescue-os/`):** Trigger the manual ISO build + VM disk-safety test in `rescue-os-ci.yml` against Stage C (`develop`), and implement AVG/GDPR job-database retention (ADR-0014 follow-up).
+1. **Rescue OS Release 1 ISO (`products/rescue-os/`):** Trigger `rescue-os-ci.yml` (`build_iso=true`) on `main` (`08e5e7a`) so the downloadable ISO artifact includes `jobs prune`, then flash and test on a USB stick.
 2. **Bookkeeping separation (`products/bookkeeping/`):** Once the new STRATO domain is ready, migrate SC-BMS into its own repository/project and remove `products/bookkeeping/` from this monorepo.
 3. **SDM (`infrastructure/`):** Home-server installation and first dry-run delivery (independent reviewer rule applies to any new SDM code candidates).
 
