@@ -501,6 +501,131 @@ public sealed class ObserverContractTests
         Assert.Single(server.Requests);
     }
 
+    private static string WorkflowRunsJson(params long[] ids) =>
+        """{"workflow_runs":[""" + string.Join(",", ids.Select(id =>
+            $$"""{"id":{{id}},"run_attempt":1,"name":"CI","head_sha":"{{new string('c', 40)}}","status":"completed","conclusion":"success"}""")) + "]}";
+
+    private static string PullRequestsJson(params int[] numbers) =>
+        "[" + string.Join(",", numbers.Select(n =>
+            $$$"""{"number":{{{n}}},"title":"PR {{{n}}}","state":"open","head":{"sha":"{{{new string('b', 40)}}}"},"base":{"ref":"main"}}""")) + "]";
+
+    private static int PageNumber(HttpRequestMessage request)
+    {
+        var part = request.RequestUri!.Query.TrimStart('?').Split('&').FirstOrDefault(p => p.StartsWith("page=", StringComparison.Ordinal));
+        return part is null ? 1 : int.Parse(part["page=".Length..], System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    [Fact]
+    public async Task CompleteWorkflowRunsAcrossPages()
+    {
+        var (observer, handler) = Create(r => PageNumber(r) == 1
+            ? FixtureHandler.Json(WorkflowRunsJson(1001, 1002), link: "<https://api.github.com/repositories/101/actions/runs?per_page=100&page=2>; rel=\"next\"")
+            : FixtureHandler.Json(WorkflowRunsJson(1003)));
+
+        var result = await observer.GetPipelinesAsync(Installation, Repo, CancellationToken.None);
+
+        Assert.Equal(ObservationStatus.Complete, result.Status);
+        Assert.Equal([1001L, 1002L, 1003L], result.Items.Select(i => i.RunId));
+        Assert.Equal(2, handler.Requests.Count);
+        Assert.All(handler.Requests, r => Assert.Equal(HttpMethod.Get, r.Method));
+    }
+
+    [Fact]
+    public async Task CompleteBranchesAcrossPages()
+    {
+        var (observer, handler) = Create(r => PageNumber(r) == 1
+            ? FixtureHandler.Json(BranchesJson("main"), link: "<https://api.github.com/repositories/101/branches?per_page=100&page=2>; rel=\"next\"")
+            : FixtureHandler.Json(BranchesJson("develop")));
+
+        var result = await observer.GetRefsAsync(Installation, Repo, CancellationToken.None);
+
+        Assert.Equal(ObservationStatus.Complete, result.Status);
+        Assert.Equal(["main", "develop"], result.Items.Select(i => i.Name));
+        Assert.Equal(2, handler.Requests.Count);
+    }
+
+    [Fact]
+    public async Task CompletePullRequestsAcrossPages()
+    {
+        var (observer, handler) = Create(r => PageNumber(r) == 1
+            ? FixtureHandler.Json(PullRequestsJson(1), link: "<https://api.github.com/repositories/101/pulls?state=all&per_page=100&page=2>; rel=\"next\"")
+            : FixtureHandler.Json(PullRequestsJson(2)));
+
+        var result = await observer.GetPullRequestsAsync(Installation, Repo, CancellationToken.None);
+
+        Assert.Equal(ObservationStatus.Complete, result.Status);
+        Assert.Equal([1, 2], result.Items.Select(i => i.Number));
+        Assert.Equal(2, handler.Requests.Count);
+    }
+
+    [Fact]
+    public async Task ChildListMidStreamErrorIsReportedAsPartial()
+    {
+        var (observer, _) = Create(r => PageNumber(r) == 1
+            ? FixtureHandler.Json(WorkflowRunsJson(1001), link: "<https://api.github.com/repositories/101/actions/runs?per_page=100&page=2>; rel=\"next\"")
+            : new HttpResponseMessage(HttpStatusCode.BadGateway));
+
+        var result = await observer.GetPipelinesAsync(Installation, Repo, CancellationToken.None);
+
+        Assert.Equal(ObservationStatus.Partial, result.Status);
+        Assert.Equal(ObserverError.None, result.Error);
+        Assert.Equal([1001L], result.Items.Select(i => i.RunId));
+    }
+
+    [Fact]
+    public async Task ChildListMidStreamRateLimitFailsWithRetryAfter()
+    {
+        var (observer, _) = Create(r => PageNumber(r) == 1
+            ? FixtureHandler.Json(WorkflowRunsJson(1001), link: "<https://api.github.com/repositories/101/actions/runs?per_page=100&page=2>; rel=\"next\"")
+            : RateLimitedResponse(TimeSpan.FromSeconds(30)));
+
+        var result = await observer.GetPipelinesAsync(Installation, Repo, CancellationToken.None);
+
+        Assert.Equal(ObserverError.RateLimited, result.Error);
+        Assert.Equal(TimeSpan.FromSeconds(30), result.RetryAfter);
+    }
+
+    private static HttpResponseMessage RateLimitedResponse(TimeSpan retryAfter)
+    {
+        var response = new HttpResponseMessage(HttpStatusCode.TooManyRequests);
+        response.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(retryAfter);
+        return response;
+    }
+
+    [Fact]
+    public async Task ChildListCappedAtMaxPagesIsReportedAsPartial()
+    {
+        var (observer, handler) = Create(r =>
+        {
+            var page = PageNumber(r);
+            return FixtureHandler.Json(BranchesJson($"b{page}"), link: $"<https://api.github.com/repositories/101/branches?per_page=100&page={page + 1}>; rel=\"next\"");
+        });
+
+        var result = await observer.GetRefsAsync(Installation, Repo, CancellationToken.None);
+
+        Assert.Equal(ObservationStatus.Partial, result.Status);
+        Assert.Equal(ObserverError.None, result.Error);
+        Assert.Equal(GitHubObserver.MaxPages, handler.Requests.Count);
+        Assert.Equal(GitHubObserver.MaxPages - 1, result.Items.Count);
+    }
+
+    [Fact]
+    public async Task ChildListAtExactMaxPagesWithoutNextIsComplete()
+    {
+        var (observer, handler) = Create(r =>
+        {
+            var page = PageNumber(r);
+            var link = page < GitHubObserver.MaxPages ? $"<https://api.github.com/repositories/101/branches?per_page=100&page={page + 1}>; rel=\"next\"" : null;
+            return FixtureHandler.Json(BranchesJson($"b{page}"), link: link);
+        });
+
+        var result = await observer.GetRefsAsync(Installation, Repo, CancellationToken.None);
+
+        Assert.Equal(ObservationStatus.Complete, result.Status);
+        Assert.Equal(GitHubObserver.MaxPages, handler.Requests.Count);
+        Assert.Equal(GitHubObserver.MaxPages, result.Items.Count);
+    }
+
     private sealed class PassThroughHandler(HttpMessageHandler inner) : DelegatingHandler(inner);
 
     private sealed class UnknownHandler : HttpMessageHandler
