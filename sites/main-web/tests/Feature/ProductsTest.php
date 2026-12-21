@@ -109,6 +109,7 @@ final class ProductsTest extends TestCase
             'class="product-card product-card--rescue" href="/' . $language . '/computer-support/recovery"',
             'class="product-card product-card--remote" href="/' . $language . '/remote-support"',
         ], $section);
+        self::assertStringNotContainsString('aria-labelledby="product-', $section);
     }
 
     public function testDivisionsAppearBeforeTheSecondarySections(): void
