@@ -73,6 +73,7 @@ test_deploy_and_live() {
     for site in main-web assist-site rescue-site; do check "go-live $site" "$BIN/site-go-live" "$site"; done
     check "main /en is 200" expect_status shivacomputers.nl /en 200
     check "main /nl/contact is 200" expect_status shivacomputers.nl /nl/contact 200
+    check "main /release.txt matches commit" bash -c "curl --noproxy '*' -sk --resolve shivacomputers.nl:443:127.0.0.1 https://shivacomputers.nl/release.txt | tr -d '[:space:]' | grep -qx '$(git -C "$WEB_ROOT/src" rev-parse HEAD)'"
     check "www redirects" expect_status www.shivacomputers.nl /en 301
     check "assist /en is 200" expect_status assist.shivacomputers.nl /en 200
     check "assist API health" expect_status assist.shivacomputers.nl /api/v1/health 200
@@ -109,6 +110,35 @@ test_rollbacks() {
     check "rolled back tag is active" grep -qx "RESCUE_SITE_TAG=$good" "$WEB_ROOT/state/tags.env"
 }
 
+prepare_standalone_repo() {
+    local bare="$TEST_ROOT/standalone-main.git" work="$TEST_ROOT/standalone-work"
+    git init --quiet --bare "$bare"
+    mkdir -p "$work"
+    cp -a "$REPO/sites/main-web/." "$work/"
+    rm -rf "$work/vendor" "$work/.git"
+    git -C "$work" init --quiet -b main
+    git -C "$work" add -A
+    git -C "$work" -c user.name=test -c user.email=test@example.com commit --quiet -m "standalone main-web"
+    git -C "$work" push --quiet "$bare" HEAD:main
+    mkdir -p "$WEB_ROOT/sources"
+    git clone --quiet "$bare" "$WEB_ROOT/sources/main-web"
+    cp -a "$WEB_ROOT/src/sites/main-web/vendor" "$WEB_ROOT/sources/main-web/vendor"
+    git -C "$work" rev-parse HEAD
+}
+
+test_standalone_source() {
+    local prev sha bare="$TEST_ROOT/standalone-main.git"
+    prev="$(grep MAIN_WEB_TAG "$WEB_ROOT/state/tags.env" | cut -d= -f2)"
+    sha="$(prepare_standalone_repo)"
+    check "invalid standalone SHA is refused" bash -c "! '$BIN/site-deploy' main-web --source-repo '$bare' --source-commit badsha"
+    check "deploy main-web from standalone repo" "$BIN/site-deploy" main-web --source-repo "$bare" --source-commit "$sha"
+    check "standalone tag recorded" grep -qx "MAIN_WEB_TAG=ext-${sha:0:7}" "$WEB_ROOT/state/tags.env"
+    check "standalone /release.txt matches SHA" bash -c "curl --noproxy '*' -sk --resolve shivacomputers.nl:443:127.0.0.1 https://shivacomputers.nl/release.txt | tr -d '[:space:]' | grep -qx '$sha'"
+    check "standalone /en is 200" expect_status shivacomputers.nl /en 200
+    check "rollback from standalone to monorepo" "$BIN/site-rollback" main-web
+    check "monorepo tag restored" grep -qx "MAIN_WEB_TAG=$prev" "$WEB_ROOT/state/tags.env"
+}
+
 test_backup_and_off() {
     check "backup is written" "$BIN/site-backup"
     check "backup decrypts" bash -c "openssl enc -d -aes-256-cbc -pbkdf2 -pass file:$WEB_ROOT/config/backup.pass -in $WEB_ROOT/backups/web-*.enc | tar -tzf - | grep -q assist-site/data/releases.json"
@@ -125,6 +155,7 @@ trap cleanup EXIT
 setup
 test_deploy_and_live
 test_real_visitor_address
+test_standalone_source
 test_rollbacks
 test_backup_and_off
 echo "Failures: $FAILURES"

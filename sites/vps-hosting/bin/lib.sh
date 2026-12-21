@@ -11,6 +11,8 @@ set -euo pipefail
 
 readonly WEB_ROOT="${WEB_ROOT:-/srv/web}"
 readonly SRC="$WEB_ROOT/src"
+# shellcheck disable=SC2034  # used by site-deploy
+readonly SOURCES="$WEB_ROOT/sources"
 readonly HOSTING="$SRC/sites/vps-hosting"
 readonly STATE="$WEB_ROOT/state"
 readonly TAGS_FILE="$STATE/tags.env"
@@ -26,8 +28,8 @@ require_site() {
     [[ " $SITES " == *" $site "* ]] || die "unknown site '$site' (choose: $SITES)"
 }
 
-# main-web stays on PHP 8.2 (its composer platform); the product sites use 8.3, as before on STRATO.
-php_version() { [[ "$1" == "main-web" ]] && echo "8.2" || echo "8.3"; }
+# main-web uses PHP 8.5 (STRATO/VPS target); the product sites stay on 8.3.
+php_version() { [[ "$1" == "main-web" ]] && echo "8.5" || echo "8.3"; }
 # MSMTP_BUILD=0 skips installing msmtp (local tests without a Debian mirror); production never sets it.
 with_msmtp() { [[ "$1" == "main-web" && "${MSMTP_BUILD:-1}" == "1" ]] && echo "1" || echo "0"; }
 tag_var() { echo "$1" | tr 'a-z-' 'A-Z_' | sed 's/$/_TAG/'; }
@@ -84,4 +86,12 @@ smoke_test() {
             "http://$site:8080$path"; then echo "   OK   $path"; else echo "   FAIL $path"; failed=1; fi
     done < "$HOSTING/smoke/$site.txt"
     return "$failed"
+}
+
+verify_release_marker() {
+    local site="$1" expected="$2" actual
+    actual="$(compose exec -T caddy wget -q -O - --header "X-Forwarded-Proto: https" \
+        "http://$site:8080/release.txt" | tr -d '[:space:]')"
+    [[ "$actual" == "$expected" ]] || { echo "   FAIL /release.txt ($actual != $expected)"; return 1; }
+    echo "   OK   /release.txt ($expected)"
 }

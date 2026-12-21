@@ -16,8 +16,8 @@ SDM (compose project "sdm") shares nothing with this stack and stays reachable o
 - **Caddy** is the only program that answers on ports 80 and 443. It gets and renews certificates, redirects HTTP to
   HTTPS and `www` to the bare domain, removes the `Server` header and sends each hostname to its own container.
   It does not trust `X-Forwarded-*` headers from visitors.
-- **One container per site**, built from `site.Dockerfile`: Apache + PHP as `www-data` on port 8080, read-only file
-  system, no Linux capabilities, memory limit, health check, no access log (no visitor IP addresses are stored).
+- **One container per site**, built from `site.Dockerfile`: Apache + PHP (`8.5` for `main-web`, `8.3` for product sites) as `www-data` on port 8080, read-only file
+  system, no Linux capabilities, memory limit, health check, no access log (no visitor IP addresses are stored), and exact SHA `/release.txt` marker verified on every deploy.
 - **One network per site**, shared only with Caddy, `internal` (no internet). Only `main-web` also has `main-out`,
   to send the contact form through STRATO's mail server with `msmtp` (PHP `mail()` → `msmtp` → `smtp.strato.de:465`).
 - **Real visitor address**: Apache's `mod_remoteip` accepts `X-Forwarded-For` only from Caddy's fixed address on
@@ -28,7 +28,8 @@ SDM (compose project "sdm") shares nothing with this stack and stays reachable o
 ## Commands (owner, from the Windows PC)
 
 ```powershell
-.\sites\vps-hosting\tools\site.ps1 deploy main-web       # latest main → build → start → check pages → keep, or roll back by itself
+.\sites\vps-hosting\tools\site.ps1 deploy main-web       # latest main (or pinned sources/main-web.env) → build → check → keep/rollback
+.\sites\vps-hosting\tools\site.ps1 deploy main-web -SourceRepo https://github.com/ShivaComputers-nl/shivacomputers-web.git -SourceCommit <40-char-sha>  # pinned standalone commit
 .\sites\vps-hosting\tools\site.ps1 rollback main-web     # previous version again, under a minute, no DNS change
 .\sites\vps-hosting\tools\site.ps1 go-live rescue-site   # real hostname on (after its DNS points at the VPS)
 .\sites\vps-hosting\tools\site.ps1 go-dark rescue-site   # real hostname off again (together with a DNS rollback)
@@ -45,6 +46,7 @@ These call `/srv/web/bin/site-*` on the VPS over SSH. Deploys stay owner-run and
 | Path | Contents |
 |---|---|
 | `/srv/web/src` | Second clone of this repository (SDM keeps its own in `~/shivacomputers`), same read-only deploy key |
+| `/srv/web/sources/<site>` | Optional isolated clone for a site deployed from a pinned standalone repository (see `sources/main-web.env.example`) |
 | `/srv/web/bin` | `site-*` commands, refreshed by every successful deploy |
 | `/srv/web/state` | `tags.env` (image tag per site), `<site>.history` (newest first; the last 5 images are kept) |
 | `/srv/web/config` | `caddy.env`, `<site>.env`, `backup.pass` (owner-only, never in Git) |
