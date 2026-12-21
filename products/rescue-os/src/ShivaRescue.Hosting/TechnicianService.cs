@@ -1,4 +1,6 @@
 using System.Reflection;
+using Microsoft.Data.Sqlite;
+using ShivaRescue.Application.Abstractions;
 using ShivaRescue.Application.Reporting.Pdf;
 using ShivaRescue.Application.Workflows;
 
@@ -27,6 +29,9 @@ public interface ITechnicianService
 
     /// <summary>Stores the customer PDF report next to the JSON report and returns its path.</summary>
     string SavePdf(DiagnosticJobResult result, ReportLanguage language);
+
+    /// <summary>The most recently updated jobs from the job database; empty when it cannot be read.</summary>
+    IReadOnlyList<JobSummary> RecentJobs(int limit);
 }
 
 /// <summary>Default <see cref="ITechnicianService"/>: one job at a time on the shared composition root.</summary>
@@ -72,6 +77,18 @@ public sealed class TechnicianService : ITechnicianService
     }
 
     public string SavePdf(DiagnosticJobResult result, ReportLanguage language) => _session.SavePdf(result, language);
+
+    public IReadOnlyList<JobSummary> RecentJobs(int limit)
+    {
+        try
+        {
+            return _session.RecentJobs(limit: limit);
+        }
+        catch (Exception ex) when (ex is SqliteException or IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            return [];
+        }
+    }
 
     private WorkflowDefinition LoadDiagnosticsWorkflow()
     {

@@ -194,6 +194,11 @@ public sealed class ReportTexts
         ["storage.health"] = "Disk health",
         ["storage.inventory"] = "Disks",
         ["storage.write-protection"] = "Write protection",
+        ["network.adapters"] = "Network adapters",
+        ["network.link"] = "Network connection",
+        ["network.address"] = "Network address (DHCP)",
+        ["network.dns"] = "Name lookup (DNS)",
+        ["network.internet"] = "Internet",
     };
 
     private static Dictionary<string, string> DutchCheckTitles => new(StringComparer.Ordinal)
@@ -212,6 +217,11 @@ public sealed class ReportTexts
         ["storage.health"] = "Schijfgezondheid",
         ["storage.inventory"] = "Schijven",
         ["storage.write-protection"] = "Schrijfbeveiliging",
+        ["network.adapters"] = "Netwerkadapters",
+        ["network.link"] = "Netwerkverbinding",
+        ["network.address"] = "Netwerkadres (DHCP)",
+        ["network.dns"] = "Naamomzetting (DNS)",
+        ["network.internet"] = "Internet",
     };
 
     private static Dictionary<string, string> EnglishAdvice => new(StringComparer.Ordinal)

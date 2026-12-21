@@ -5,6 +5,7 @@ using Avalonia.LogicalTree;
 using ShivaRescue.App.Localization;
 using ShivaRescue.App.ViewModels;
 using ShivaRescue.App.Views;
+using ShivaRescue.Application.Abstractions;
 using ShivaRescue.Application.Reporting.Pdf;
 using ShivaRescue.Domain;
 
@@ -129,6 +130,30 @@ public sealed class MainWindowViewModelTests : IDisposable
     }
 
     [Fact]
+    public void Choosing_a_saved_job_fills_in_its_number_and_customer()
+    {
+        var service = new FakeTechnicianService();
+        var at = new DateTimeOffset(2026, 12, 14, 9, 30, 0, TimeSpan.Zero);
+        service.Jobs.Add(new JobSummary(Domain.JobNumber.Parse("SC-2026-0142"), "CUST-001", JobStage.Diagnose, at, at, 1, "full-diagnostics", "completed", FindingStatus.Critical));
+        using var vm = new MainWindowViewModel(service);
+
+        vm.SelectedRecentJob = Assert.Single(vm.RecentJobs);
+
+        Assert.True(vm.ShowRecentJobs);
+        Assert.Equal(("SC-2026-0142", "CUST-001"), (vm.JobNumber, vm.Customer));
+        Assert.Equal("Critical · 2026-12-14 09:30 UTC", vm.RecentJobs[0].Result);
+        vm.SwitchLanguageCommand.Execute(null);
+        Assert.StartsWith("Kritiek", vm.RecentJobs[0].Result, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Without_saved_jobs_the_list_is_hidden()
+    {
+        using var vm = new MainWindowViewModel(new FakeTechnicianService());
+        Assert.False(vm.ShowRecentJobs);
+    }
+
+    [Fact]
     public void A_host_that_could_not_start_shows_why_and_cannot_start_a_job()
     {
         using var vm = new MainWindowViewModel(null, UiText.English.NeedsAdministrator);
@@ -153,11 +178,14 @@ public class HeadlessRenderingTests
     public async Task Every_screen_renders_with_its_texts()
     {
         var service = new FakeTechnicianService(reportProgress: true);
+        var at = new DateTimeOffset(2026, 12, 13, 15, 5, 0, TimeSpan.Zero);
+        service.Jobs.Add(new JobSummary(Domain.JobNumber.Parse("SC-2026-0141"), "CUST-007", JobStage.Diagnose, at, at, 2, "full-diagnostics", "completed", FindingStatus.Degraded));
         using var vm = new MainWindowViewModel(service);
         var window = new MainWindow { DataContext = vm, Width = 1100, Height = 820 };
         window.Show();
 
         AssertShows(window, "New diagnostic job");
+        AssertShows(window, "Recent jobs");
         Capture(window, "1-intake-en");
 
         vm.JobNumber = "SC-2026-0142";

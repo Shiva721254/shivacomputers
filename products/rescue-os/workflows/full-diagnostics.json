@@ -2,8 +2,8 @@
   "schema": "shiva.rescue.workflow/1.0",
   "workflowId": "full-diagnostics",
   "name": "Full system diagnostics",
-  "version": "1.0",
-  "description": "Read-only scan of hardware, firmware, battery, storage and licensing. Every check runs, even when an earlier one finds a problem, so the report is complete.",
+  "version": "1.1",
+  "description": "Read-only scan of hardware, firmware, battery, storage, licensing and network. Every check runs, even when an earlier one finds a problem, so the report is complete.",
   "requiresConsent": ["Diagnose"],
   "steps": [
     { "action": "DetectEnvironment" },
@@ -14,6 +14,7 @@
     { "action": "CheckBitLockerStatus", "onFailure": "continue" },
     { "action": "CheckDiskHealth", "onFailure": "continue" },
     { "action": "DetectOemLicense", "onFailure": "continue" },
+    { "action": "CheckNetworkConnectivity", "onFailure": "continue" },
     { "action": "GenerateDiagnosticReport" }
   ]
 }

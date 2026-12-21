@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Headless;
+using ShivaRescue.Application.Abstractions;
 using ShivaRescue.Application.Reporting;
 using ShivaRescue.Application.Reporting.Pdf;
 using ShivaRescue.Application.Workflows;
@@ -39,6 +40,10 @@ internal sealed class FakeTechnicianService(bool reportProgress = false, IReadOn
 
         return Task.FromResult(new DiagnosticJobResult(Report(request.Job, findings), "/reports/" + request.Job.Value, "/reports/report.json", "/reports/audit.jsonl"));
     }
+
+    public List<JobSummary> Jobs { get; } = [];
+
+    public IReadOnlyList<JobSummary> RecentJobs(int limit) => [.. Jobs.Take(limit)];
 
     public string SavePdf(DiagnosticJobResult result, ReportLanguage language)
     {

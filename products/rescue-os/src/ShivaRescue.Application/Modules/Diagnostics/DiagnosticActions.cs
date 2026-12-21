@@ -162,3 +162,19 @@ public sealed class GenerateDiagnosticReportAction : ReadOnlyAction
         return Task.FromResult(OperationResult.Success(Id, [], Reporting.RemediationAdvisor.From(context.Findings)));
     }
 }
+
+/// <summary>Wired and wireless adapters, link, DHCP address, DNS and internet (FR-09). Reads no customer data.</summary>
+public sealed class CheckNetworkConnectivityAction : ReadOnlyAction
+{
+    public override string Id => "CheckNetworkConnectivity";
+
+    /// <summary>Two outbound steps of at most 4 s each, plus sysfs reads.</summary>
+    public override TimeSpan DefaultTimeout => TimeSpan.FromSeconds(15);
+
+    public override async Task<OperationResult> ExecuteAsync(WorkflowContext context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var result = await context.Platform.Network.GetNetworkAsync(cancellationToken);
+        return FromCapability(result, report => NetworkRules.Assess(report, context.Time.GetUtcNow()));
+    }
+}

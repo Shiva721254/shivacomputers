@@ -20,6 +20,9 @@ only and is not sold or given to third parties (development plan, section 9).
 | Avalonia UI (incl. Avalonia.LinuxFramebuffer for kiosk mode) | NuGet, 12.2.1 | MIT | Technician GUI | R1 | ☐ |
 | SkiaSharp, HarfBuzzSharp (native, pulled in by Avalonia) | NuGet | MIT | GUI rendering and text shaping | R1 | ☐ |
 | Inter font (Avalonia.Fonts.Inter) | NuGet, 12.2.1 | Package MIT; embedded Inter font SIL Open Font License 1.1 | GUI font | R1 | ☐ |
+| Microsoft.Data.Sqlite | NuGet, 10.0.16 | MIT | Job database | R1 | ☐ |
+| SQLitePCLRaw (bundle_e_sqlite3) | NuGet, 2.1.14 | Apache-2.0 | SQLite access layer and native library | R1 | ☐ |
+| SQLite (inside SQLitePCLRaw's e_sqlite3) | sqlite.org | Public domain | Job database engine | R1 | ☐ |
 | Avalonia.BuildServices | NuGet (pulled in by Avalonia) | MIT | Build only (not shipped); sends anonymous build telemetry unless `AVALONIA_TELEMETRY_OPTOUT=1` | R1 | n/a |
 | Windows PE + ADK | Microsoft | Microsoft licence terms | Windows repair (R2) | R2 | ☐ |
 | GNU ddrescue | Debian | GPL-3.0+ | Imaging failing disks | R2 | ☐ |

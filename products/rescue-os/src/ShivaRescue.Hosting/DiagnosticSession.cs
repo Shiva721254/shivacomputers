@@ -6,6 +6,7 @@ using ShivaRescue.Application.Workflows;
 using ShivaRescue.Domain;
 using ShivaRescue.Infrastructure.Audit;
 using ShivaRescue.Infrastructure.Configuration;
+using ShivaRescue.Infrastructure.Jobs;
 
 namespace ShivaRescue.Hosting;
 
@@ -28,22 +29,30 @@ public sealed record DiagnosticJobResult(DiagnosticReport Report, string Reports
 /// through the guarded engine, and store the JSON report (and, on request, the customer PDF).
 /// No host builds its own executor or bypasses consent: the CLI and the technician app both come here.
 /// </summary>
-public sealed class DiagnosticSession(RescueHost host, string version, TimeProvider? time = null)
+/// <param name="openStore">Opens the job database for a reports folder; default: SQLite file in that folder.</param>
+public sealed class DiagnosticSession(RescueHost host, string version, TimeProvider? time = null, Func<string, IJobStore>? openStore = null)
 {
     private static readonly TimeSpan ConsentLifetime = TimeSpan.FromHours(24);
     private readonly TimeProvider _time = time ?? TimeProvider.System;
+    private readonly Func<string, IJobStore> _openStore = openStore ?? SqliteJobStore.Open;
 
     public RescueHost Host => host;
 
-    /// <summary>Records consent, moves the job to Diagnose and points the audit log at the job's folder.</summary>
+    /// <summary>
+    /// Records consent, saves the job in the job database, moves it to Diagnose and points the audit log at the
+    /// job's folder. A job number that belongs to another customer is refused before anything is written.
+    /// </summary>
+    /// <exception cref="JobConflictException">The job number is already used for another customer reference.</exception>
     public PreparedJob Start(DiagnosticJobRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentException.ThrowIfNullOrWhiteSpace(request.ConsentMethod);
         var now = _time.GetUtcNow();
+        var reportsRoot = request.ReportsRoot ?? ConfigurationService.DefaultReportsDirectory();
         var job = CreateJobWithConsent(request, now);
+        _openStore(reportsRoot).SaveJob(job, now);
         host.Scope.Begin(job);
-        var reportsDirectory = Path.Combine(request.ReportsRoot ?? ConfigurationService.DefaultReportsDirectory(), request.Job.Value);
+        var reportsDirectory = Path.Combine(reportsRoot, request.Job.Value);
         var auditLog = new JsonLinesAuditLog(Path.Combine(reportsDirectory, "audit.jsonl"));
         host.Audit.Target = auditLog;
         auditLog.Record(ConsentEvent(request, now));
@@ -63,7 +72,49 @@ public sealed class DiagnosticSession(RescueHost host, string version, TimeProvi
             ReportJsonWriter.Write(report, file);
         }
 
+        RecordRun(prepared, report, jsonPath);
         return new DiagnosticJobResult(report, prepared.ReportsDirectory, jsonPath, prepared.AuditLogPath);
+    }
+
+    /// <summary>The most recently updated jobs in a reports folder (default folder when null).</summary>
+    public IReadOnlyList<JobSummary> RecentJobs(string? reportsRoot = null, int limit = 20) =>
+        _openStore(reportsRoot ?? ConfigurationService.DefaultReportsDirectory()).Recent(limit);
+
+    public JobDetails? FindJob(JobNumber job, string? reportsRoot = null) =>
+        _openStore(reportsRoot ?? ConfigurationService.DefaultReportsDirectory()).Details(job);
+
+    /// <summary>Prunes jobs updated more than <paramref name="olderThanDays"/> days ago from the job DB and reports folder.</summary>
+    public JobPruneResult PruneJobs(int olderThanDays, bool dryRun = false, string? reportsRoot = null)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(olderThanDays, 1);
+        var root = Path.GetFullPath(reportsRoot ?? ConfigurationService.DefaultReportsDirectory());
+        var cutoff = _time.GetUtcNow().AddDays(-olderThanDays);
+        var store = _openStore(root);
+        if (dryRun)
+        {
+            return new JobPruneResult(cutoff, true, store.ExpiredBefore(cutoff), 0);
+        }
+
+        var deleted = store.DeleteExpiredBefore(cutoff);
+        var removedDirs = RemoveJobDirectories(root, deleted);
+        return new JobPruneResult(cutoff, false, deleted, removedDirs);
+    }
+
+    private static int RemoveJobDirectories(string root, IReadOnlyList<JobNumber> jobs)
+    {
+        var prefix = root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        var removed = 0;
+        foreach (var job in jobs)
+        {
+            var candidate = Path.GetFullPath(Path.Combine(root, job.Value));
+            if (candidate.StartsWith(prefix, StringComparison.Ordinal) && Directory.Exists(candidate))
+            {
+                Directory.Delete(candidate, recursive: true);
+                removed++;
+            }
+        }
+
+        return removed;
     }
 
     /// <summary>Writes the customer PDF in the chosen language next to the JSON report and audits it.</summary>
@@ -80,8 +131,22 @@ public sealed class DiagnosticSession(RescueHost host, string version, TimeProvi
         }
 
         host.Audit.Record(new AuditEvent(now, "report", "customer-pdf") { JobId = result.Report.JobNumber.Value, Detail = Path.GetFileName(path) });
+        StoreFor(result.ReportsDirectory).AddDocument(result.Report.JobNumber, new JobDocument("customer-pdf-" + code, path, now));
         return path;
     }
+
+    private void RecordRun(PreparedJob prepared, DiagnosticReport report, string jsonPath)
+    {
+        var run = report.Run;
+        var record = new JobRun(run.WorkflowId, run.Version, ReportJsonWriter.Name(run.Outcome), report.WorstStatus, CustomerReportPdf.HeadlineStatus(report), run.StartedAt, run.CompletedAt, run.Findings.Count, jsonPath);
+        var store = StoreFor(prepared.ReportsDirectory);
+        var now = _time.GetUtcNow();
+        store.SaveJob(prepared.Job, now);
+        store.AddRun(prepared.Job.Number, record, now);
+    }
+
+    /// <summary>The job database lives in the reports root, the parent of every job folder.</summary>
+    private IJobStore StoreFor(string jobDirectory) => _openStore(Path.GetDirectoryName(Path.GetFullPath(jobDirectory))!);
 
     private string EnvironmentLabel() => $"{host.Host.Platform.ToString().ToLowerInvariant()}/shiva-rescue-{version}";
 

@@ -261,7 +261,8 @@ public class ReportTextParityTests
     [
         "environment.host", "firmware.bootmode", "firmware.secureboot", "firmware.tpm", "hardware.battery", "hardware.cpu",
         "hardware.gpu", "hardware.memory", "hardware.system", "license.oem", "storage.bitlocker", "storage.health",
-        "storage.inventory", "storage.write-protection",
+        "storage.inventory", "storage.write-protection", "network.adapters", "network.link", "network.address",
+        "network.dns", "network.internet",
     ];
 
     public static TheoryData<ReportLanguage> Languages => [ReportLanguage.English, ReportLanguage.Dutch];

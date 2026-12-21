@@ -13,5 +13,6 @@ public static class LinuxPlatform
             new LinuxFirmwareSecurity(system),
             new LinuxPowerDiagnostics(system),
             new LinuxStorageDiagnostics(executor, hasher),
-            new LinuxLicensingDiagnostics(system));
+            new LinuxLicensingDiagnostics(system),
+            new LinuxNetworkDiagnostics(system, new SocketConnectivityTester(), ManagedAddressSource.Lookup));
 }

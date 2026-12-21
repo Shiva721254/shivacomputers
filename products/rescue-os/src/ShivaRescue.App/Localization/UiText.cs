@@ -70,6 +70,12 @@ public sealed class UiText
 
     public required string NeedsAdministrator { get; init; }
 
+    public required string RecentJobsHeading { get; init; }
+
+    public required string RecentJobsHelp { get; init; }
+
+    public required string NoRecentJobs { get; init; }
+
     public required string StepWaiting { get; init; }
 
     public required string StepRunning { get; init; }
@@ -111,6 +117,9 @@ public sealed class UiText
         NotAdministrator = "Not running as administrator: disk health and the licence key check are limited.",
         DevelopmentKey = "Development serial-hash key in use. Install /etc/shiva-rescue/hash.key for production.",
         NeedsAdministrator = "Shiva Rescue needs administrator rights. Start it with sudo.",
+        RecentJobsHeading = "Recent jobs",
+        RecentJobsHelp = "Choose a job to examine the same customer's device again. Every run is saved in the job database.",
+        NoRecentJobs = "No jobs saved yet.",
         StepWaiting = "waiting",
         StepRunning = "running…",
     };
@@ -148,6 +157,9 @@ public sealed class UiText
         NotAdministrator = "Niet gestart als beheerder: schijfgezondheid en de licentiecontrole zijn beperkt.",
         DevelopmentKey = "De ontwikkelsleutel voor serienummers is in gebruik. Installeer /etc/shiva-rescue/hash.key voor productie.",
         NeedsAdministrator = "Shiva Rescue heeft beheerdersrechten nodig. Start het met sudo.",
+        RecentJobsHeading = "Recente opdrachten",
+        RecentJobsHelp = "Kies een opdracht om het apparaat van dezelfde klant opnieuw te onderzoeken. Elke diagnose wordt opgeslagen in de opdrachtendatabase.",
+        NoRecentJobs = "Nog geen opdrachten opgeslagen.",
         StepWaiting = "wacht",
         StepRunning = "bezig…",
     };

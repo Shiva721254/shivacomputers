@@ -27,6 +27,10 @@ internal sealed class ConsoleView(TextWriter output, bool useColor)
           shiva-rescue workflow list
           shiva-rescue workflow validate <workflow-id | file.json>
           shiva-rescue workflow run <workflow-id> --job ... --consent ... [--allow-copy]
+          shiva-rescue jobs             Recent jobs from the job database (in the reports folder).
+          shiva-rescue jobs show <job>  Consents, runs and documents of one job.
+          shiva-rescue jobs prune --older-than <days> [--dry-run]
+                                        Remove jobs and report folders older than <days> (AVG/GDPR retention).
           shiva-rescue devices          List disks (device metadata only; no job needed).
           shiva-rescue environment      Show the detected host and adapter set.
           shiva-rescue version | help
@@ -121,6 +125,57 @@ internal sealed class ConsoleView(TextWriter output, bool useColor)
         var seconds = (run.CompletedAt - run.StartedAt).TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture);
         output.WriteLine($"{Style(Dim)}{run.Findings.Count} findings · {run.Steps.Count} steps · {seconds} s · worst status: {ReportJsonWriter.Name(report.WorstStatus)}{Style(Reset)}");
     }
+
+    public void Jobs(IReadOnlyList<JobSummary> jobs)
+    {
+        if (jobs.Count == 0)
+        {
+            output.WriteLine("No jobs yet.");
+            return;
+        }
+
+        output.WriteLine($"{Style(Bold)}{"JOB",-13} {"CUSTOMER",-14} {"STAGE",-9} {"RUNS",4}  {"LAST RESULT",-12} UPDATED (UTC){Style(Reset)}");
+        foreach (var j in jobs)
+        {
+            var last = j.LastHeadline is { } status ? ReportJsonWriter.Name(status) : "-";
+            output.WriteLine($"{j.Job.Value,-13} {Truncate(j.CustomerReference, 14),-14} {j.Stage,-9} {j.Runs,4}  {last,-12} {UtcText(j.UpdatedAt)}");
+        }
+    }
+
+    public void Job(JobDetails details)
+    {
+        var s = details.Summary;
+        output.WriteLine($"{Style(Bold)}Job {s.Job}{Style(Reset)} · customer {s.CustomerReference} · stage {s.Stage} · created {UtcText(s.CreatedAt)}");
+        output.WriteLine($"{Style(Bold)}Consents{Style(Reset)}");
+        foreach (var c in details.Consents)
+        {
+            output.WriteLine($"  {c.Scope,-10} {c.Method} · {UtcText(c.GrantedAt)}{(c.ExpiresAt is { } e ? " → " + UtcText(e) : string.Empty)}");
+        }
+
+        output.WriteLine($"{Style(Bold)}Runs{Style(Reset)}");
+        foreach (var r in details.Runs)
+        {
+            output.WriteLine($"  {UtcText(r.StartedAt)}  {r.WorkflowId} {r.WorkflowVersion}  {r.Outcome}  headline {ReportJsonWriter.Name(r.HeadlineStatus)}  {r.Findings} findings  {r.ReportPath}");
+        }
+
+        output.WriteLine($"{Style(Bold)}Documents{Style(Reset)}");
+        foreach (var d in details.Documents)
+        {
+            output.WriteLine($"  {UtcText(d.CreatedAt)}  {d.Kind,-16} {d.Path}");
+        }
+    }
+
+    public void PruneResult(JobPruneResult result)
+    {
+        var verb = result.DryRun ? "Would prune" : "Pruned";
+        output.WriteLine($"{verb} {result.Jobs.Count} job(s) updated before {UtcText(result.CutoffUtc)} UTC (report folders removed: {result.DirectoriesRemoved}).");
+        foreach (var job in result.Jobs)
+        {
+            output.WriteLine($"  - {job.Value}");
+        }
+    }
+
+    private static string UtcText(DateTimeOffset at) => at.ToUniversalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
 
     public void Saved(string report, string audit)
     {
