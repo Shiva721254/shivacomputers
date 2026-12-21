@@ -291,7 +291,49 @@ public sealed partial class GitHubObserver : IGitHubObserver
 
     private async Task<ObserverResult<T>> GetListAsync<T>(Uri url, GitHubRequestScope scope, Func<JsonElement, IReadOnlyList<T>> parse, CancellationToken ct, bool single = false)
     {
+        var items = new List<T>();
+        Uri? nextUrl = url;
+        var limit = single ? 1 : MaxPages;
+        for (var page = 0; page < limit && nextUrl is not null; page++)
+        {
+            var step = await FetchPageAsync(nextUrl, scope, parse, items, ct);
+            if (step.EarlyResult is not null)
+            {
+                return step.EarlyResult;
+            }
+
+            (nextUrl, scope) = (step.NextUrl, step.NextScope);
+        }
+
+        var status = single || nextUrl is null ? ObservationStatus.Complete : ObservationStatus.Partial;
+        return new ObserverResult<T>(status, items, ObserverError.None, Mode, time.GetUtcNow());
+    }
+
+    private async Task<(ObserverResult<T>? EarlyResult, Uri? NextUrl, GitHubRequestScope NextScope)> FetchPageAsync<T>(
+        Uri url, GitHubRequestScope scope, Func<JsonElement, IReadOnlyList<T>> parse, List<T> items, CancellationToken ct)
+    {
         var response = await GetAsync(url, scope, ct);
+        var errorResult = MapPageError(response, items);
+        if (errorResult is not null)
+        {
+            return (errorResult, null, scope);
+        }
+
+        if (!TryAppendPage(response, parse, items))
+        {
+            return (ObserverResult<T>.Fail(ObserverError.InvalidResponse, Mode, time.GetUtcNow()), null, scope);
+        }
+
+        return (null, response.Next, response.NextScope ?? scope);
+    }
+
+    private ObserverResult<T>? MapPageError<T>(RawResponse response, List<T> items)
+    {
+        if (response.Error == ObserverError.None)
+        {
+            return null;
+        }
+
         if (response.Error == ObserverError.NotModified)
         {
             // No local body cache exists in the adapter: report "not modified" without items so the caller keeps its
@@ -299,22 +341,21 @@ public sealed partial class GitHubObserver : IGitHubObserver
             return ObserverResult<T>.NotModified(Mode, time.GetUtcNow());
         }
 
-        if (response.Error != ObserverError.None)
-        {
-            return ObserverResult<T>.Fail(response.Error, Mode, time.GetUtcNow(), response.RetryAfter);
-        }
+        return items.Count > 0 && response.Error is not ObserverError.RateLimited
+            ? new ObserverResult<T>(ObservationStatus.Partial, items, ObserverError.None, Mode, time.GetUtcNow())
+            : ObserverResult<T>.Fail(response.Error, Mode, time.GetUtcNow(), response.RetryAfter);
+    }
 
+    private static bool TryAppendPage<T>(RawResponse response, Func<JsonElement, IReadOnlyList<T>> parse, List<T> items)
+    {
         try
         {
-            var items = parse(response.Json!.RootElement);
-
-            // Lists are capped at one page in Phase 1; more pages means the observation is partial, never complete.
-            var status = response.Next is null || single ? ObservationStatus.Complete : ObservationStatus.Partial;
-            return new ObserverResult<T>(status, items, ObserverError.None, Mode, time.GetUtcNow());
+            items.AddRange(parse(response.Json!.RootElement));
+            return true;
         }
         catch (Exception ex) when (ex is KeyNotFoundException or InvalidOperationException or FormatException or DomainValidationException)
         {
-            return ObserverResult<T>.Fail(ObserverError.InvalidResponse, Mode, time.GetUtcNow());
+            return false;
         }
         finally
         {
