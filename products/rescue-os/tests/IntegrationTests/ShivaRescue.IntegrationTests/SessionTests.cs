@@ -102,6 +102,33 @@ public sealed class SessionTests : IDisposable
         Assert.False(Directory.Exists(Path.Combine(_work, "reports")));
     }
 
+    [Fact]
+    public void Prune_dry_run_and_apply_remove_only_expired_jobs_and_folders()
+    {
+        var reports = Path.Combine(_work, "reports");
+        var host = RescueHost.Build(new HostOptions(ConfigurationCopy()));
+        var oldSession = new DiagnosticSession(host, "0.0.0-test", new FixedTime(new DateTimeOffset(2026, 1, 1, 10, 0, 0, TimeSpan.Zero)));
+        var newSession = new DiagnosticSession(host, "0.0.0-test", new FixedTime(new DateTimeOffset(2026, 12, 15, 10, 0, 0, TimeSpan.Zero)));
+        var oldJob = oldSession.Start(new DiagnosticJobRequest(JobNumber.Create(2026, 1), "OLD", "signed-intake-form", ReportsRoot: reports));
+        var newJob = newSession.Start(new DiagnosticJobRequest(JobNumber.Create(2026, 2), "NEW", "signed-intake-form", ReportsRoot: reports));
+
+        var preview = newSession.PruneJobs(olderThanDays: 90, dryRun: true, reportsRoot: reports);
+        Assert.Equal([oldJob.Job.Number], preview.Jobs);
+        Assert.Equal(0, preview.DirectoriesRemoved);
+        Assert.True(Directory.Exists(oldJob.ReportsDirectory));
+
+        var applied = newSession.PruneJobs(olderThanDays: 90, dryRun: false, reportsRoot: reports);
+        Assert.Equal([oldJob.Job.Number], applied.Jobs);
+        Assert.Equal(1, applied.DirectoriesRemoved);
+        Assert.False(Directory.Exists(oldJob.ReportsDirectory));
+        Assert.True(Directory.Exists(newJob.ReportsDirectory));
+    }
+
+    private sealed class FixedTime(DateTimeOffset utcNow) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => utcNow;
+    }
+
     private DiagnosticJobRequest Request() =>
         new(JobNumber.Create(2026, 9002), "TEST", "signed-intake-form", ReportsRoot: Path.Combine(_work, "reports"));
 

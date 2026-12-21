@@ -93,6 +93,16 @@ internal static class JobSql
         """;
 
     public const string DocumentsByJob = "SELECT kind, path, created_at FROM documents WHERE job_number = $job ORDER BY created_at, id;";
+
+    public const string ExpiredBefore = "SELECT job_number FROM jobs WHERE updated_at < $cutoff ORDER BY updated_at, job_number;";
+
+    public const string DeleteDocumentsForJob = "DELETE FROM documents WHERE job_number = $job;";
+
+    public const string DeleteRunsForJob = "DELETE FROM runs WHERE job_number = $job;";
+
+    public const string DeleteConsentsForJob = "DELETE FROM consents WHERE job_number = $job;";
+
+    public const string DeleteJob = "DELETE FROM jobs WHERE job_number = $job;";
 }
 
 /// <summary>Maps rows to records and records to parameters.</summary>

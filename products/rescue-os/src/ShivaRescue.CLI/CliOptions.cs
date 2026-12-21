@@ -38,6 +38,10 @@ internal sealed record CliOptions
 
     public string? ReportsDir { get; init; }
 
+    public int? OlderThanDays { get; init; }
+
+    public bool DryRun { get; init; }
+
     /// <summary>System root for sysfs/procfs reads. Only changed for testing against recorded data.</summary>
     public string Root { get; init; } = "/";
 
@@ -89,6 +93,12 @@ internal sealed record CliOptions
                 case "--reports":
                     options = Next() is { } r ? options with { ReportsDir = r } : options with { Error = "--reports needs a directory." };
                     break;
+                case "--older-than":
+                    options = ParsePositiveDays(Next()) is { } days ? options with { OlderThanDays = days } : options with { Error = "--older-than needs a whole number of days (>= 1)." };
+                    break;
+                case "--dry-run":
+                    options = options with { DryRun = true };
+                    break;
                 case "--root":
                     options = Next() is { } root ? options with { Root = root } : options with { Error = "--root needs a directory." };
                     break;
@@ -120,4 +130,7 @@ internal sealed record CliOptions
         "nl" => ReportLanguage.Dutch,
         _ => null,
     };
+
+    private static int? ParsePositiveDays(string? value) =>
+        int.TryParse(value, out var days) && days >= 1 ? days : null;
 }

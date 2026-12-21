@@ -29,6 +29,8 @@ internal sealed class ConsoleView(TextWriter output, bool useColor)
           shiva-rescue workflow run <workflow-id> --job ... --consent ... [--allow-copy]
           shiva-rescue jobs             Recent jobs from the job database (in the reports folder).
           shiva-rescue jobs show <job>  Consents, runs and documents of one job.
+          shiva-rescue jobs prune --older-than <days> [--dry-run]
+                                        Remove jobs and report folders older than <days> (AVG/GDPR retention).
           shiva-rescue devices          List disks (device metadata only; no job needed).
           shiva-rescue environment      Show the detected host and adapter set.
           shiva-rescue version | help
@@ -160,6 +162,16 @@ internal sealed class ConsoleView(TextWriter output, bool useColor)
         foreach (var d in details.Documents)
         {
             output.WriteLine($"  {UtcText(d.CreatedAt)}  {d.Kind,-16} {d.Path}");
+        }
+    }
+
+    public void PruneResult(JobPruneResult result)
+    {
+        var verb = result.DryRun ? "Would prune" : "Pruned";
+        output.WriteLine($"{verb} {result.Jobs.Count} job(s) updated before {UtcText(result.CutoffUtc)} UTC (report folders removed: {result.DirectoriesRemoved}).");
+        foreach (var job in result.Jobs)
+        {
+            output.WriteLine($"  - {job.Value}");
         }
     }
 
