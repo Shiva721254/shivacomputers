@@ -1,0 +1,11 @@
+# Opt-in only: setup-shared.sh in the standalone Boekhouding repo creates this external network.
+# Do not attach any website container or database to it.
+services:
+  caddy:
+    networks:
+      boekhouding-edge: {}
+
+networks:
+  boekhouding-edge:
+    name: boekhouding-edge
+    external: true

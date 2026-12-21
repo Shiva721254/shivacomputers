@@ -145,9 +145,37 @@ test_backup_and_off() {
     check "rescue hostname no longer served" bash -c "! curl --noproxy '*' -sk -o /dev/null --max-time 5 --resolve rescue.shivacomputers.nl:443:127.0.0.1 https://rescue.shivacomputers.nl/en"
 }
 
+# Isolated stub backend: confirms the optional edge survives a Caddy recreation and stays private.
+setup_bookkeeping_preview() {
+    docker network create boekhouding-edge >/dev/null || return 1
+    touch "$TEST_ROOT/boekhouding-network-created"
+    mkdir -p "$TEST_ROOT/boekhouding-probe"
+    printf 'boekhouding-preview\n' > "$TEST_ROOT/boekhouding-probe/index.html"
+    docker run -d --rm --name "boekhouding-ci-probe-$$" --network boekhouding-edge --network-alias boekhouding-app \
+        -v "$TEST_ROOT/boekhouding-probe:/srv:ro" caddy:2.11-alpine caddy file-server --listen :8080 --root /srv >/dev/null || return 1
+    touch "$WEB_ROOT/config/boekhouding-edge.enabled"
+    cp "$REPO/sites/vps-hosting/caddy/live/boekhouding-preview.caddy" "$WEB_ROOT/caddy/enabled/" || return 1
+    bash -c 'source "$WEB_ROOT/bin/lib.sh"; compose up -d --no-deps caddy' || return 1
+    sleep 5
+}
+
+test_bookkeeping_preview() {
+    check "optional bookkeeping edge activates" setup_bookkeeping_preview
+    check "bookkeeping requires preview password" expect_status shivaboekhouding.nl / 401
+    check "authenticated bookkeeping route works" bash -c "curl --noproxy '*' -skf -u preview:test-pass --resolve shivaboekhouding.nl:443:127.0.0.1 https://shivaboekhouding.nl/ | grep -qx boekhouding-preview"
+    check "bookkeeping www redirects" expect_status www.shivaboekhouding.nl / 301
+    check "bookkeeping edge has only proxy and stub" bash -c "test \"\$(docker network inspect -f '{{len .Containers}}' boekhouding-edge)\" = 2"
+    check "existing website remains available" expect_status shivacomputers.nl /en 200
+}
+
 cleanup() {
     docker compose -p shiva-web down -v --remove-orphans >/dev/null 2>&1 || true
     docker rm -f ip-probe >/dev/null 2>&1 || true
+    if [[ -f "$TEST_ROOT/boekhouding-network-created" ]]; then
+        docker rm -f "boekhouding-ci-probe-$$" >/dev/null 2>&1 || true
+        docker network disconnect -f boekhouding-edge shiva-web-caddy-1 >/dev/null 2>&1 || true
+        docker network rm boekhouding-edge >/dev/null 2>&1 || true
+    fi
 }
 
 trap cleanup EXIT
@@ -157,5 +185,6 @@ test_real_visitor_address
 test_standalone_source
 test_rollbacks
 test_backup_and_off
+test_bookkeeping_preview
 echo "Failures: $FAILURES"
 exit "$((FAILURES > 0))"
