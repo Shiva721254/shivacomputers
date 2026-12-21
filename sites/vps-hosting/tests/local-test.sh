@@ -40,8 +40,7 @@ setup() {
     prepare_vendor
     cp "$REPO"/sites/vps-hosting/bin/* "$BIN/"
     cp "$REPO/sites/assist-site/data/releases.json" "$WEB_ROOT/assist-site/data/"
-    printf "ACME_EMAIL=test@example.com\nCADDY_EXTRA_GLOBAL=local_certs\nPREVIEW_USER=preview\nPREVIEW_HASH='%s'\n" \
-        "$(docker run --rm caddy:2.11-alpine caddy hash-password --plaintext test-pass)" > "$WEB_ROOT/config/caddy.env"
+    printf "ACME_EMAIL=test@example.com\nCADDY_EXTRA_GLOBAL=local_certs\n" > "$WEB_ROOT/config/caddy.env"
     printf 'defaults\naccount default\nhost 127.0.0.1\nfrom website@shivacomputers.nl\n' > "$WEB_ROOT/main-web/msmtprc"
     openssl rand -hex 32 > "$WEB_ROOT/config/backup.pass"
 }
@@ -69,8 +68,9 @@ push_commit() {
 test_deploy_and_live() {
     local site
     for site in main-web assist-site rescue-site; do check "deploy $site" "$BIN/site-deploy" "$site"; done
-    trust_local_ca
     for site in main-web assist-site rescue-site; do check "go-live $site" "$BIN/site-go-live" "$site"; done
+    sleep 2
+    trust_local_ca
     check "main /en is 200" expect_status shivacomputers.nl /en 200
     check "main /nl/contact is 200" expect_status shivacomputers.nl /nl/contact 200
     check "main /release.txt matches commit" bash -c "curl --noproxy '*' -sk --resolve shivacomputers.nl:443:127.0.0.1 https://shivacomputers.nl/release.txt | tr -d '[:space:]' | grep -qx '$(git -C "$WEB_ROOT/src" rev-parse HEAD)'"
@@ -78,7 +78,6 @@ test_deploy_and_live() {
     check "assist /en is 200" expect_status assist.shivacomputers.nl /en 200
     check "assist API health" expect_status assist.shivacomputers.nl /api/v1/health 200
     check "rescue /nl is 200" expect_status rescue.shivacomputers.nl /nl 200
-    check "preview needs a password" expect_status preview-rescue.shivacomputers.nl /en 401
     check "HTTP goes to HTTPS" bash -c "curl --noproxy '*' -s -o /dev/null -w '%{http_code}' --resolve rescue.shivacomputers.nl:80:127.0.0.1 http://rescue.shivacomputers.nl/en | grep -q 308"
     check "no Server header" bash -c "! curl --noproxy '*' -skI --resolve rescue.shivacomputers.nl:443:127.0.0.1 https://rescue.shivacomputers.nl/en | grep -qi '^server:'"
     check "assist sends HSTS over HTTPS" bash -c "curl --noproxy '*' -skI --resolve assist.shivacomputers.nl:443:127.0.0.1 https://assist.shivacomputers.nl/en | grep -qi '^strict-transport-security'"

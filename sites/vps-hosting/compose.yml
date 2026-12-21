@@ -41,8 +41,6 @@ services:
     environment:
       ACME_EMAIL: ${ACME_EMAIL:-}
       CADDY_EXTRA_GLOBAL: ${CADDY_EXTRA_GLOBAL:-}
-      PREVIEW_USER: ${PREVIEW_USER:-preview}
-      PREVIEW_HASH: ${PREVIEW_HASH:-}
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./caddy/live:/etc/caddy/live:ro

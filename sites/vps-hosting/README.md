@@ -60,9 +60,7 @@ settings or data, so it is safe to run again.
 
 ## Preview hostnames
 
-`preview-main`, `preview-assist` and `preview-rescue.shivacomputers.nl` show a site on the VPS before its real
-hostname moves: password protected (`PREVIEW_USER` / `PREVIEW_HASH` in `caddy.env`) and `noindex`. Each needs an
-A record pointing at the VPS. They are reused later for the SannaSoft split previews.
+Retired on 21 December 2026: only live hostnames enabled in `/srv/web/caddy/enabled` are served by Caddy.
 
 ## Tests
 

@@ -27,31 +27,4 @@
 	encode @compressible zstd gzip
 }
 
-(preview) {
-	import security
-	basic_auth {
-		{$PREVIEW_USER} {$PREVIEW_HASH}
-	}
-	header X-Robots-Tag "noindex, nofollow"
-}
-
-# Preview hostnames: test a site on the VPS before its real hostname moves. Password protected, not indexed.
-preview-main.shivacomputers.nl {
-	import preview
-	import compress
-	reverse_proxy main-web:8080
-}
-
-preview-assist.shivacomputers.nl {
-	import preview
-	import compress
-	reverse_proxy assist-site:8080
-}
-
-preview-rescue.shivacomputers.nl {
-	import preview
-	import compress
-	reverse_proxy rescue-site:8080
-}
-
 import /etc/caddy/enabled/*.caddy
