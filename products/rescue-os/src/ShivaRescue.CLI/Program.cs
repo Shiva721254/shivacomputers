@@ -78,6 +78,9 @@ switch (options.Command)
     case "jobs" when options.Positional.Count >= 3 && options.Positional[1] == "show":
         return ShowJob(app, options.Positional[2]);
 
+    case "jobs" when options.Positional.Count == 2 && options.Positional[1] == "prune":
+        return PruneJobs(app);
+
     case "jobs" when options.Positional.Count == 1:
         view.Jobs(new DiagnosticSession(app, version).RecentJobs(options.ReportsDir));
         return ExitCodes.Ok;
@@ -157,5 +160,18 @@ int ShowJob(RescueHost app, string reference)
     }
 
     view.Job(details);
+    return ExitCodes.Ok;
+}
+
+int PruneJobs(RescueHost app)
+{
+    if (options.OlderThanDays is not { } days)
+    {
+        Console.Error.WriteLine("Specify retention age: jobs prune --older-than <days> [--dry-run]");
+        return ExitCodes.Usage;
+    }
+
+    var result = new DiagnosticSession(app, version).PruneJobs(days, options.DryRun, options.ReportsDir);
+    view.PruneResult(result);
     return ExitCodes.Ok;
 }

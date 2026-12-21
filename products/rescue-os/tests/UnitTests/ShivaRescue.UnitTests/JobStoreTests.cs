@@ -132,6 +132,24 @@ public sealed class JobStoreTests : IDisposable
         Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(store.Path));
     }
 
+    [Fact]
+    public void Expired_jobs_and_their_children_are_pruned_while_recent_jobs_remain()
+    {
+        var store = SqliteJobStore.Open(_root);
+        var oldJob = Job("CUST-OLD", sequence: 10);
+        var newJob = Job("CUST-NEW", sequence: 11);
+        store.SaveJob(oldJob, Now.AddDays(-120));
+        store.AddRun(oldJob.Number, Run(FindingStatus.Pass, Now.AddDays(-120)), Now.AddDays(-120));
+        store.AddDocument(oldJob.Number, new JobDocument("customer-pdf-en", "/vault/SC-2026-0010/report.pdf", Now.AddDays(-120)));
+        store.SaveJob(newJob, Now.AddDays(-5));
+
+        var cutoff = Now.AddDays(-90);
+        Assert.Equal([oldJob.Number], store.ExpiredBefore(cutoff));
+        Assert.Equal([oldJob.Number], store.DeleteExpiredBefore(cutoff));
+        Assert.Null(store.Details(oldJob.Number));
+        Assert.NotNull(store.Details(newJob.Number));
+    }
+
     private static RepairJob Job(string customer, int sequence = 142)
     {
         var job = new RepairJob(JobNumber.Create(2026, sequence), customer, Now);

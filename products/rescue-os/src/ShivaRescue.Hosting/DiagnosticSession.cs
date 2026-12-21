@@ -83,6 +83,40 @@ public sealed class DiagnosticSession(RescueHost host, string version, TimeProvi
     public JobDetails? FindJob(JobNumber job, string? reportsRoot = null) =>
         _openStore(reportsRoot ?? ConfigurationService.DefaultReportsDirectory()).Details(job);
 
+    /// <summary>Prunes jobs updated more than <paramref name="olderThanDays"/> days ago from the job DB and reports folder.</summary>
+    public JobPruneResult PruneJobs(int olderThanDays, bool dryRun = false, string? reportsRoot = null)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(olderThanDays, 1);
+        var root = Path.GetFullPath(reportsRoot ?? ConfigurationService.DefaultReportsDirectory());
+        var cutoff = _time.GetUtcNow().AddDays(-olderThanDays);
+        var store = _openStore(root);
+        if (dryRun)
+        {
+            return new JobPruneResult(cutoff, true, store.ExpiredBefore(cutoff), 0);
+        }
+
+        var deleted = store.DeleteExpiredBefore(cutoff);
+        var removedDirs = RemoveJobDirectories(root, deleted);
+        return new JobPruneResult(cutoff, false, deleted, removedDirs);
+    }
+
+    private static int RemoveJobDirectories(string root, IReadOnlyList<JobNumber> jobs)
+    {
+        var prefix = root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        var removed = 0;
+        foreach (var job in jobs)
+        {
+            var candidate = Path.GetFullPath(Path.Combine(root, job.Value));
+            if (candidate.StartsWith(prefix, StringComparison.Ordinal) && Directory.Exists(candidate))
+            {
+                Directory.Delete(candidate, recursive: true);
+                removed++;
+            }
+        }
+
+        return removed;
+    }
+
     /// <summary>Writes the customer PDF in the chosen language next to the JSON report and audits it.</summary>
     public string SavePdf(DiagnosticJobResult result, ReportLanguage language)
     {

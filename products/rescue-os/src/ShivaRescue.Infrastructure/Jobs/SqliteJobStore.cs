@@ -106,7 +106,48 @@ public sealed class SqliteJobStore : IJobStore
         transaction.Commit();
     }
 
+    public IReadOnlyList<JobNumber> ExpiredBefore(DateTimeOffset cutoff)
+    {
+        using var connection = OpenConnection();
+        return ReadExpired(connection, cutoff);
+    }
+
+    public IReadOnlyList<JobNumber> DeleteExpiredBefore(DateTimeOffset cutoff)
+    {
+        using var connection = OpenConnection();
+        using var transaction = connection.BeginTransaction();
+        var expired = ReadExpired(connection, cutoff);
+        foreach (var job in expired)
+        {
+            DeleteJobRows(connection, job);
+        }
+
+        transaction.Commit();
+        return expired;
+    }
+
     internal static string Time(DateTimeOffset value) => value.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture);
+
+    private static List<JobNumber> ReadExpired(SqliteConnection connection, DateTimeOffset cutoff)
+    {
+        using var command = Command(connection, JobSql.ExpiredBefore, ("$cutoff", Time(cutoff)));
+        using var reader = command.ExecuteReader();
+        var jobs = new List<JobNumber>();
+        while (reader.Read())
+        {
+            jobs.Add(JobNumber.Parse(reader.GetString(0)));
+        }
+
+        return jobs;
+    }
+
+    private static void DeleteJobRows(SqliteConnection connection, JobNumber job)
+    {
+        Execute(connection, JobSql.DeleteDocumentsForJob, ("$job", job.Value));
+        Execute(connection, JobSql.DeleteRunsForJob, ("$job", job.Value));
+        Execute(connection, JobSql.DeleteConsentsForJob, ("$job", job.Value));
+        Execute(connection, JobSql.DeleteJob, ("$job", job.Value));
+    }
 
     private void Migrate()
     {
