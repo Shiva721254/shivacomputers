@@ -507,7 +507,7 @@ public sealed class ObserverContractTests
 
     private static string PullRequestsJson(params int[] numbers) =>
         "[" + string.Join(",", numbers.Select(n =>
-            $$"""{"number":{{n}},"title":"PR {{n}}","state":"open","head":{"sha":"{{new string('b', 40)}}"},"base":{"ref":"main"}}""")) + "]";
+            $$$"""{"number":{{{n}}},"title":"PR {{{n}}}","state":"open","head":{"sha":"{{{new string('b', 40)}}}"},"base":{"ref":"main"}}""")) + "]";
 
     private static int PageNumber(HttpRequestMessage request)
     {
