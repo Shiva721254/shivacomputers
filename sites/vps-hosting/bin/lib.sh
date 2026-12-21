@@ -42,7 +42,11 @@ live_host() {
 }
 
 compose() {
-    docker compose -p shiva-web -f "$HOSTING/compose.yml" \
+    local files=(-f "$HOSTING/compose.yml")
+    if [[ -f "$WEB_ROOT/config/boekhouding-edge.enabled" ]]; then
+        files+=(-f "$HOSTING/compose.boekhouding.yml")
+    fi
+    docker compose -p shiva-web "${files[@]}" \
         --env-file "$TAGS_FILE" --env-file "$WEB_ROOT/config/caddy.env" "$@"
 }
 

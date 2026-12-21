@@ -28,7 +28,7 @@
 - **ShivaComputers.nl:** Computer repair, maintenance, and support.
 - **SannaSoft.com:** Software design and development (separate repository exception approved 16 Dec 2026).
 - **ShivaComputers.org:** Central project information.
-- **Bookkeeping:** Independent application (`boekhouding.shivacomputers.nl`).
+- **Bookkeeping:** Independent application (`shivaboekhouding.nl`, standalone `Shiva721254/boekhouding` .NET/PostgreSQL). Shared VPS for synthetic data only; move to dedicated VPS before real clients.
 - **Infrastructure:** Separate operational concern.
 
 *Note:* Source code in `sites/main-web/` still reflects the combined site; repair-only integration is staged in standalone `ShivaComputers-nl/shivacomputers-web` Draft PR #24 pending the owner's deployment source-of-truth decision.
@@ -36,7 +36,7 @@
 ## 4. Existing blockers and open gates
 
 - **Rescue OS Release 1 ISO:** Trigger one `build_iso=true` CI run on `main` (`08e5e7a`) to include `jobs prune` in the downloadable ISO artifact, then flash a test USB stick.
-- **Bookkeeping separation:** Migrate `products/bookkeeping/` to its new dedicated STRATO domain/repository when ready, then archive/remove from this monorepo.
+- **Bookkeeping separation:** Standalone PR #34 merged into `develop`; optional shared-proxy preview integration proposed in this branch. See `sites/vps-hosting/BOOKKEEPING-PREVIEW.md`. No live changes. Legacy `products/bookkeeping/` remains untouched pending owner-authorized archive/removal.
 - **SDM go-live:** Install SDM on the STRATO VPS (`31.70.201.179`, isolated Compose project `sdm`, SSH tunnel only) and run first dry-run delivery.
 
 ## 5. Authorization boundaries

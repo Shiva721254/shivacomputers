@@ -27,6 +27,7 @@
 	encode @compressible zstd gzip
 }
 
+# Password protection and noindex for optional test sites, such as live/boekhouding-preview.caddy.
 (preview) {
 	import security
 	basic_auth {

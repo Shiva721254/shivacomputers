@@ -60,7 +60,9 @@ settings or data, so it is safe to run again.
 
 ## Preview hostnames
 
-Retired on 21 December 2026: only live hostnames enabled in `/srv/web/caddy/enabled` are served by Caddy.
+`preview-main`, `preview-assist` and `preview-rescue.shivacomputers.nl` were retired on 21 December 2026: Caddy only
+serves the hostnames enabled in `/srv/web/caddy/enabled`. The shared `(preview)` snippet and its login
+(`PREVIEW_USER` / `PREVIEW_HASH` in `caddy.env`) stay, because the [bookkeeping preview](BOOKKEEPING-PREVIEW.md) uses them.
 
 ## Tests
 
@@ -73,3 +75,7 @@ certificate authority and checks: pages over HTTPS, `www` and HTTP redirects, pr
 header, HSTS on the product sites, the real visitor address (and that a spoofed header from another container is
 ignored), the automatic rollback after a broken deploy, `site-rollback`, the encrypted backup and `go-live --off`.
 CI runs it in `.github/workflows/vps-hosting-ci.yml`, after shellcheck.
+
+## Optional bookkeeping preview
+
+For the separate .NET/PostgreSQL application, see [BOOKKEEPING-PREVIEW.md](BOOKKEEPING-PREVIEW.md). The optional Compose overlay and protected route remain disabled until explicitly enabled by the owner.
