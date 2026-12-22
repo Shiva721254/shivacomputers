@@ -1,13 +1,13 @@
 # Project State — Shiva721254/shivacomputers (Monorepo)
 
-**Last verified:** 22 December 2026 (`origin/main` `fd0be59`, all 3 sites live on STRATO VPS)
+**Last verified:** 22 December 2026 (`origin/main` `cb531cd`, all 3 sites live on STRATO VPS)
 
 ## 1. Branch and verified baseline
 
 | Ref | Verified SHA | Notes |
 |---|---|---|
-| `origin/develop` | `0b356f5` | PR #50, #57–#74 merged; legacy `products/bookkeeping/` removed in favor of standalone `Shiva721254/boekhouding` |
-| `origin/main` | `fd0be59` | Live VPS serves `main-web` (standalone repair-only PHP 8.5), `assist-site` (`2317d98`), and `rescue-site` (`07b89f4`); `preview-*` subdomains retired |
+| `origin/develop` | `7eaded2` | PR #50, #57–#75, #77 merged; legacy `products/bookkeeping/` removed in favor of standalone `Shiva721254/boekhouding`; SDM `GitHubObserver` child-list pagination merged |
+| `origin/main` | `cb531cd` | PR #76 & #78 merged; live VPS serves `main-web` (standalone repair-only PHP 8.5), `assist-site` (`2317d98`), and `rescue-site` (`07b89f4`); `preview-*` subdomains retired |
 
 ## 2. Monorepo areas and status
 
@@ -30,12 +30,12 @@
 - **Bookkeeping:** Independent application (`shivaboekhouding.nl`, standalone `Shiva721254/boekhouding` .NET/PostgreSQL). Shared VPS for synthetic data only; move to dedicated VPS before real clients.
 - **Infrastructure:** Separate operational concern.
 
-*Note:* Source code in `sites/main-web/` still reflects the combined site; repair-only integration is staged in standalone `ShivaComputers-nl/shivacomputers-web` Draft PR #24 pending the owner's deployment source-of-truth decision.
+*Note:* Source code in `sites/main-web/` still reflects the combined site; repair-only integration was merged in standalone `ShivaComputers-nl/shivacomputers-web` PR #24 (21 Dec 2026).
 
 ## 4. Existing blockers and open gates
 
 - **Physical hardware USB test (when 2nd PC available):** Flash Rescue OS Release 1 ISO (`run 50861412811`) to USB and copy internal `ShivaAssist.exe` to technician USB.
-- **SDM (`infrastructure/`):** Independent review of `fix/sdm-paginate-child-lists` PR and optional first dry-run delivery on STRATO VPS.
+- **SDM (`infrastructure/`):** PR #77 (`fix/sdm-paginate-child-lists`) is merged and released on `main` (`cb531cd`). Remaining owner-gated items: deploy updated SDM to STRATO VPS (if not yet rolled out) and optional first dry-run delivery.
 
 ## 5. Authorization boundaries
 
