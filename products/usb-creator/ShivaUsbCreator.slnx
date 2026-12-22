@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/ShivaUsbCreator.Core/ShivaUsbCreator.Core.csproj" />
+  <Project Path="src/ShivaUsbCreator.Cli/ShivaUsbCreator.Cli.csproj" />
+  <Project Path="tests/ShivaUsbCreator.Tests/ShivaUsbCreator.Tests.csproj" />
+</Solution>
