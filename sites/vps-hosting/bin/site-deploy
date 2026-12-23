@@ -89,7 +89,11 @@ refresh_commands() {
 # The new version failed its checks: put the version that ran before back.
 restore_previous() {
     local site="$1" tag="$2" old="$3"
-    [[ -n "$old" ]] || die "$site $tag failed its checks and there is no previous version"
+    if [[ -z "$old" ]]; then
+        clear_tag "$site"
+        compose stop "$site" >/dev/null 2>&1 || true
+        die "$site $tag failed its checks and there is no previous version (site stopped)"
+    fi
     set_tag "$site" "$old"
     start_site "$site" || true
     die "$site $tag failed its checks; $old was started again"
