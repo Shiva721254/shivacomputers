@@ -61,6 +61,14 @@ set_tag() {
     mv -f "$tmp" "$TAGS_FILE"
 }
 
+# Forgets a site's deployed tag, so site-status does not report a version that never passed its checks.
+clear_tag() {
+    local tmp
+    tmp="$(mktemp "$STATE/.tags.XXXXXX")"
+    grep -vE "^$(tag_var "$1")=" "$TAGS_FILE" 2>/dev/null > "$tmp" || true
+    mv -f "$tmp" "$TAGS_FILE"
+}
+
 remember_tag() {
     local history="$STATE/$1.history"
     { echo "$2"; grep -vxF "$2" "$history" 2>/dev/null || true; } > "$history.new"
