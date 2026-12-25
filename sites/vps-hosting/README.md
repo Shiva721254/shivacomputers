@@ -79,3 +79,7 @@ CI runs it in `.github/workflows/vps-hosting-ci.yml`, after shellcheck.
 ## Optional bookkeeping preview
 
 For the separate .NET/PostgreSQL application, see [BOOKKEEPING-PREVIEW.md](BOOKKEEPING-PREVIEW.md). The optional Compose overlay and protected route remain disabled until explicitly enabled by the owner.
+
+## Optional Janaki Dental preview
+
+For the separate synthetic-only ASP.NET Core public website, see [JANAKI-PREVIEW.md](JANAKI-PREVIEW.md). The optional Compose overlay and protected route remain disabled until a separately reviewed owner-controlled activation.
