@@ -222,6 +222,7 @@ check_janaki_access() {
     check "Janaki edge is internal" bash -c "docker network inspect -f '{{.Internal}}' janaki-preview-edge | grep -qx true"
     check "Existing main site remains available" expect_status shivacomputers.nl /en 200
     check "Existing assist remains available" expect_status assist.shivacomputers.nl /en 200
+    check "Existing rescue remains available" expect_status rescue.shivacomputers.nl /nl 200
     check "Existing bookkeeping remains protected" expect_status shivaboekhouding.nl / 401
 }
 
@@ -238,6 +239,7 @@ check_janaki_rollback() {
     check "Janaki edge after rollback contains stub only" bash -c "test \"\$(docker network inspect -f '{{len .Containers}}' janaki-preview-edge)\" = 1"
     check "Existing main remains available after rollback" expect_status shivacomputers.nl /en 200
     check "Existing assist remains available after rollback" expect_status assist.shivacomputers.nl /en 200
+    check "Existing rescue remains available after rollback" expect_status rescue.shivacomputers.nl /nl 200
     check "Existing bookkeeping remains protected after rollback" expect_status shivaboekhouding.nl / 401
 }
 
@@ -280,6 +282,7 @@ test_standalone_source
 test_rollbacks
 test_backup_and_off
 test_bookkeeping_preview
+check "restore rescue route after go-dark test" "$BIN/site-go-live" rescue-site
 test_janaki_preview
 echo "Failures: $FAILURES"
 exit "$((FAILURES > 0))"
