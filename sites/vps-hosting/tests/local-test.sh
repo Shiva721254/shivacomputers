@@ -172,7 +172,7 @@ test_bookkeeping_preview() {
 setup_janaki_stub() {
     docker network create --internal janaki-preview-edge >/dev/null || return 1
     touch "$TEST_ROOT/janaki-network-created"
-    docker run -d --rm --name "janaki-ci-probe-$" --network janaki-preview-edge \
+    docker run -d --rm --name "janaki-ci-probe-$$" --network janaki-preview-edge \
         --network-alias janaki-public-preview \
         -v "$REPO/sites/vps-hosting/tests/janaki-probe.Caddyfile:/etc/caddy/Caddyfile:ro" \
         caddy:2.11-alpine >/dev/null
@@ -260,7 +260,7 @@ test_janaki_preview() {
 
 cleanup_janaki() {
     if [[ -f "$TEST_ROOT/janaki-network-created" ]]; then
-        docker rm -f "janaki-ci-probe-$" >/dev/null 2>&1 || true
+        docker rm -f "janaki-ci-probe-$$" >/dev/null 2>&1 || true
         docker network disconnect -f janaki-preview-edge shiva-web-caddy-1 >/dev/null 2>&1 || true
         docker network rm janaki-preview-edge >/dev/null 2>&1 || true
     fi
