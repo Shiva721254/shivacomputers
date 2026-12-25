@@ -1,0 +1,14 @@
+# REVIEW ONLY. Opt-in marker and dedicated owner-managed environment file required.
+# Existing proxy joins only the separate Janaki preview edge. No other service changes.
+services:
+  caddy:
+    environment:
+      JANAKI_PREVIEW_USER: ${JANAKI_PREVIEW_USER:?Dedicated Janaki reviewer user required}
+      JANAKI_PREVIEW_HASH: ${JANAKI_PREVIEW_HASH:?Dedicated Janaki reviewer hash required}
+    networks:
+      janaki-preview-edge: {}
+
+networks:
+  janaki-preview-edge:
+    name: janaki-preview-edge
+    external: true

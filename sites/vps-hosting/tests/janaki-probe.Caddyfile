@@ -1,0 +1,6 @@
+# Disposable test backend: fails if the proxy leaks Authorization upstream.
+:8081 {
+    @authorization header Authorization *
+    respond @authorization "unexpected Authorization" 418
+    respond "janaki-preview"
+}
