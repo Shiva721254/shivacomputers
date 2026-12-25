@@ -1,0 +1,12 @@
+# Restricted synthetic preview only; not enabled by committing this file.
+# Dedicated credentials; never reuse bookkeeping preview credentials.
+janaki-dev.sannasoft.com {
+    import security
+    basic_auth {
+        {$JANAKI_PREVIEW_USER} {$JANAKI_PREVIEW_HASH}
+    }
+    header X-Robots-Tag "noindex, nofollow"
+    reverse_proxy janaki-public-preview:8081 {
+        header_up -Authorization
+    }
+}
