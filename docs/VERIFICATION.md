@@ -21,6 +21,7 @@ Workflows live in the root `.github/workflows/`, triggered only by changes in th
 | `shiva-assist-ci.yml` | push to `main`, PRs; manual full run | Translations check, Release build, xUnit (manual full run: installer lab, x64/ARM64 publish, smoke scan) |
 | `shiva-assist-release.yml` | manual / release trigger | Shiva Assist release packaging |
 | `rescue-os-ci.yml` | push to `main`, PRs | .NET build (warnings = errors), tests, shellcheck |
+| `usb-creator-ci.yml` | push to `main`/`develop`, PRs | .NET 10 Release build (warnings = errors), xUnit tests (`windows-latest`) |
 
 ## 3. How to run tests locally
 
@@ -49,6 +50,9 @@ dotnet build ShivaAssist.slnx -c Release && dotnet test tests/ShivaAssist.Tests 
 
 # Rescue OS
 cd products/rescue-os && dotnet build ShivaRescueOS.slnx && dotnet test ShivaRescueOS.slnx
+
+# Shiva USB Creator (Windows for CLI; Core + Tests are cross-platform)
+cd products/usb-creator && dotnet build ShivaUsbCreator.slnx -c Release && dotnet test tests/ShivaUsbCreator.Tests -c Release --no-build
 
 # SDM (isolated PostgreSQL; env vars in infrastructure/docs/OPERATIONS.md)
 cd infrastructure && dotnet tool restore && dotnet restore --locked-mode && dotnet build -c Release

@@ -1,0 +1,47 @@
+name: usb-creator · CI
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'products/usb-creator/**'
+      - '.github/workflows/usb-creator-ci.yml'
+  pull_request:
+    paths:
+      - 'products/usb-creator/**'
+      - '.github/workflows/usb-creator-ci.yml'
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: products/usb-creator
+
+permissions:
+  contents: read
+
+concurrency:
+  group: usb-creator-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build and test (.NET 10)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build (warnings are errors)
+        run: dotnet build ShivaUsbCreator.slnx -c Release
+
+      - name: Test
+        run: dotnet test tests/ShivaUsbCreator.Tests -c Release --no-build --logger "trx;LogFileName=results.trx" --results-directory test-results
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: usb-creator-test-results
+          path: products/usb-creator/test-results
