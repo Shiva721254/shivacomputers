@@ -24,7 +24,7 @@ Load additional documentation **only for the area you are working in**:
 | Resource optimization (`SC-STD-003`) | [docs/standards/SC-STD-003.md](docs/standards/SC-STD-003.md) |
 | CI matrix & local test commands | [docs/VERIFICATION.md](docs/VERIFICATION.md) |
 | Decisions & governance log | [docs/DECISIONS.md](docs/DECISIONS.md) |
-| **SC-BMS** (`products/bookkeeping/`) | `products/bookkeeping/AGENTS.md`, `README.md`, `docs/DEPLOY.md` |
+| **Bookkeeping** (separate repository `Shiva721254/boekhouding`) | Not in this repository. Open that repository and follow its `AGENTS.md`. Only the proxy integration is here: `sites/vps-hosting/BOOKKEEPING-PREVIEW.md` |
 | **Main site** (`sites/main-web/`) | `sites/main-web/HANDOFF.md`, `docs/RELEASE-READINESS.md`, `docs/STRATO-DEPLOYMENT-SAFETY.md` |
 | **Assist site** (`sites/assist-site/`) | `sites/assist-site/docs/RELEASE-DISTRIBUTION.md` |
 | **VPS hosting** (`sites/vps-hosting/`) | **Mandatory before any VPS/site-hosting change:** inspect `sites/vps-hosting/` |
@@ -48,7 +48,7 @@ Every new or modified code change MUST comply with **`SC-STD-001`**:
 
 ### Non-negotiable area guardrails
 
-- **SC-BMS (`products/bookkeeping/`):** Money in integer cents, balanced entries, gapless numbers per company, no deletes (reversals only), locked periods, full audit log, every query filtered by `company_id`, yearly tax figures in `src/Rules/data/<year>.php`.
+- **VPS hosting (`sites/vps-hosting/`):** The owner runs every server command. Never run plain `site-deploy main-web` without the pin file `sources/main-web.env`: it would replace the live standalone site with the older combined one.
 - **assist-site (`sites/assist-site/`):** No DB, no JS, no cookies, strict CSP (no inline styles/scripts), EN/NL parity, no private infrastructure details.
 - **Shiva Assist (`products/shiva-assist/`):** Read-only detection; only allowlisted catalogue repairs after explicit consent; never claim a fix without verification; "unknown" never shown as healthy; no registry cleaners, RAM boosters, auto driver updates, or fake health scores.
 - **Rescue OS (`products/rescue-os/`):** Never write to a customer disk.

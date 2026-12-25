@@ -1,10 +1,10 @@
 # Next Tasks — Shiva721254/shivacomputers
 
-**Last updated:** 25 December 2026
+**Last updated:** 26 December 2026
 
 ## 1. Active PRs & engineering queue
 
-*Janaki restricted preview proxy integration under preparation on a separate review branch; other queue entries unchanged.*
+*The Janaki restricted preview proxy integration is merged (PR #84) and released (PR #85), off by default. Bookkeeping tasks live in `Shiva721254/boekhouding`, `HANDOVER.md`.*
 
 1. **Physical hardware test (when USB stick + 2nd PC available):** Run `%LOCALAPPDATA%\ShivaComputers\shiva-usb-creator\ShivaUsbCreator.exe` to flash `shiva-rescue-os-0.2.1-amd64.iso` + copy `ShivaAssist.exe` to the `SHIVA-TOOLS` partition, then verify Rescue OS boot & diagnostics on a 2nd PC.
 
@@ -15,5 +15,5 @@
 
 ## Janaki Dental preview integration (review-only)
 
-- Review and run the isolated VPS-hosting CI for `feature/janaki-restricted-preview-caddy`; verify opt-in credential isolation, managed recreation/rollback and existing-site continuity. No live operation or merges authorized by this branch.
+- The code is merged and released; activating it on the VPS is a separate owner decision.
 - After both repositories' checks, owner-reviewed releases and secure artifact transfer/access/rollback prerequisites, seek separate operational approval as required. See [Janaki preview runbook](../sites/vps-hosting/JANAKI-PREVIEW.md).

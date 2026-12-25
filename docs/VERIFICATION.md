@@ -14,7 +14,6 @@ Workflows live in the root `.github/workflows/`, triggered only by changes in th
 
 | Workflow | Runs on | Checks |
 |---|---|---|
-| `bookkeeping-ci.yml` | push to `main`/`develop`, PRs | PHPUnit (unit + integration vs. MariaDB 11), `SC-STD-001` checker, Vitest, `vue-tsc` + Vite build |
 | `assist-site-ci.yml` | push to `main`, PRs | `composer validate`, PHP lint (8.2–8.5), PHPUnit (incl. release manifest suite), `releases.json` parse |
 | `main-web-tests.yml` | push to `main`, PRs | PHPUnit on PHP 8.2 |
 | `vps-hosting-ci.yml` | push to `main`/`develop`, PRs | VPS hosting config/script checks |
@@ -26,18 +25,6 @@ Workflows live in the root `.github/workflows/`, triggered only by changes in th
 ## 3. How to run tests locally
 
 ```bash
-# SC-BMS backend (PHP 8.3 with pdo_mysql, sodium, zlib)
-cd products/bookkeeping/backend && composer install
-vendor/bin/phpunit --testsuite unit
-php tools/check-standard.php src tests          # must print "SC-STD-001: OK"
-# Full suite incl. DB tests: set SCBMS_TEST_DSN / SCBMS_TEST_USER / SCBMS_TEST_PASSWORD
-
-# SC-BMS frontend
-cd products/bookkeeping/frontend && npm ci && npm test && npm run build
-
-# SC-BMS whole app locally (Docker): see products/bookkeeping/docs/DEPLOY.md
-cd products/bookkeeping && docker compose up -d --build
-
 # Sites (each has its own composer.json; "composer test" = phpunit)
 cd sites/assist-site && composer install && vendor/bin/phpunit
 cd sites/main-web    && composer install && vendor/bin/phpunit
