@@ -208,16 +208,19 @@ janaki_auth_body() {
     janaki_curl --fail --user "janaki-reviewer:$JANAKI_TEST_PASS" | grep -qx janaki-preview
 }
 
-janaki_noindex() {
-    janaki_curl --fail --user "janaki-reviewer:$JANAKI_TEST_PASS" -D - -o /dev/null |
-        grep -qi '^X-Robots-Tag: noindex, nofollow'
+janaki_preview_headers() {
+    local headers
+    headers="$(janaki_curl --fail --user "janaki-reviewer:$JANAKI_TEST_PASS" -D - -o /dev/null)" || return 1
+    grep -qi '^X-Robots-Tag: noindex, nofollow' <<< "$headers" &&
+        grep -qi '^Cache-Control: no-store' <<< "$headers" &&
+        grep -qi '^Referrer-Policy: no-referrer' <<< "$headers"
 }
 
 check_janaki_access() {
     check "Janaki denies anonymous access" expect_janaki_status 401
     check "Janaki rejects bookkeeping credentials" expect_janaki_status 401 --user preview:test-pass
     check "Janaki accepts dedicated reviewer; Authorization stripped" janaki_auth_body
-    check "Janaki noindex header" janaki_noindex
+    check "Janaki noindex, no-store and no-referrer" janaki_preview_headers
     check "Janaki edge only proxy and stub" bash -c "test \"\$(docker network inspect -f '{{len .Containers}}' janaki-preview-edge)\" = 2"
     check "Janaki edge is internal" bash -c "docker network inspect -f '{{.Internal}}' janaki-preview-edge | grep -qx true"
     check "Existing main site remains available" expect_status shivacomputers.nl /en 200
