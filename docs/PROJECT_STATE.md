@@ -1,13 +1,13 @@
 # Project State — Shiva721254/shivacomputers (Monorepo)
 
-**Last verified:** 25 December 2026 (`origin/main` `cb531cd`, all 3 sites + SDM live on STRATO VPS)
+**Last verified:** branches on 26 December 2026; live VPS state as recorded on 25 December 2026 (`cb531cd`, all 3 sites + SDM live on STRATO VPS)
 
 ## 1. Branch and verified baseline
 
 | Ref | Verified SHA | Notes |
 |---|---|---|
-| `origin/develop` | `368799a` | PR #50, #57–#81 merged; includes `products/usb-creator/` (PR #80) and `vps-hosting` failed first-deploy status fix (PR #81) |
-| `origin/main` | `cb531cd` | PR #76 & #78 merged; live VPS serves `main-web` (standalone repair-only PHP 8.5), `assist-site` (`2317d98`), `rescue-site` (`07b89f4`), and SDM (`cb531cd`, sync `Succeeded`) |
+| `origin/develop` | `766944f` | PR #50, #57–#82 and #84 merged; includes `products/usb-creator/` (PR #80) and `vps-hosting` failed first-deploy status fix (PR #81) |
+| `origin/main` | `009f0e6` | Release PRs #76, #78, #83 & #85 merged; the live VPS was last recorded at `cb531cd` and serves `main-web` (standalone repair-only PHP 8.5), `assist-site` (`2317d98`), `rescue-site` (`07b89f4`), and SDM (`cb531cd`, sync `Succeeded`) |
 
 ## 2. Monorepo areas and status
 
@@ -28,7 +28,7 @@
 - **ShivaComputers.nl:** Computer repair, maintenance, and support.
 - **SannaSoft.com:** Software design and development (separate repository exception approved 16 Dec 2026).
 - **ShivaComputers.org:** Central project information.
-- **Bookkeeping:** Independent application (`shivaboekhouding.nl`, standalone `Shiva721254/boekhouding` .NET/PostgreSQL). Shared VPS for synthetic data only; move to dedicated VPS before real clients.
+- **Bookkeeping:** Independent application (`shivaboekhouding.nl`, standalone `Shiva721254/boekhouding` .NET/PostgreSQL). Shared VPS for synthetic data only; move to dedicated VPS before real clients. Status, next steps and agent rules are in that repository (`HANDOVER.md`, `AGENTS.md`).
 - **Infrastructure:** Separate operational concern.
 
 *Note:* Source code in `sites/main-web/` still reflects the combined site; repair-only integration was merged in standalone `ShivaComputers-nl/shivacomputers-web` PR #24 (21 Dec 2026).
@@ -44,5 +44,7 @@
 - **Owner-only (always ask first):** Merging `develop` → `main`, any production deploy (STRATO VPS or PowerWeb), deleting branches/data, rotating secrets, or spending money.
 
 ## Review-only Janaki Dental proxy integration — 25 December 2026
+
+**Update 26 December 2026:** the integration was merged through PR #84 and released to `main` through PR #85. It stays off by default, and no activation on the VPS is recorded here. The text below describes the state before those merges.
 
 Owner approved an isolated branch from develop `d61d5cbfcb205cb567e68430c157cf44c4754252` for the opt-in Janaki Dental restricted synthetic preview Caddy integration. Read-only live inventory verified the existing source checkout at `cb531cd`; the app remains in `Shiva721254/janaki-dental`. The proposed dedicated external internal-only edge, dedicated credentials and protected route are off by default. Added isolated stub integration/rollback regression checks and [owner-gated runbook](../sites/vps-hosting/JANAKI-PREVIEW.md). No merge, live modification, DNS activation or production approval; actual Janaki image, current exact CI and release/operational gates remain separately required.

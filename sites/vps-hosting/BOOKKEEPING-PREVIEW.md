@@ -1,6 +1,6 @@
 # ShivaBoekhouding: isolated shared-VPS preview
 
-Owner decision 21 December 2026: only synthetic data on this VPS. Dedicated VPS before the first real client, plus milestone F approval. Standalone app: [Shiva721254/boekhouding](https://github.com/Shiva721254/boekhouding). PR #34 merged to develop at b69da184bb6075e4d2359fc14d5e45d6a7ec5218. The legacy PHP bookkeeping area in this monorepo is not part of this deployment.
+Owner decision 21 December 2026: only synthetic data on this VPS. Dedicated VPS before the first real client, plus milestone F approval. Standalone app: [Shiva721254/boekhouding](https://github.com/Shiva721254/boekhouding). PR #34 merged to develop at b69da184bb6075e4d2359fc14d5e45d6a7ec5218. The legacy PHP bookkeeping app was removed from this monorepo on 22 December 2026.
 
 ## Before activation (owner-only)
 
@@ -48,6 +48,6 @@ If validation/reload fails, remove the new enabled snippet, validate the origina
 - If any checks fail, disable preview: remove only /srv/web/caddy/enabled/boekhouding-preview.caddy, validate and reload Caddy while the marker is still present. Then remove only /srv/web/config/boekhouding-edge.enabled and recreate Caddy using the base compose config (the same sourced lib.sh compose helper). Verify the existing websites. Leave app data and encrypted backups intact.
 - Later migrate using the standalone repo's dedicated-server mode; verify restore on new VPS, cut over DNS, and remove old preview/network only after owner approval. Do not accept real clients until security, privacy, backup and migration gates pass.
 
-## Claude handover
+## Handover for AI agents
 
-Continue feature work only in the standalone bookkeeping repo on develop. The website integration owns only an optional proxy edge and password-protected test route. Do not redesign application/database or merge to main, activate DNS, modify the VPS, delete legacy code, or spend money without owner approval. Be token-efficient: inspect Git status and changed paths first; run targeted checks then required CI. Read current PR state before claiming readiness.
+Continue feature work only in the standalone bookkeeping repo on develop, following its AGENTS.md. The website integration owns only an optional proxy edge and password-protected test route. Do not redesign application/database or merge to main, activate DNS, modify the VPS, or spend money without owner approval. Be token-efficient: inspect Git status and changed paths first; run targeted checks then required CI. Read current PR state before claiming readiness.
