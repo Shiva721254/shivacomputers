@@ -168,7 +168,101 @@ test_bookkeeping_preview() {
     check "existing website remains available" expect_status shivacomputers.nl /en 200
 }
 
+# Synthetic isolated stub; the real Janaki app remains in its standalone repository.
+setup_janaki_stub() {
+    docker network create --internal janaki-preview-edge >/dev/null || return 1
+    touch "$TEST_ROOT/janaki-network-created"
+    docker run -d --rm --name "janaki-ci-probe-$" --network janaki-preview-edge \
+        --network-alias janaki-public-preview \
+        -v "$REPO/sites/vps-hosting/tests/janaki-probe.Caddyfile:/etc/caddy/Caddyfile:ro" \
+        caddy:2.11-alpine >/dev/null
+}
+
+write_janaki_credentials() {
+    local hash
+    hash="$(docker run --rm caddy:2.11-alpine caddy hash-password --plaintext "$JANAKI_TEST_PASS")"
+    umask 077
+    printf "JANAKI_PREVIEW_USER=janaki-reviewer\nJANAKI_PREVIEW_HASH='%s'\n" "$hash" \
+        > "$WEB_ROOT/config/janaki-preview.env"
+}
+
+setup_janaki_route() {
+    cp "$REPO/sites/vps-hosting/caddy/live/janaki-preview.caddy" "$WEB_ROOT/caddy/enabled/" || return 1
+    bash -c 'source "$WEB_ROOT/bin/lib.sh"; compose config --quiet && compose up -d --no-deps caddy' || return 1
+    sleep 5
+    bash -c 'source "$WEB_ROOT/bin/lib.sh"; compose exec -T caddy caddy validate --config /etc/caddy/Caddyfile'
+}
+
+janaki_curl() {
+    curl --noproxy '*' --cacert "$TEST_ROOT/root.crt" -sS \
+        --resolve janaki-dev.sannasoft.com:443:127.0.0.1 "$@" https://janaki-dev.sannasoft.com/
+}
+
+expect_janaki_status() {
+    local expected="$1"
+    shift
+    [[ "$(janaki_curl -o /dev/null -w '%{http_code}' "$@")" == "$expected" ]]
+}
+
+janaki_auth_body() {
+    janaki_curl --fail --user "janaki-reviewer:$JANAKI_TEST_PASS" | grep -qx janaki-preview
+}
+
+janaki_noindex() {
+    janaki_curl --fail --user "janaki-reviewer:$JANAKI_TEST_PASS" -D - -o /dev/null |
+        grep -qi '^X-Robots-Tag: noindex, nofollow'
+}
+
+check_janaki_access() {
+    check "Janaki denies anonymous access" expect_janaki_status 401
+    check "Janaki rejects bookkeeping credentials" expect_janaki_status 401 --user preview:test-pass
+    check "Janaki accepts dedicated reviewer; Authorization stripped" janaki_auth_body
+    check "Janaki noindex header" janaki_noindex
+    check "Janaki edge only proxy and stub" bash -c "test \"\$(docker network inspect -f '{{len .Containers}}' janaki-preview-edge)\" = 2"
+    check "Janaki edge is internal" bash -c "docker network inspect -f '{{.Internal}}' janaki-preview-edge | grep -qx true"
+    check "Existing main site remains available" expect_status shivacomputers.nl /en 200
+    check "Existing assist remains available" expect_status assist.shivacomputers.nl /en 200
+    check "Existing bookkeeping remains protected" expect_status shivaboekhouding.nl / 401
+}
+
+rollback_janaki_route() {
+    rm -f "$WEB_ROOT/caddy/enabled/janaki-preview.caddy"
+    bash -c 'source "$WEB_ROOT/bin/lib.sh"; compose exec -T caddy caddy validate --config /etc/caddy/Caddyfile && compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile' || return 1
+    rm -f "$WEB_ROOT/config/janaki-preview-edge.enabled"
+    bash -c 'source "$WEB_ROOT/bin/lib.sh"; compose up -d --no-deps caddy' || return 1
+    sleep 5
+}
+
+check_janaki_rollback() {
+    check "Janaki rollback removes route and opt-in marker" rollback_janaki_route
+    check "Janaki edge after rollback contains stub only" bash -c "test \"\$(docker network inspect -f '{{len .Containers}}' janaki-preview-edge)\" = 1"
+    check "Existing main remains available after rollback" expect_status shivacomputers.nl /en 200
+    check "Existing assist remains available after rollback" expect_status assist.shivacomputers.nl /en 200
+    check "Existing bookkeeping remains protected after rollback" expect_status shivaboekhouding.nl / 401
+}
+
+test_janaki_preview() {
+    JANAKI_TEST_PASS="$(openssl rand -hex 24)"
+    check "Janaki starts disabled" bash -c 'test ! -e "$WEB_ROOT/config/janaki-preview-edge.enabled" && test ! -e "$WEB_ROOT/caddy/enabled/janaki-preview.caddy"'
+    check "Janaki stub on isolated edge" setup_janaki_stub
+    touch "$WEB_ROOT/config/janaki-preview-edge.enabled"
+    check "Janaki marker without dedicated credentials fails closed" bash -c 'source "$WEB_ROOT/bin/lib.sh"; ! compose config --quiet'
+    check "Janaki dedicated reviewer configuration" write_janaki_credentials
+    check "Managed Caddy recreates with opt-in Janaki" setup_janaki_route
+    check_janaki_access
+    check_janaki_rollback
+}
+
+cleanup_janaki() {
+    if [[ -f "$TEST_ROOT/janaki-network-created" ]]; then
+        docker rm -f "janaki-ci-probe-$" >/dev/null 2>&1 || true
+        docker network disconnect -f janaki-preview-edge shiva-web-caddy-1 >/dev/null 2>&1 || true
+        docker network rm janaki-preview-edge >/dev/null 2>&1 || true
+    fi
+}
+
 cleanup() {
+    cleanup_janaki
     docker compose -p shiva-web down -v --remove-orphans >/dev/null 2>&1 || true
     docker rm -f ip-probe >/dev/null 2>&1 || true
     if [[ -f "$TEST_ROOT/boekhouding-network-created" ]]; then
@@ -186,5 +280,6 @@ test_standalone_source
 test_rollbacks
 test_backup_and_off
 test_bookkeeping_preview
+test_janaki_preview
 echo "Failures: $FAILURES"
 exit "$((FAILURES > 0))"
