@@ -43,11 +43,15 @@ live_host() {
 
 compose() {
     local files=(-f "$HOSTING/compose.yml")
+    local env_files=(--env-file "$TAGS_FILE" --env-file "$WEB_ROOT/config/caddy.env")
     if [[ -f "$WEB_ROOT/config/boekhouding-edge.enabled" ]]; then
         files+=(-f "$HOSTING/compose.boekhouding.yml")
     fi
-    docker compose -p shiva-web "${files[@]}" \
-        --env-file "$TAGS_FILE" --env-file "$WEB_ROOT/config/caddy.env" "$@"
+    if [[ -f "$WEB_ROOT/config/janaki-preview-edge.enabled" ]]; then
+        files+=(-f "$HOSTING/compose.janaki-preview.yml")
+        env_files+=(--env-file "$WEB_ROOT/config/janaki-preview.env")
+    fi
+    docker compose -p shiva-web "${files[@]}" "${env_files[@]}" "$@"
 }
 
 current_tag() { grep -E "^$(tag_var "$1")=" "$TAGS_FILE" 2>/dev/null | cut -d= -f2 || true; }
