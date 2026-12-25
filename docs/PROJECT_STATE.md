@@ -1,13 +1,13 @@
 # Project State — Shiva721254/shivacomputers (Monorepo)
 
-**Last verified:** 22 December 2026 (`origin/main` `fd0be59`, all 3 sites live on STRATO VPS)
+**Last verified:** 25 December 2026 (`origin/main` `cb531cd`, all 3 sites + SDM live on STRATO VPS)
 
 ## 1. Branch and verified baseline
 
 | Ref | Verified SHA | Notes |
 |---|---|---|
-| `origin/develop` | `0b356f5` | PR #50, #57–#74 merged; legacy `products/bookkeeping/` removed in favor of standalone `Shiva721254/boekhouding` |
-| `origin/main` | `fd0be59` | Live VPS serves `main-web` (standalone repair-only PHP 8.5), `assist-site` (`2317d98`), and `rescue-site` (`07b89f4`); `preview-*` subdomains retired |
+| `origin/develop` | `368799a` | PR #50, #57–#81 merged; includes `products/usb-creator/` (PR #80) and `vps-hosting` failed first-deploy status fix (PR #81) |
+| `origin/main` | `cb531cd` | PR #76 & #78 merged; live VPS serves `main-web` (standalone repair-only PHP 8.5), `assist-site` (`2317d98`), `rescue-site` (`07b89f4`), and SDM (`cb531cd`, sync `Succeeded`) |
 
 ## 2. Monorepo areas and status
 
@@ -18,8 +18,9 @@
 | `sites/assist-site/` | `assist.shivacomputers.nl` + read-only `data/releases.json` API | PHP 8.2+, no DB, no JS | **Live** on STRATO VPS (`2317d98`, EN/NL internal technician-only notice, `releases.json` intentionally empty). |
 | `sites/rescue-site/` | `rescue.shivacomputers.nl` product page | PHP | **Live** via `sites/vps-hosting/`. |
 | `products/shiva-assist/` | **Shiva Assist** Windows diagnose-and-safe-repair app | C# / .NET 10, WPF, xUnit | **Internal technician-only tool (21 Dec 2026 decision):** unsigned, `win-x64` single-file `.exe` + `SHA256SUMS` published locally for technician USB. |
-| `products/rescue-os/` | **Shiva Rescue OS** read-only Linux diagnostics | C# / .NET 10, Avalonia, SQLite, shell | Stage C + D (`jobs prune`) on `main`; Release 1 ISO + VM disk-safety CI **PASS** (`run 50861412811`). |
-| `infrastructure/` | **Shiva DevOps Manager (SDM)** private control plane | .NET 10 API + worker, EF Core/PostgreSQL, Vue 3 SPA | **Live & healthy on STRATO VPS** (`31.70.201.179`, 6/6 containers up, SSH tunnel only, daily `pg_dump` backups verified). |
+| `products/rescue-os/` | **Shiva Rescue OS** read-only Linux diagnostics | C# / .NET 10, Avalonia, SQLite, shell | Stage C + D (`jobs prune`) on `main`; Release 1 ISO (`0.2.1`, 900 MB) + VM disk-safety CI **PASS** (`run 50861412811`), downloaded & SHA-256 verified locally. |
+| `products/usb-creator/` | **Shiva USB Creator** standalone technician USB flasher | C# / .NET 10, Win32 P/Invoke, xUnit | 100%-owned, zero-GPL, zero-NuGet Windows CLI (hybrid MBR + `SHA256SUMS` + read-back SHA-256 + `SHIVA-TOOLS` partition); 8/8 tests pass; published locally (`ShivaUsbCreator.exe`). |
+| `infrastructure/` | **Shiva DevOps Manager (SDM)** private control plane | .NET 10 API + worker, EF Core/PostgreSQL, Vue 3 SPA | **Live & verified on STRATO VPS (`cb531cd`)** (`31.70.201.179`, 5/5 runtime containers up, SSH tunnel only, GitHub read-only sync `Succeeded`, daily `pg_dump` backups verified). |
 | `engineering/` | Engineering notes, standards, historical evidence | Markdown / JSON | Reference archive (exclude from routine scans). |
 
 ## 3. Owner-approved business separation direction
@@ -30,12 +31,12 @@
 - **Bookkeeping:** Independent application (`shivaboekhouding.nl`, standalone `Shiva721254/boekhouding` .NET/PostgreSQL). Shared VPS for synthetic data only; move to dedicated VPS before real clients.
 - **Infrastructure:** Separate operational concern.
 
-*Note:* Source code in `sites/main-web/` still reflects the combined site; repair-only integration is staged in standalone `ShivaComputers-nl/shivacomputers-web` Draft PR #24 pending the owner's deployment source-of-truth decision.
+*Note:* Source code in `sites/main-web/` still reflects the combined site; repair-only integration was merged in standalone `ShivaComputers-nl/shivacomputers-web` PR #24 (21 Dec 2026).
 
 ## 4. Existing blockers and open gates
 
-- **Physical hardware USB test (when 2nd PC available):** Flash Rescue OS Release 1 ISO (`run 50861412811`) to USB and copy internal `ShivaAssist.exe` to technician USB.
-- **SDM (`infrastructure/`):** Independent review of `fix/sdm-paginate-child-lists` PR and optional first dry-run delivery on STRATO VPS.
+- **Physical hardware USB test (when USB stick + 2nd PC available):** Run `ShivaUsbCreator.exe` to flash `shiva-rescue-os-0.2.1-amd64.iso` and create the `SHIVA-TOOLS` partition (`ShivaAssist.exe`), then verify real-hardware boot & diagnostics.
+- **SDM (`infrastructure/`):** `cb531cd` is live and verified on STRATO VPS in read-only mode (`SDM_OBSERVER_MODE=GitHub`, `SDM_GITHUB_WRITE_MODE=Off`). Optional dry-run delivery is deferred until automated SDM PR deliveries are wanted.
 
 ## 5. Authorization boundaries
 

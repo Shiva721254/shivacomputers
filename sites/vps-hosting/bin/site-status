@@ -7,7 +7,7 @@ main() {
     compose ps --format 'table {{.Service}}\t{{.Status}}'
     echo
     for site in $SITES; do
-        printf '%-12s running %-8s kept: %s\n' "$site" "$(current_tag "$site")" \
+        printf '%-12s running %-8s kept: %s\n' "$site" "$(current_tag "$site" | grep . || echo none)" \
             "$(head -n "$KEEP_IMAGES" "$STATE/$site.history" 2>/dev/null | tail -n +2 | tr '\n' ' ')"
     done
     echo

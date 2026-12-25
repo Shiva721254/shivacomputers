@@ -1,12 +1,14 @@
 # Next Tasks — Shiva721254/shivacomputers
 
-**Last updated:** 22 December 2026
+**Last updated:** 25 December 2026
 
 ## 1. Active PRs & engineering queue
 
-1. **SDM (`infrastructure/`):** Independent review & merge of `fix/sdm-paginate-child-lists` PR (resolves `Partial` sync on repos with >100 workflow runs), then optional first dry-run delivery on STRATO VPS.
-2. **Physical hardware test (when 2nd PC available):** Flash Rescue OS Release 1 ISO (`run 50861412811`) to USB and test alongside internal `ShivaAssist.exe` (`%LOCALAPPDATA%\ShivaComputers\shiva-assist-internal\`).
+*No open engineering PRs or GitHub issues in `Shiva721254/shivacomputers`.*
 
-## 2. Owner-only operational & cleanup tasks
+1. **Physical hardware test (when USB stick + 2nd PC available):** Run `%LOCALAPPDATA%\ShivaComputers\shiva-usb-creator\ShivaUsbCreator.exe` to flash `shiva-rescue-os-0.2.1-amd64.iso` + copy `ShivaAssist.exe` to the `SHIVA-TOOLS` partition, then verify Rescue OS boot & diagnostics on a 2nd PC.
 
+## 2. Owner-only operational & optional future tasks
+
+- **SDM (`infrastructure/`):** Live & verified at `cb531cd` (read-only GitHub sync `Succeeded`, daily backups healthy). Optional write-mode dry-run delivery is deferred until automated SDM PR deliveries are wanted.
 - **VPS backups:** Weekly Windows Task `ShivaComputers-VPS-Backup-Verify` (Sundays 10:00 AM) runs `verify-backup-restore.ps1 -KeepEncryptedArchive` automatically.
