@@ -6,7 +6,7 @@
 
 | Ref | Verified SHA | Notes |
 |---|---|---|
-| `origin/develop` | `59d88cd` | PR #50, #57–#82, #84, #86, #88–#91 merged (SC-ARCH-002 P01–P05 complete) |
+| `origin/develop` | `003742d` | PR #50, #57–#82, #84, #86, #88–#91, #93 merged (**SC-ARCH-002 P00-B–P07 complete**) |
 | `origin/main` | `8f79001` | Release PRs #76, #78, #83, #85 & #92 merged; **live on STRATO VPS** (`main-web`, `assist-site`, and `rescue-site` all running `8f79001`, healthy; Disk 17% of 116G; SDM running `cb531cd`, sync `Succeeded`) |
 
 ## 2. Monorepo areas and status
@@ -31,7 +31,7 @@
 - **Bookkeeping:** Independent application (`shivaboekhouding.nl`, standalone `Shiva721254/boekhouding` .NET/PostgreSQL). Shared VPS for synthetic data only; move to dedicated VPS before real clients. Status, next steps and agent rules are in that repository (`HANDOVER.md`, `AGENTS.md`).
 - **Infrastructure:** Separate operational concern.
 
-*Note:* SC-ARCH-002 **P01–P06 are complete and live**: `sites/main-web/`, `sites/assist-site/`, and `sites/rescue-site/` are all reconciled, merged through `main` (`8f79001`, PR #92), and running healthy on the STRATO VPS (verified via `site.ps1 status` on 28 December 2026). See [docs/SC-ARCH-002-RECONCILIATION.md](SC-ARCH-002-RECONCILIATION.md). Only owner-gated P07 (off-device backup copy + standalone repository archival) remains.
+*Note:* **SC-ARCH-002 consolidation (P00-B through P07) is complete**: all websites are live on the STRATO VPS at `8f79001`, draft PR #87 and standalone `shiva-assist` PR #1 are closed, and all 5 duplicate standalone `ShivaComputers-nl/*` repositories are archived (read-only). See [docs/SC-ARCH-002-RECONCILIATION.md](SC-ARCH-002-RECONCILIATION.md).
 
 ## 4. Existing blockers and open gates
 
