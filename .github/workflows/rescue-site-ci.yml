@@ -1,0 +1,49 @@
+# Read-only CI for sites/rescue-site/. Added as part of SC-ARCH-002 P03/P04.
+name: rescue-site · CI
+
+# Read-only checks. This workflow never deploys, publishes or writes to the repository.
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'sites/rescue-site/**'
+      - '.github/workflows/rescue-site-ci.yml'
+  pull_request:
+    paths:
+      - 'sites/rescue-site/**'
+      - '.github/workflows/rescue-site-ci.yml'
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: sites/rescue-site
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rescue-site-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.3', '8.4', '8.5']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - name: Validate composer.json
+        run: composer validate --strict --no-check-lock
+      - name: Lint every PHP file
+        run: find . -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l
+      - name: Install dependencies
+        run: composer install --no-interaction --no-progress
+      - name: Run tests
+        run: vendor/bin/phpunit

@@ -5,7 +5,7 @@
 - During routine development, run targeted tests (single test file or filtered suite) to iterate quickly (`SC-STD-003`).
 - Before opening a PR, run the affected area's full local test suite and report what you actually ran and the real result.
 - Never claim that an unexecuted test passed.
-- `infrastructure/` (SDM) and `sites/rescue-site/` have **no CI workflow** — always run their tests locally.
+- `infrastructure/` (SDM) has **no CI workflow** — always run its tests locally. `sites/rescue-site/` is covered by `rescue-site-ci.yml` (also run locally before PRs).
 - Documentation-only PRs verify Markdown links, file paths, and `git diff` cleanliness, and explicitly disclose that code test suites were not run locally.
 
 ## 2. CI workflows (`.github/workflows/`)
@@ -15,6 +15,7 @@ Workflows live in the root `.github/workflows/`, triggered only by changes in th
 | Workflow | Runs on | Checks |
 |---|---|---|
 | `assist-site-ci.yml` | push to `main`, PRs | `composer validate`, PHP lint (8.2–8.5), PHPUnit (incl. release manifest suite), `releases.json` parse |
+| `rescue-site-ci.yml` | push to `main`/`develop`, PRs | `composer validate`, PHP lint (8.2–8.5), PHPUnit |
 | `main-web-tests.yml` | push to `main`, PRs | PHPUnit on PHP 8.2 |
 | `vps-hosting-ci.yml` | push to `main`/`develop`, PRs | VPS hosting config/script checks |
 | `shiva-assist-ci.yml` | push to `main`, PRs; manual full run | Translations check, Release build, xUnit (manual full run: installer lab, x64/ARM64 publish, smoke scan) |

@@ -1,12 +1,12 @@
 # Project State — Shiva721254/shivacomputers (Monorepo)
 
-**Last verified:** branches on 26 December 2026; live VPS state as recorded on 25 December 2026 (`cb531cd`, all 3 sites + SDM live on STRATO VPS)
+**Last verified:** branches on 27 December 2026 (`origin/develop` `0526dff`, `origin/main` `009f0e6`); live VPS state as recorded on 25 December 2026 (`cb531cd`, all 3 sites + SDM live on STRATO VPS)
 
 ## 1. Branch and verified baseline
 
 | Ref | Verified SHA | Notes |
 |---|---|---|
-| `origin/develop` | `766944f` | PR #50, #57–#82 and #84 merged; includes `products/usb-creator/` (PR #80) and `vps-hosting` failed first-deploy status fix (PR #81) |
+| `origin/develop` | `0526dff` | PR #50, #57–#82, #84, #86 merged; SC-ARCH-002 P01 website reconciliation PRs (#88, #89, #90) and P03/P04 workspace/CI/docs PR open against `develop` |
 | `origin/main` | `009f0e6` | Release PRs #76, #78, #83 & #85 merged; the live VPS was last recorded at `cb531cd` and serves `main-web` (standalone repair-only PHP 8.5), `assist-site` (`2317d98`), `rescue-site` (`07b89f4`), and SDM (`cb531cd`, sync `Succeeded`) |
 
 ## 2. Monorepo areas and status
@@ -31,7 +31,7 @@
 - **Bookkeeping:** Independent application (`shivaboekhouding.nl`, standalone `Shiva721254/boekhouding` .NET/PostgreSQL). Shared VPS for synthetic data only; move to dedicated VPS before real clients. Status, next steps and agent rules are in that repository (`HANDOVER.md`, `AGENTS.md`).
 - **Infrastructure:** Separate operational concern.
 
-*Note:* Source code in `sites/main-web/` still reflects the combined site; repair-only integration was merged in standalone `ShivaComputers-nl/shivacomputers-web` PR #24 (21 Dec 2026).
+*Note:* SC-ARCH-002 P01 PRs (#88, #89, #90) reconcile `sites/main-web/` (exact standalone repair-only `e2449d3`), `sites/assist-site/`, and `sites/rescue-site/` (`shiva-nav` 1.1.0) into `develop`; P02 product origins and all 50 remote branches are reconciled in [docs/SC-ARCH-002-RECONCILIATION.md](SC-ARCH-002-RECONCILIATION.md). Deployment pin `sites/vps-hosting/sources/main-web.env` remains unchanged until P05/P06.
 
 ## 4. Existing blockers and open gates
 
