@@ -6,11 +6,10 @@
 
 *The Janaki restricted preview proxy integration is merged (PR #84) and released (PR #85), off by default. Bookkeeping tasks live in `Shiva721254/boekhouding`, `HANDOVER.md`.*
 
-- **SC-ARCH-002 P01–P06 complete & live on STRATO VPS (`8f79001`):** PRs #88–#91 merged to `develop` (`59d88cd`), PR #92 merged to `main` (`8f79001`), all 5 site/hosting CI workflows passed (including `vps-hosting · CI` run `52043456685`), and `main-web`, `assist-site`, and `rescue-site` are all verified live & healthy on `8f79001` via `site.ps1 status`.
-- **Next — P07 owner-approved archival & cleanup:**
+- **SC-ARCH-002 (P00-B through P07) complete:** All websites live on STRATO VPS (`8f79001`), PR #87 & standalone `shiva-assist` PR #1 closed, and all 5 duplicate `ShivaComputers-nl/*` repositories archived on 28 December 2026.
+- **Optional hygiene (when convenient):**
   - Copy verified `2026-12-26-p00b-complete/` backup to an off-device drive/storage.
-  - Review/merge or close draft PR #87 (`docs/sc-arch-002-consolidation`).
-  - Archive duplicate standalone GitHub repositories, close standalone `shiva-assist` PR #1, and delete leftover `feature/vps-remove-preview-hosts` branch.
+  - Delete leftover merged/closed branches (`feature/vps-remove-preview-hosts`, `docs/sc-arch-002-consolidation`, `docs/sc-arch-002-p05-state-sync`, `docs/sc-arch-002-p07-complete`) if desired.
 
 1. **Physical hardware test (when USB stick + 2nd PC available):** Run `%LOCALAPPDATA%\ShivaComputers\shiva-usb-creator\ShivaUsbCreator.exe` to flash `shiva-rescue-os-0.2.1-amd64.iso` + copy `ShivaAssist.exe` to the `SHIVA-TOOLS` partition, then verify Rescue OS boot & diagnostics on a 2nd PC.
 
