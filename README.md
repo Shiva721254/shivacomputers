@@ -10,10 +10,11 @@ Monorepo for everything built by Shiva Computers (KVK-registered, est. 2019): th
 | `sites/assist-site/` | assist.shivacomputers.nl, the product site and update API for Shiva Assist | `ShivaComputers-nl/shiva-assist-site` |
 | `sites/rescue-site/` | rescue.shivacomputers.nl, the product page for Shiva Rescue OS | `ShivaComputers-nl/shiva-rescue-site` |
 | `products/shiva-assist/` | Shiva Assist, a read-only health check for Windows PCs | `ShivaComputers-nl/shiva-assist` |
-| `products/bookkeeping/` | SC-BMS, bookkeeping web app live at boekhouding.shivacomputers.nl | built in this repo |
 | `products/rescue-os/` | Shiva Rescue OS, a diagnostics, repair and recovery framework | `ShivaComputers-nl/shiva-rescue-os` |
 | `engineering/` | Engineering notes and standards | `ShivaComputers-nl/shiva-engineering` |
 | `infrastructure/` | Shiva DevOps Manager (SDM), the private control plane | `Shiva721254/shivacomputers-devops-control-plane` |
+
+Bookkeeping is a separate project: [Shiva721254/boekhouding](https://github.com/Shiva721254/boekhouding) (.NET 10, PostgreSQL, Vue 3). The old PHP app was removed from this repository on 22 December 2026; its history stays in Git.
 
 Each folder keeps its own README, build setup and full commit history. The repos were imported with `git subtree`.
 

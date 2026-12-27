@@ -44,15 +44,14 @@ $phoneLink = $phone !== null ? 'tel:' . preg_replace('/[^0-9+]/', '', $phone) : 
             <li><h3><?= e($step['title']) ?></h3><p><?= e($step['text']) ?></p></li>
 <?php endforeach; ?>
         </ol>
-        <p class="note"><?= e($t->text('remote.rustdesk_text')) ?> <a href="https://rustdesk.com/" rel="noopener" target="_blank"><?= e($t->text('remote.rustdesk_link')) ?></a></p>
     </div>
 </section>
 
 <section class="section section--white">
     <div class="wrap">
-        <h2 class="section-heading"><?= e($t->text('remote.windows_heading')) ?></h2>
+        <h2 class="section-heading" id="windows-compatibility-heading"><?= e($t->text('remote.windows_heading')) ?></h2>
         <p class="section-intro"><?= e($t->text('remote.windows_intro')) ?></p>
-        <div class="table-scroll">
+        <div class="table-scroll" tabindex="0" role="region" aria-labelledby="windows-compatibility-heading">
             <table class="os-table">
                 <thead>
                     <tr>

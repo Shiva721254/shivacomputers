@@ -3,6 +3,15 @@
 **Assignment:** `SC-WEB-RELEASE-001` revision 1.1 / R02 remediation (planning & local synthetic rehearsal only; reconciled with `SC-WEB-DEPLOY-001 R01`).
 **Workflow protection:** `.github/workflows/deploy.yml` and `.github/workflows/tests.yml` are **protected** and were **not modified**. No remote writes, pushes, merges, CI triggers, SFTP connections, DNS changes or live STRATO actions were performed.
 
+> **Release folders & shared-storage hardening, 3 December 2026 (SC-WEB-DEPLOY-001 Option B, owner-approved).** This replaces the in-place mirror (F06). Account evidence (B1): the deploy user is SFTP-only, BackupControl keeps daily snapshots, and PHP 8.5 is active. So the upload now goes to a new `releases/<commit>/` folder (with idempotent `mkdir -p -f` and `pipefail` verification), and the owner activates it by switching the domain's internal forward in the panel (`action: upload`, then `action: smoke`). Private storage moved to `shared/storage` (`storage_path()`). Root `.htaccess` (403 outside `public/`) is deployed to **both** `releases/<commit>/.htaccess` and `shared/.htaccess` so STRATO's technical host cannot expose either release internals or `shared/storage/`. `action: smoke` verifies `release.txt` on apex and `www`, all 32 canonical EN/NL routes, `/sitemap.xml`, `/robots.txt`, redirects, 404s, security headers, and 403 responses for both `releases/<commit>/` and `shared/storage/`. The procedure is in [PRODUCTION-RELEASE-RUNBOOK.md](PRODUCTION-RELEASE-RUNBOOK.md).
+
+> **Interim update, 29 November 2026 (SC-WEB-DEPLOY-001, owner-authorized PR).** This supersedes the protection note above for the two workflow files.
+> - `deploy.yml` is now **manual-only** (`workflow_dispatch`), so pushing or merging to `main` no longer deploys (`DEP-D01`). Its required inputs are `expected_commit_sha`, `release_grant_reference` and `backup_reference`.
+> - A `preflight` job fails closed before the tests and before any secret is used. It refuses a non-manual start, a ref other than `main`, a SHA that isn't 40 lowercase hex characters or doesn't equal the run's SHA, and empty grant or backup references.
+> - Immediately before upload, the run stops if `main` has moved (`DEP-D08`).
+> - `tests.yml` now runs on PHP 8.2, 8.3 and 8.5. The check names become `phpunit (PHP 8.2)`, `phpunit (PHP 8.3)` and `phpunit (PHP 8.5)`, so a required status check must use these names, not `phpunit`.
+> - **Still open:** the upload step is the legacy in-place mirror (F06). Staged activation, rollback and the F07 smoke verifier (`DEP-D02`–`D07`, `D09`–`D15`, `DEP-S01`–`S09`) wait for Authorization B3 evidence. Keep the workflow disabled in GitHub until those land, and do not run a release with this interim version except under an explicit owner grant with a verified backup.
+
 ---
 
 ## 1. Workflow Findings (`F06` & `F07` — Protected Files)
@@ -80,7 +89,7 @@ Executed locally in a disposable directory (`sc-web-release-001/rehearsal/`) usi
 Per `Owner-Reference/Deployment-Planning/SCOPE.json` (`status: conditional; not authorized`), deployment workflow hardening is a **separate future assignment** bound to the independently accepted R02 successor:
 - **Modify-only (2):** `.github/workflows/deploy.yml`, `docs/STRATO-DEPLOYMENT-SAFETY.md`
 - **Create-only (3):** `scripts/verify-production-smoke.py`, `scripts/production-smoke-contract.json`, `docs/PRODUCTION-RELEASE-RUNBOOK.md`
-- **Excluded / protected:** `.github/workflows/tests.yml`, all PHP application source/config/storage, sibling repositories, and SDM.
+- **Excluded / protected:** `.github/workflows/tests.yml`, all PHP application source/config/storage, sibling repositories, and internal tooling.
 - Full ready-to-review implementation proposal (`F06` workflow amendment + `F07` 32+22 smoke verifier contract + `DEP-D01..G04` readiness map) is delivered in `SC-WEB-RELEASE-001-Evidence.zip` (`10-SC-WEB-DEPLOY-001-PROPOSAL.md`). **No `deploy.yml` edit or `SC-WEB-DEPLOY-001` implementation was executed.**
 
 ---

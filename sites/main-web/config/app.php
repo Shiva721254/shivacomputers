@@ -13,8 +13,8 @@ return [
     // of redesigned SC-WEB-RELEASE-001 public copy; see 'redesign_content_approval' and docs/CONTENT-APPROVAL.md.
     'content_approved' => filter_var(getenv('CONTENT_APPROVED') ?: 'true', FILTER_VALIDATE_BOOLEAN),
     'redesign_content_approval' => [
-        'status' => 'owner_approved',
-        'approved_commit' => 'a4e7374',
+        'status' => 'pending_owner_approval',
+        'approved_commit' => null,
         'register' => 'docs/CONTENT-APPROVAL.md',
     ],
     // Remote support portal (separate app on the VPS). Leave null until the portal passes its
@@ -22,16 +22,13 @@ return [
     // Example: 'https://remote.shivacomputers.nl'. The REMOTE_SUPPORT_URL environment variable overrides it.
     'remote_support_url' => getenv('REMOTE_SUPPORT_URL') ?: null,
     // Private folder for the form's secret key, rate limits and unsent messages. Never inside public/.
-    // Private storage. STORAGE_PATH wins; otherwise a shared sibling folder 'shivacomputers-storage'
-    // next to the release folder is used when it exists (production on STRATO, so app.key and unsent
-    // messages survive every release); otherwise the local storage/ folder (development and tests).
-    'storage' => getenv('STORAGE_PATH') ?: (is_dir(dirname(__DIR__, 2) . '/shivacomputers-storage')
-        ? dirname(__DIR__, 2) . '/shivacomputers-storage'
-        : dirname(__DIR__) . '/storage'),
+    // In the release layout this resolves to <base>/shared/storage; see storage_path() and
+    // docs/PRODUCTION-RELEASE-RUNBOOK.md.
+    'storage' => storage_path(dirname(__DIR__), getenv('STORAGE_PATH')),
     // Contact form email. 'mail' sends with PHP mail() on STRATO; 'file' only saves messages in storage.
     'mail' => [
         'transport' => getenv('MAIL_TRANSPORT') ?: ((getenv('APP_ENV') ?: 'production') === 'development' ? 'file' : 'mail'),
-        // MAIL_TO lets the VPS send form mail to support@ without changing the STRATO release.
+        // Preserve the VPS contact-recipient override without changing the existing default.
         'to' => getenv('MAIL_TO') ?: 'Shiva.almere@gmail.com',
         'from' => 'website@shivacomputers.nl',
         'from_name' => 'Shiva Computers website',
@@ -43,7 +40,7 @@ return [
         'assist' => getenv('ASSIST_SITE_URL') ?: 'https://assist.shivacomputers.nl',
     ],
     'contact' => [
-        'email' => 'Shiva.almere@gmail.com',
+        'email' => 'support@shivacomputers.nl',
         'phone' => '+31 6 28405019',
         'address' => 'Fagotstraat 74, 1312 LC Almere',
         'kvk' => '74760378',

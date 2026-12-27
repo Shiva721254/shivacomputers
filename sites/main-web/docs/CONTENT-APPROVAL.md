@@ -1,18 +1,29 @@
 # Shiva Computers Website — Candidate Bilingual Content & Legal Approval Register
 
-**Assignment:** `SC-WEB-RELEASE-001` revision 1.1 / R02 remediation
-**Approval status:** **`owner_approved`** on 30 November 2026 for commit `a4e7374` (see §0). Earlier status: `pending_owner_approval` (owner policy attestations OD-01 through OD-07 recorded on 28 November 2026; candidate-specific final sign-off on the revised R02 copy, independent legal review, and release authorization remain pending)
-**Scope binding:** Applies strictly to the `SC-WEB-RELEASE-001` R02 candidate built atop `develop` `ff90aafe4af6da1db46dcf95e00f4b4504f2df34`.
+## Current repair-only content register — 21 December 2026
+
+**Candidate content approval: pending final owner review and legal/privacy review where required.** The previous R02 approval inventory below belongs to the former two-division release and cannot establish approval of changed copy. Existing business facts previously confirmed are not silently altered.
+
+| Current page / topic | Review requirement |
+|---|---|
+| Home, About | Repair and maintenance focus, accurate business identity, direct customer contact, no unsupported staff/guarantee/customer claims. |
+| Computer support, repair services | Accurate diagnostic, maintenance, recovery assessment and next-step descriptions; honest service availability. |
+| Assist, Recovery | Product pages describe current availability honestly and preserve independent release controls; no download or success claim without verification. |
+| Remote support | On-request help, explicit consent/control, validated portal gate and existing fallback. |
+| Contact | Accurate EN/NL labels and outcome copy distinguishing accepted delivery, local persistence, uncertain transport and failures. |
+| Privacy | Verify actual processing/retention, storage fallback, rights, processor/hosting and mail details before approving revised privacy wording. |
+| EN/NL | Formal Dutch where existing convention applies, equivalent navigation/page copy, metadata and language access; review all nine logical pages in each language. |
+| Retired software/portfolio | SannaSoft ownership; verify equivalent destination pages and locale map before approving redirect. Archived portfolio images retained in remote branch until verified. |
+
+Never infer legal compliance or product release status from passing tests. Preview/staging remains non-indexable; only approve public indexing together with accepted content/release. Record approver, date, exact candidate SHA and any exceptions separately. The historical OD-01–07 register below is preserved as the earlier candidate's evidence, not as fresh approval of this redesign.
 
 ---
 
-## 0. Owner sign-off (30 November 2026)
+**Assignment:** `SC-WEB-RELEASE-001` revision 1.1 / R02 remediation
+**Approval status:** **`pending_owner_approval`** (owner policy attestations OD-01 through OD-07 recorded on 28 November 2026; candidate-specific final sign-off on the revised R02 copy, independent legal review, and release authorization remain pending)
+**Scope binding:** Applies strictly to the `SC-WEB-RELEASE-001` R02 candidate built atop `develop` `ff90aafe4af6da1db46dcf95e00f4b4504f2df34`.
 
-The owner approved the redesign content of commit `a4e7374` (PR #2) for launch:
-
-- Business details (name, est. 2019, KVK, VAT, address, email, phone, hours, response time): correct and approved for public display.
-- Services wording: approved as is (development available; repair on request; Assist, Recovery, Rescue OS in development; Remote enquiries only; no prices shown).
-- Portfolio (5 projects) and the privacy statement: approved for launch. The privacy statement is an owner-approved draft; an independent legal review is still recommended after launch.
+---
 
 ## 1. Configuration Contract (`F05` — `config/app.php`)
 

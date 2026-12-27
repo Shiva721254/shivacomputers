@@ -77,14 +77,23 @@ final class RemoteSupportTest extends TestCase
         $body = $this->get($this->application(null), '/nl')->body;
         $navigation = substr($body, strpos($body, '<nav'), strpos($body, '</nav>') - strpos($body, '<nav'));
 
-        self::assertStringContainsString('<summary class="snav-link">Computerondersteuning</summary>', $navigation);
-        self::assertStringContainsString('href="/nl/remote-support"><strong>Shiva Remote', $navigation);
+        self::assertStringContainsString('href="/nl/remote-support">Hulp op afstand</a>', $navigation);
         self::assertStringContainsString('href="/nl/remote-support"', substr($body, strpos($body, '<footer')));
     }
 
-    public function testServicesPageLinksToRemoteSupport(): void
+    public function testWindowsCompatibilityTableIsKeyboardAccessibleInBothLanguages(): void
     {
-        self::assertStringContainsString('href="/en/remote-support"', $this->get($this->application(null), '/en/services')->body);
+        $application = $this->application(null);
+        foreach (['en', 'nl'] as $language) {
+            $body = $this->get($application, '/' . $language . '/remote-support')->body;
+            self::assertStringContainsString('id="windows-compatibility-heading"', $body);
+            self::assertStringContainsString('class="table-scroll" tabindex="0" role="region" aria-labelledby="windows-compatibility-heading"', $body);
+        }
+    }
+
+    public function testSupportPageLinksToRemoteSupport(): void
+    {
+        self::assertStringContainsString('href="/en/remote-support"', $this->get($this->application(null), '/en/computer-support')->body);
     }
 
     public static function unsafePortalUrls(): array
@@ -110,16 +119,5 @@ final class RemoteSupportTest extends TestCase
     {
         self::assertSame('http://localhost:8081', RemoteSupportController::validPortalUrl('http://localhost:8081', true));
         self::assertNull(RemoteSupportController::validPortalUrl('http://localhost:8081', false));
-    }
-
-    public function testRustDeskIsAClickableLinkForWindows7And8(): void
-    {
-        $application = $this->application(null);
-
-        $en = $this->get($application, '/en/remote-support')->body;
-        $nl = $this->get($application, '/nl/remote-support')->body;
-
-        self::assertStringContainsString('<a href="https://rustdesk.com/" rel="noopener" target="_blank">Download RustDesk from rustdesk.com</a>', $en);
-        self::assertStringContainsString('<a href="https://rustdesk.com/" rel="noopener" target="_blank">Download RustDesk via rustdesk.com</a>', $nl);
     }
 }

@@ -158,12 +158,23 @@ final class AppTest extends TestCase
         $bar = substr($body, (int) strpos($body, '<div class="snav"'), (int) strpos($body, '<div class="product-bar">') - (int) strpos($body, '<div class="snav"'));
 
         self::assertStringContainsString('<a class="snav-brand" href="https://shivacomputers.nl/nl"', $bar);
-        self::assertStringContainsString('href="https://shivacomputers.nl/nl/computer-support/assist"', $bar);
+        self::assertStringContainsString('href="https://assist.shivacomputers.nl/nl"', $bar);
         self::assertStringContainsString('href="https://shivacomputers.nl/nl/contact"', $bar);
-        // shiva-nav 2.0.0: the product site marks the Computer Support group, never a link on another origin.
+        self::assertStringContainsString('<a href="/nl" aria-current="page"><strong>Shiva Rescue OS</strong>', $bar);
         self::assertStringContainsString('<summary class="snav-link is-active">Computerondersteuning</summary>', $bar);
-        self::assertStringNotContainsString('aria-current', $bar);
         self::assertStringContainsString('<a class="snav-lang" href="/en" hreflang="en"', $bar);
+    }
+
+    public function testRepairNavigationUsesBilingualRoutesWithoutPortfolio(): void
+    {
+        foreach (['en', 'nl'] as $lang) {
+            $body = $this->app()->handle('GET', '/' . $lang)->body;
+            self::assertStringContainsString('https://shivacomputers.nl/' . $lang . '/services', $body);
+            self::assertStringContainsString('https://shivacomputers.nl/' . $lang . '/computer-support/repair-services', $body);
+            self::assertStringNotContainsString('https://shivacomputers.nl/' . $lang . '/portfolio', $body);
+            self::assertStringNotContainsString('https://shivacomputers.nl/' . $lang . '/software-development', $body);
+            self::assertStringContainsString('data-snav-version="1.1.0"', $body);
+        }
     }
 
     public function testProductBarLinksToTheSectionsOfThisPage(): void

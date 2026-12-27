@@ -13,7 +13,7 @@ Establish a token-efficient, implementation-first engineering workflow that mini
 - Read `AGENTS.md`, `docs/PROJECT_STATE.md`, and `docs/NEXT_TASKS.md` first.
 - Identify the authorized task and target project folder before opening source or area documentation.
 - Inspect only relevant source files and direct dependencies.
-- Load area-specific docs only when working in that area (for example, `products/bookkeeping/AGENTS.md` or `sites/vps-hosting/`).
+- Load area-specific docs only when working in that area (for example, `products/rescue-os/AGENTS.md` or `sites/vps-hosting/`).
 - Do not automatically scan the entire monorepo.
 - Avoid repeatedly reading unchanged files within the same session.
 - Reuse previously verified evidence when the underlying baseline has not changed.
