@@ -17,12 +17,17 @@ const VIEWPORTS = [
 ];
 
 const CORE_ROUTES = [
-  '/en', '/en/services', '/en/computer-support', '/en/computer-support/repair-services',
+  '/en', '/en/computer-support', '/en/computer-support/repair-services',
   '/en/computer-support/assist', '/en/computer-support/recovery', '/en/remote-support',
   '/en/about', '/en/contact', '/en/privacy',
-  '/nl', '/nl/services', '/nl/computer-support', '/nl/computer-support/repair-services',
+  '/nl', '/nl/computer-support', '/nl/computer-support/repair-services',
   '/nl/computer-support/assist', '/nl/computer-support/recovery', '/nl/remote-support',
   '/nl/about', '/nl/contact', '/nl/privacy',
+];
+
+const LEGACY_REDIRECT_ROUTES = [
+  { from: '/en/services', to: '/en/computer-support' },
+  { from: '/nl/services', to: '/nl/computer-support' },
 ];
 
 const AUDIT_ROUTES = ['/en', '/nl', '/en/computer-support', '/en/contact', '/nl/contact'];
@@ -63,6 +68,18 @@ async function checkCoreHttpStatuses(store) {
     }
   }
   recordCheck(store, 'http.core-routes-200', failures.length === 0, { total: CORE_ROUTES.length, failures });
+}
+
+async function checkLegacyRedirects(store) {
+  const failures = [];
+  for (const { from, to } of LEGACY_REDIRECT_ROUTES) {
+    const res = await fetchNoRedirect(from);
+    const location = res.headers.get('location') || '';
+    if (res.status !== 301 || !location.endsWith(to)) {
+      failures.push({ from, status: res.status, location, expected: to });
+    }
+  }
+  recordCheck(store, 'http.legacy-services-redirects-301', failures.length === 0, { total: LEGACY_REDIRECT_ROUTES.length, failures });
 }
 
 function validateSecurityHeaders(headers) {
@@ -273,6 +290,7 @@ async function main() {
   const store = createResultStore();
   await checkRootAndRelease(store);
   await checkCoreHttpStatuses(store);
+  await checkLegacyRedirects(store);
   await checkSecurityRegressions(store);
   await runBrowserSuite('chromium', chromium, store);
   await runBrowserSuite('firefox', firefox, store);
