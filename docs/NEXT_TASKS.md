@@ -1,13 +1,12 @@
 # Next Tasks — Shiva721254/shivacomputers
 
-**Last updated:** 27 December 2026
+**Last updated:** 28 December 2026
 
 ## 1. Active PRs & engineering queue
 
 *The Janaki restricted preview proxy integration is merged (PR #84) and released (PR #85), off by default. Bookkeeping tasks live in `Shiva721254/boekhouding`, `HANDOVER.md`.*
 
-- **SC-ARCH-002 P01–P05 complete & released to `main` (`8f79001`, PR #92):** PRs #88–#91 merged to `develop` (`59d88cd`), PR #92 merged to `main` (`8f79001`), and all 5 site/hosting CI workflows passed (including `vps-hosting · CI` end-to-end cutover rehearsal `run 52043456685`) plus local PHP 8.5.1 verification across all 3 sites.
-- **Next — P06 owner-run STRATO VPS deploy:** Deploy `main` (`8f79001`) for `main-web`, `assist-site`, and `rescue-site` via `.\sites\vps-hosting\tools\site.ps1 deploy <site>` and verify with `.\sites\vps-hosting\tools\site.ps1 status` (confirming no stale `sources/main-web.env` pin remains on the VPS so `main-web` deploys from monorepo `sites/main-web/`).
+- **SC-ARCH-002 P01–P06 complete & live on STRATO VPS (`8f79001`):** PRs #88–#91 merged to `develop` (`59d88cd`), PR #92 merged to `main` (`8f79001`), all 5 site/hosting CI workflows passed (including `vps-hosting · CI` run `52043456685`), and `main-web`, `assist-site`, and `rescue-site` are all verified live & healthy on `8f79001` via `site.ps1 status`.
 - **Next — P07 owner-approved archival & cleanup:**
   - Copy verified `2026-12-26-p00b-complete/` backup to an off-device drive/storage.
   - Review/merge or close draft PR #87 (`docs/sc-arch-002-consolidation`).

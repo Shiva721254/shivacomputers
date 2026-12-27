@@ -1,8 +1,8 @@
-# SC-ARCH-002 — Reconciliation & Branch Disposition Record (P00-B through P05)
+# SC-ARCH-002 — Reconciliation & Branch Disposition Record (P00-B through P06)
 
-**Date:** 26–27 December 2026  
+**Date:** 26–28 December 2026  
 **Target monorepo:** `Shiva721254/shivacomputers` (`develop` `59d88cd`, `main` `8f79001` via PR #92)  
-**Status:** P00-B (local verified; off-device copy deferred by owner), P01 (PRs #88, #89, #90 merged), P02 (verified, zero missing product files), P03/P04 (PR #91 merged), P05 (verified via `vps-hosting · CI` end-to-end cutover rehearsal `run 52043456685` + local PHP 8.5.1 suites), P06 release PR #92 merged to `main` (`8f79001`; owner-run VPS deploy pending). No production deploys and no repository/branch deletions have been performed.
+**Status:** P00-B (local verified; off-device copy deferred by owner), P01 (PRs #88–#90 merged), P02 (verified, zero missing product files), P03/P04 (PR #91 merged), P05 (verified via `vps-hosting · CI` run `52043456685` + local PHP 8.5.1 suites), **P06 (complete & live on STRATO VPS: `main-web`, `assist-site`, and `rescue-site` all running `8f79001`, healthy)**. No repository/branch deletions have been performed (P07 owner-gated).
 
 ---
 
@@ -59,5 +59,5 @@ Deployment pins in `sites/vps-hosting/sources/main-web.env` were **not** changed
   - PRs #88, #89, #90, and #91 merged into `develop` (`59d88cd`); release PR #92 merged into `main` (`8f79001`).
   - CI verification on PR #92: `vps-hosting · CI` (`run 52043456685`, `shellcheck` + 6m12s `end-to-end` monorepo cutover & standalone-rollback rehearsal), `main-web · Acceptance QA (WP-01)` (`52043456604`), `main-web · Tests` (`52043456660`), `assist-site · CI` (`52043456657`), and `rescue-site · CI` (`52043456619`) all **PASS**.
   - Local PHP 8.5.1 verification on `develop` (`59d88cd`): `sites/main-web` (87/87 lint, 235/235 PHPUnit), `sites/assist-site` (43/43 lint, valid `releases.json`, 139/139 PHPUnit), `sites/rescue-site` (19/19 lint, 20/20 PHPUnit), and `shiva-nav/` parity (`main-web` 2.1.0; `assist-site` & `rescue-site` byte-identical 1.1.0) all **PASS**.
-- **P06 (Owner-run VPS deploy pending):** Run `.\sites\vps-hosting\tools\site.ps1 deploy main-web`, `assist-site`, and `rescue-site` against `main` (`8f79001`), confirming no stale `sources/main-web.env` pin remains on the VPS, then verify with `site.ps1 status`.
+- **P06 (Complete — verified 28 December 2026):** `.\sites\vps-hosting\tools\site.ps1 status` confirmed `main-web`, `assist-site`, and `rescue-site` are all running monorepo `main` (`8f79001`) and healthy on the STRATO VPS (Disk: 17% of 116G; previous images including `ext-e2449d3` retained for instant rollback).
 - **P07 (Owner-gated):** Confirm P00-B off-device backup copy, resolve draft PR #87 (`docs/sc-arch-002-consolidation`), archive duplicate standalone repositories, close standalone `shiva-assist` PR #1, and delete leftover `feature/vps-remove-preview-hosts` branch.
