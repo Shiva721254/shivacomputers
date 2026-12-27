@@ -4,8 +4,10 @@
     { "name": "🌐 Website – shivacomputers.nl", "path": "sites/main-web" },
     { "name": "🌐 Website – Assist", "path": "sites/assist-site" },
     { "name": "🌐 Website – Rescue", "path": "sites/rescue-site" },
+    { "name": "🚀 VPS Site Hosting", "path": "sites/vps-hosting" },
     { "name": "🛠️ Product – Shiva Assist", "path": "products/shiva-assist" },
     { "name": "🛠️ Product – Rescue OS", "path": "products/rescue-os" },
+    { "name": "💾 Product – Shiva USB Creator", "path": "products/usb-creator" },
     { "name": "📐 Engineering", "path": "engineering" },
     { "name": "⚙️ Infrastructure (DevOps)", "path": "infrastructure" }
   ],
