@@ -6,9 +6,12 @@
 
 *The Janaki restricted preview proxy integration is merged (PR #84) and released (PR #85), off by default. Bookkeeping tasks live in `Shiva721254/boekhouding`, `HANDOVER.md`.*
 
-- **SC-ARCH-002 PRs open against `develop`:** PR #87 (draft architecture doc), PR #88 (`sites/main-web` repair-only sync), PR #89 (`sites/assist-site` repair-only nav), PR #90 (`sites/rescue-site` repair-only nav), and P03/P04 workspace/CI/docs PR.
-- **Next after merging P01/P03/P04 PRs into `develop`:** P05 non-production cutover rehearsal (`sites/main-web/` in `sites/vps-hosting/` before switching `main-web.env`), then owner-approved P06 release (`develop` → `main`) and P07 standalone repository archival.
-- **P00-B off-device copy (deferred by owner):** Copy verified `2026-12-26-p00b-complete/` backup to an off-device drive/storage before archiving standalone repositories in P07.
+- **SC-ARCH-002 P01–P05 complete & released to `main` (`8f79001`, PR #92):** PRs #88–#91 merged to `develop` (`59d88cd`), PR #92 merged to `main` (`8f79001`), and all 5 site/hosting CI workflows passed (including `vps-hosting · CI` end-to-end cutover rehearsal `run 52043456685`) plus local PHP 8.5.1 verification across all 3 sites.
+- **Next — P06 owner-run STRATO VPS deploy:** Deploy `main` (`8f79001`) for `main-web`, `assist-site`, and `rescue-site` via `.\sites\vps-hosting\tools\site.ps1 deploy <site>` and verify with `.\sites\vps-hosting\tools\site.ps1 status` (confirming no stale `sources/main-web.env` pin remains on the VPS so `main-web` deploys from monorepo `sites/main-web/`).
+- **Next — P07 owner-approved archival & cleanup:**
+  - Copy verified `2026-12-26-p00b-complete/` backup to an off-device drive/storage.
+  - Review/merge or close draft PR #87 (`docs/sc-arch-002-consolidation`).
+  - Archive duplicate standalone GitHub repositories, close standalone `shiva-assist` PR #1, and delete leftover `feature/vps-remove-preview-hosts` branch.
 
 1. **Physical hardware test (when USB stick + 2nd PC available):** Run `%LOCALAPPDATA%\ShivaComputers\shiva-usb-creator\ShivaUsbCreator.exe` to flash `shiva-rescue-os-0.2.1-amd64.iso` + copy `ShivaAssist.exe` to the `SHIVA-TOOLS` partition, then verify Rescue OS boot & diagnostics on a 2nd PC.
 

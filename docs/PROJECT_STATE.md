@@ -1,13 +1,13 @@
 # Project State — Shiva721254/shivacomputers (Monorepo)
 
-**Last verified:** branches on 27 December 2026 (`origin/develop` `0526dff`, `origin/main` `009f0e6`); live VPS state as recorded on 25 December 2026 (`cb531cd`, all 3 sites + SDM live on STRATO VPS)
+**Last verified:** branches on 27 December 2026 (`origin/develop` `59d88cd`, `origin/main` `8f79001`); live VPS state as recorded on 25 December 2026 (`cb531cd`, all 3 sites + SDM live on STRATO VPS)
 
 ## 1. Branch and verified baseline
 
 | Ref | Verified SHA | Notes |
 |---|---|---|
-| `origin/develop` | `0526dff` | PR #50, #57–#82, #84, #86 merged; SC-ARCH-002 P01 website reconciliation PRs (#88, #89, #90) and P03/P04 workspace/CI/docs PR open against `develop` |
-| `origin/main` | `009f0e6` | Release PRs #76, #78, #83 & #85 merged; the live VPS was last recorded at `cb531cd` and serves `main-web` (standalone repair-only PHP 8.5), `assist-site` (`2317d98`), `rescue-site` (`07b89f4`), and SDM (`cb531cd`, sync `Succeeded`) |
+| `origin/develop` | `59d88cd` | PR #50, #57–#82, #84, #86, #88–#91 merged (SC-ARCH-002 P01 website reconciliation + P02–P04 workspace/CI/docs complete) |
+| `origin/main` | `8f79001` | Release PRs #76, #78, #83, #85 & #92 merged (all 5 site & `vps-hosting · CI` end-to-end cutover checks green); live VPS last recorded at `cb531cd` awaiting owner-run P06 deploy of `8f79001` |
 
 ## 2. Monorepo areas and status
 
@@ -31,7 +31,7 @@
 - **Bookkeeping:** Independent application (`shivaboekhouding.nl`, standalone `Shiva721254/boekhouding` .NET/PostgreSQL). Shared VPS for synthetic data only; move to dedicated VPS before real clients. Status, next steps and agent rules are in that repository (`HANDOVER.md`, `AGENTS.md`).
 - **Infrastructure:** Separate operational concern.
 
-*Note:* SC-ARCH-002 P01 PRs (#88, #89, #90) reconcile `sites/main-web/` (exact standalone repair-only `e2449d3`), `sites/assist-site/`, and `sites/rescue-site/` (`shiva-nav` 1.1.0) into `develop`; P02 product origins and all 50 remote branches are reconciled in [docs/SC-ARCH-002-RECONCILIATION.md](SC-ARCH-002-RECONCILIATION.md). Deployment pin `sites/vps-hosting/sources/main-web.env` remains unchanged until P05/P06.
+*Note:* SC-ARCH-002 P01–P05 are complete and merged through `main` (`8f79001`, PR #92): `sites/main-web/` (repair-only `e2449d3`), `sites/assist-site/`, and `sites/rescue-site/` (`shiva-nav` 1.1.0) are reconciled and verified via `vps-hosting · CI` end-to-end cutover rehearsal (`run 52043456685`) and local PHP 8.5.1 suites. See [docs/SC-ARCH-002-RECONCILIATION.md](SC-ARCH-002-RECONCILIATION.md). Remaining steps are the owner-run STRATO VPS deploy (P06) and standalone repository archival (P07).
 
 ## 4. Existing blockers and open gates
 
