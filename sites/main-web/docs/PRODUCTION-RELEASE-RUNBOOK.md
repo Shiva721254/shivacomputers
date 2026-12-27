@@ -1,91 +1,64 @@
-# Production release runbook
+# Production release runbook (STRATO, release folders)
 
-Status: hosting-independent offline preparation only. No production activation is implemented or authorized by this runbook. Hosting inspection was explicitly deferred by the owner. The existing deployment workflow remains unchanged and still deploys automatically on a main push; do not merge this preparation into main.
+Applies to `shivacomputers.nl` on STRATO PowerWeb Advanced. The owner is the release operator and the rollback operator. Recommended window: Tuesday or Wednesday, 09:00–10:00.
 
-## Source binding
+## Layout on STRATO
 
-The website content under review is frozen R04 commit `55dbdcb1a9cebf05ae709a38547fb32fce178f62`, tree `803de4832f810ed3de952721bb9212b7e344598e`. Develop integration and the independent Linux PHP 8.2, 8.3 and 8.5 matrix passed. This does not establish actual hosting compatibility or deployment readiness.
-
-The smoke contract binds 32 canonical pages and 22 special probes to that baseline. Titles are rebound from the exact R04 translation arrays. Retained route-rendering headings are HTML-decoded and checked against the corresponding R04 translations. Three public asset digests are calculated from exact source bytes. The Python verifier pins the contract SHA-256; modifying the contract requires deliberate regeneration, review and updating that binding.
-
-The contract binds website expectations, not the eventual deployment-tooling commit. Before any release, independently approve the final source commit/tree, build once from its locked dependencies, and bind the resulting immutable artifact manifest and smoke contract externally to the release grant. Never embed a self-referential commit hash.
-
-## Current implementation
-
-`scripts/verify-production-smoke.py` uses only the Python standard library. It validates synthetic captured-response JSON offline. It has no HTTP client, shell execution, upload, hosting access or deployment capability. It is not yet a live production smoke runner.
-
-The supplied contract includes one deferred probe: `F07-X08`, POST to `/en/about` expecting 405. The retained special-probe CSV included this check while the deployment assignment prohibits production POST without separate approval. It is retained as DEFERRED, not silently removed or marked successful. The verifier rejects captures containing this response. A future change must either obtain the distinct POST grant or obtain an approved replacement criterion.
-
-The other 53 checks validate canonical title, language, heading, robots metadata, canonical/hreflang links, navigation presence and security headers; redirect destinations and no-store behavior; error-page indexing; exact robots policy; sitemap URL and alternate-link inventory; asset digests; and status-only private-path results. HTTP-to-HTTPS redirect metadata can be validated offline, but actual TLS certificates, timeouts, server response limits and redirect behavior cannot be proven from synthetic captures.
-
-Private-probe captures must omit response bodies entirely. Reports contain fixed check IDs, dispositions and generic reason codes, not captured bodies, tokens, cookies or header values. This does not certify a capture file itself as sanitized; use only generated fixtures for this phase and never import private production responses.
-
-## Offline usage
-
-Run from the repository root with Python 3.10 or newer:
-
-```text
-python scripts/verify-production-smoke.py --report contract-check.json
-python scripts/verify-production-smoke.py --responses synthetic-captures.json --report synthetic-report.json
+```
+/Shivacomputers/
+├── shivacomputers-live/        old in-place site; kept as the first rollback target
+├── releases/<commit>/          one folder per release; never changed after upload
+│   ├── .htaccess               denies the web everything outside public/ (403)
+│   └── public/                 the domain points here; release.txt holds <commit>
+└── shared/
+    ├── .htaccess               denies the web everything inside shared/ (403)
+    └── storage/                form key, rate limits, unsent messages (0700)
 ```
 
-Write reports and fixtures outside tracked source paths when possible. No dependencies need installation. Contract-only validation exits 0 and reports CONTRACT_VALID, never production PASS. Synthetic evaluation exits 2/PENDING when all 53 executable checks pass because the POST check and real production verification remain deferred. A malformed input, failed check or output error exits 1. Exit 2 must never be converted into release acceptance.
+The app chooses `shared/storage` automatically when it runs from `releases/<commit>/` and that folder exists (`storage_path()` in `src/helpers.php`).
 
-Capture schema:
+Why this layout: the deploy account `stu12140794` is SFTP-only, so there is no SSH symlink switch. The domain's internal forward in the STRATO panel is the switch. Nothing live is overwritten during an upload.
 
-```json
-{
-  "mode": "synthetic",
-  "source_commit": "55dbdcb1a9cebf05ae709a38547fb32fce178f62",
-  "source_tree": "803de4832f810ed3de952721bb9212b7e344598e",
-  "responses": [
-    {
-      "id": "F07-X14",
-      "status": 404,
-      "headers": {}
-    }
-  ]
-}
-```
+## Before the release
 
-The example illustrates one status-only record, not a complete executable capture. A full capture must contain exactly the 53 non-deferred IDs, once each. Non-private records contain `body_b64` for response bytes. Duplicate, missing and unknown IDs fail validation. Bodies are bounded to 1 MiB and the entire input to 64 MiB. XML DTD/entity declarations are rejected. External redirects are not followed or accepted.
+1. Make sure `main` contains the reviewed commit. Merging needs the passing `phpunit (PHP 8.2)`, `phpunit (PHP 8.3)` and `phpunit (PHP 8.5)` checks.
+2. STRATO panel → Back-upbeheer: note the newest snapshot time. That is the `backup_reference`.
+3. Enable the `Deploy to STRATO` workflow in GitHub (Actions → Deploy to STRATO → Enable). Disable it again after the release.
 
-## Hosting-dependent work left open
+## Release
 
-Obtain account-specific evidence for PHP web SAPI/extensions, document-root and private-storage isolation, available disk space, SSH/SFTP restrictions, remote hashing, atomic activation or an independent maintenance barrier, encrypted backup/restore capability, mail configuration and incident ownership. No production checks are authorized by this preparation.
+1. GitHub → Actions → Deploy to STRATO → Run workflow on `main` with:
+   - `expected_commit_sha`: the full commit of `main`
+   - `release_grant_reference`: e.g. `REL-2026-12-01-owner`
+   - `backup_reference`: e.g. `BackupControl 2026-12-01 00:02`
+   - `action`: `upload`
+2. Approve the `production` deployment when GitHub asks.
+3. Wait for the run to pass. The summary prints the folder: `/Shivacomputers/releases/<commit>/public`. The live site has not changed yet.
+4. **First release only: move storage.** STRATO panel → Webspace → open `Shivacomputers/shivacomputers-live`. Move the contents of `storage` into `Shivacomputers/shared/storage`, which the upload created. Do this right before step 5: contact-form messages sent in between stay in the old folder, so check it once more after the switch.
+5. Switch: STRATO panel → Domeinbeheer → `shivacomputers.nl` → Instellingen → Forward instellen → Intern → choose `Shivacomputers/releases/<commit>/public` → Opslaan. Also verify `www.shivacomputers.nl` either forwards to `shivacomputers.nl` or points to the same release folder.
+6. Run the workflow again with the same inputs and `action`: `smoke`. It checks:
+   - `https://shivacomputers.nl/release.txt` and `https://www.shivacomputers.nl/release.txt` show the new commit;
+   - all 32 canonical EN/NL pages, `/sitemap.xml` and `/robots.txt` return 200;
+   - `/`, `/help`, `/hulp` return 302, unknown/private apex paths return 404, and required security headers are present;
+   - private files under both `releases/<commit>/` and `shared/storage/` return 403 through the technical host name.
+7. Open the home page, one page in Dutch and the contact page in a browser. Send no test form unless that check is planned separately.
 
-Select one proven mechanism before implementing activation:
+## Rollback
 
-- A single atomic active-pointer replacement on one filesystem, with proven webserver/PHP/OPcache behavior.
-- A provider document-root switch with demonstrated consistency or an independently persistent barrier.
-- Controlled replacement behind an independently verified 503/Retry-After barrier outside all upload targets.
+If the smoke check fails or the site looks wrong:
 
-Two sequential directory renames are not atomic. A maintenance page inside a mirrored directory is not a reliable barrier. Without a proven safe option, do not implement or attempt activation. Extra helper paths, host configuration or storage migration require an exact scope amendment.
+1. STRATO panel → `shivacomputers.nl` (and `www.shivacomputers.nl` if mapped separately) → Forward instellen → Intern → choose the previous folder, `Shivacomputers/releases/<previous commit>/public`. For the first release, the previous folder is `Shivacomputers/shivacomputers-live/public`.
+2. Click Opslaan and reload the site. Storage is shared, so messages and the form key are kept.
+3. For the first release only: if you roll back to `shivacomputers-live`, move the storage contents back into `shivacomputers-live/storage`.
+4. Record what failed. Fix it with a new pull request; never edit a release folder by hand.
 
-## Workflow hardening still required
+## Housekeeping
 
-Within the separate approved five-path boundary, replace automatic deployment with workflow_dispatch only. Reject non-main refs and unexpected events before deployment secrets or transfer. Validate the exact 40-hex approved commit and independently verify release-grant and backup references; non-empty strings alone are not effective approval controls.
+- Keep the last three release folders. Delete older ones in the panel.
+- After two successful releases, `shivacomputers-live` can be removed.
+- Disable the `Deploy to STRATO` workflow again after each release.
 
-Keep the reusable Tests workflow protected. It excludes main pushes and contains Composer/PHPUnit steps, not a separate complete lint step. Add necessary lint and platform checks inside the authorized deployment workflow. Do not claim main merges automatically trigger Tests after the deployment push trigger is removed.
+## Known limits
 
-The retained production environment evidence shows a main-only branch policy but no required-reviewer rule. Establish a verified reviewer control or an explicitly approved equivalent before activation. Preserve pinned SSH identity, strict host-key checking, deployment serialization and storage exclusion. Reject stale approved releases immediately before switching.
-
-## Artifact, activation and rollback design
-
-Build one immutable artifact from the final approved tree and committed lockfile. Include deployment files and dotfiles in a type/path/mode/SHA-256 manifest. Exclude Git metadata, tests, private storage, credentials and unintended objects. Stage into a unique sibling release directory and validate remote inventory, hashes, permissions and public inaccessibility before activation.
-
-Require separately authorized, encrypted application and consistent private-storage backups plus isolated restore evidence. Preserve stable private storage outside served roots. Do not copy active customer files without an approved consistent-snapshot procedure.
-
-Under a separate activation grant, switch using the proven mechanism, then run the complete authorized smoke contract. Rollback must have prior authorization and restore only the previous application release. Preserve messages and quotas written after backup. Never replace current private storage with a stale snapshot. If activation or rollback is ambiguous, maintain the independent barrier and escalate. Git main reconciliation is a distinct action.
-
-## Required negative verification
-
-Offline verifier tests cover missing/duplicate captures, wrong source binding, modified contract, incorrect language/title/heading, generic HTML with status 200, altered assets, missing security headers, malformed/hostile XML, incorrect sitemap inventory, external redirects, private-body capture and prohibited POST. Passing fixtures demonstrate validator behavior only.
-
-Future isolated deployment rehearsal must cover missing/extra remote files, wrong host key, incomplete backups, interrupted staging, stale/concurrent activation, switch failure, smoke failure, rollback failure, barrier interruption and preservation of synthetic post-backup writes. These checks remain outstanding and must not be marked passed from the offline verifier results.
-
-## Scope and release gates
-
-This phase adds only the smoke verifier, its JSON contract and this runbook. Deployment workflow changes and deployment-safety documentation reconciliation remain deferred. All existing application source, tests.yml, Composer files, private storage and the frozen Antigravity worktree remain unchanged. Keep SDM and sibling repositories separate. Preserve SC-STD-001 and SC-STD-002; no waiver is implied.
-
-Before release: complete hosting proof, resolve the deferred POST criterion, implement/review manual-only workflow hardening and bounded live transport, perform synthetic activation/rollback rehearsal, close final bilingual/privacy and manual Safari/mobile/assistive-technology checks, refresh remote references and obtain distinct main-integration, activation and rollback grants. No current source file or report authorizes those actions.
+- The switch and the storage move are manual panel steps. Each takes about a minute.
+- The workflow cannot see the panel. If the switch is forgotten, the smoke check fails on `release.txt`, and nothing breaks.

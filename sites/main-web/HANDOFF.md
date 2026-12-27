@@ -1,9 +1,38 @@
 # Shiva Computers — Continuation checkpoint
 
-> **Monorepo note (7 Dec 2026):** this file comes from before this project moved into the
-> `Shiva721254/shivacomputers` monorepo. Start with the root [AGENTS.md](../../AGENTS.md). Its branch, PR and
-> authority rules replace any repository name, branch name, "do not commit/push/run tests" restriction or
-> acceptance step below. The engineering rules and architecture notes below still apply.
+## Current continuation checkpoint — 21 December 2026
+
+**Repair-only website integration candidate.** Source base `main` `3b199f1538f04a2383c474c163f91f1c09b67057`; GitHub `develop` last observed `6c7f972d1a2073429d8374e3c5a5bf535f811121` (behind main by three commits). The candidate was assembled in an offline snapshot. Refresh branch and tree evidence before integration; do not treat snapshot files as a remote commit. Preserve the existing VPS release, mail on PowerWeb, rollback and protected branch rules.
+
+| Phase | Current checkpoint / exit evidence |
+|---|---|
+| 1 — Integration | Repair-only source is locally present, documentation reconciliation in this package; integration branch, complete bounded delta, branch synchronization proposal and independent acceptance remain to be verified. No GitHub write follows merely from this record. |
+| 2 — Tests | Nine test files reconciled; two obsolete software/portfolio test files retired. Seven security/reliability tests preserved byte-for-byte. Focused local checks passed after source cleanup; official PHPUnit remains pending CI because the offline kit lacks locked development dependencies. Linux runtime verification remains pending. |
+| 3 — UI review | Review launcher supports local EN/NL desktop/mobile walkthrough with synthetic enquiry. Browser, accessibility, copy and owner approval remain gates. |
+| 4 — Linux staging | PHP 8.5 VPS build and local Compose no longer reference the retired data directory; both Compose syntax checks passed. Docker engine permission prevents local runtime rehearsal. Pin/verify dependencies, use isolated file transport/queue, check 18 canonical URLs and all special/private routes, backup/rollback readiness. A local run is not proof of production. |
+| 5 — Release | Pending exact staged candidate acceptance, owner approval and verified deployment window. Retain prior image, DNS, storage, mail, PowerWeb fallback and unrelated services. |
+
+Current business boundary: .nl repair support only, SannaSoft software/portfolio, .org project overview, bookkeeping independent. Keep SannaSoft redirects pending confirmed equivalent EN/NL destinations and retain remote-branch historic portfolio images. Older product-site menus may link to retired portfolio paths; record compatibility dependency, do not change other repositories automatically.
+
+The source-level review is not a fresh production audit, and the 16 December migration evidence is not evidence that the repair-only design has been released. Consult the separate offline review kit, [route contract](docs/WEBSITE_SITEMAP.md), [VPS operations](ops/vps/README.md), and [cutover record](docs/STRATO-VPS-MIGRATION-2026-12-16.md).
+
+Prior checkpoints retained below are historical. The former 32-URL/two-division scope and PowerWeb workflow are superseded for this candidate; the old acceptance documents remain evidence for their exact prior releases only.
+
+---
+
+## Current checkpoint (3 December 2026, SC-WEB-DEPLOY-001)
+
+| Item | State |
+|---|---|
+| `develop` | R04 redesign integrated; PR #14 (manual-only deploy, PHP 8.2/8.3/8.5 CI), PR #15 (release folders, shared storage, root `.htaccess` deny), and PR #16 (pre-launch docs cleanup) merged; `shared/.htaccess`, upload retry/pipefail, and full 32-route + `shared/storage` smoke hardening added; Draft PR #17 (`develop` → `main`) staged |
+| `main` / live | `9e18f6ac194a3e43205b2c243c821d5430cdfba0`, pre-redesign; `Deploy to STRATO` disabled |
+| GitHub protection | `production` environment: required reviewer, no admin bypass, `main` only, `STRATO_SFTP_PASSWORD` environment-scoped (rotated 29 Nov). `Protect main` requires the three `phpunit (PHP x.y)` checks |
+| STRATO (B1) | PowerWeb Advanced; PHP 8.5; deploy user SFTP-only; BackupControl daily; AVV signed 16-06-2026. Sibling domains moved off the webspace root on 29 Nov; the technical host name is covered by the root `.htaccess` in PR #15 and a support request |
+| Release method | [PRODUCTION-RELEASE-RUNBOOK](docs/PRODUCTION-RELEASE-RUNBOOK.md): upload → panel switch → smoke → rollback by switching back |
+
+**Open before launch:** owner content and legal review of the privacy page (G02), manual Safari/device/NVDA/VoiceOver checks (G06), a `develop` → `main` merge, and the first release in an owner-chosen window with the one-time storage move.
+
+*The R04 checkpoint below is history.*
 
 **Checkpoint SC-WEB-RELEASE-001 R04 (29 November 2026).** Authorized final security closeout (`R04-F01` stable non-unlinked lock identity, `R04-F02` dangling/live symlink & unexpected filesystem object validation, `R04-F03` 139-file rehearsal reconciliation) and isolated Linux Docker runtime verification across PHP `8.2.36`, `8.3.37`, and `8.5.13` completed atop `develop` (`ff90aafe4af6da1db46dcf95e00f4b4504f2df34`, tree `c43585c332dc9be4bccf4528ccb7c68dd3d53034`), superseding R03 candidate `4d92cb045e04fbd7abe95b8bf7232248d86a9060`. Production `main` (`9e18f6ac194a3e43205b2c243c821d5430cdfba0`) and STRATO remain unchanged. No GitHub writes, pushes, PRs, merges, CI triggers, workflow edits, or STRATO modifications were performed.
 
