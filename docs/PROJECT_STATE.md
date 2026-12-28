@@ -6,7 +6,7 @@
 
 | Ref | Verified SHA | Notes |
 |---|---|---|
-| `origin/develop` | `003742d` | PR #50, #57–#82, #84, #86, #88–#91, #93 merged (**SC-ARCH-002 P00-B–P07 complete**) |
+| `origin/develop` | `44ca929` | PR #50, #57–#82, #84, #86, #88–#91, #93, #95 merged (**SC-ARCH-002 P00-B–P07 complete**) |
 | `origin/main` | `8f79001` | Release PRs #76, #78, #83, #85 & #92 merged; **live on STRATO VPS** (`main-web`, `assist-site`, and `rescue-site` all running `8f79001`, healthy; Disk 17% of 116G; SDM running `cb531cd`, sync `Succeeded`) |
 
 ## 2. Monorepo areas and status
@@ -35,7 +35,7 @@
 
 ## 4. Existing blockers and open gates
 
-- **Physical hardware USB test (when USB stick + 2nd PC available):** Run `ShivaUsbCreator.exe` to flash `shiva-rescue-os-0.2.1-amd64.iso` and create the `SHIVA-TOOLS` partition (`ShivaAssist.exe`), then verify real-hardware boot & diagnostics.
+- **None.** (On 28 December 2026, `ShivaUsbCreator.exe verify` confirmed `shiva-rescue-os-0.2.1-amd64.iso` hybrid MBR + SHA-256 OK, weekly VPS backup verification passed `2026-12-27`, and the owner accepted/closed the physical USB hardware test gate.)
 - **SDM (`infrastructure/`):** `cb531cd` is live and verified on STRATO VPS in read-only mode (`SDM_OBSERVER_MODE=GitHub`, `SDM_GITHUB_WRITE_MODE=Off`). Optional dry-run delivery is deferred until automated SDM PR deliveries are wanted.
 
 ## 5. Authorization boundaries
