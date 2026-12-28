@@ -543,5 +543,37 @@ return [
                 'text' => 'The application checks for updates through a public, read-only API. It returns the latest release as JSON, including the checksum.',
             ],
         ],
+
+        // ---------------------------------------------------------------- UNLOCK
+        'unlock' => [
+            'meta_title' => 'Pay online · Unlock Shiva Assist Recovery',
+            'meta_description' => 'Pay online with iDEAL via Mollie to unlock extra Shiva Assist Recovery repairs. Full PC scan, basic repairs and undo are always free.',
+            'crumb' => 'Pay online',
+            'eyebrow' => 'Online payment',
+            'title' => 'Unlock extra repairs with iDEAL.',
+            'lead' => 'Full PC diagnostics, basic repairs and undo are always free. Pay securely with iDEAL via Mollie to unlock advanced Recovery repairs in Shiva Assist.',
+            'checkout' => [
+                'title' => 'Shiva Assist Recovery unlock',
+                'text' => 'After completing your iDEAL payment, you receive a signed unlock code to paste directly into Shiva Assist:',
+                'included' => [
+                    'Windows system file repair (DISM + SFC with automatic restore point)',
+                    'Windows Update components reset and component store cleanup',
+                    'Network stack reset and scheduled NTFS disk check',
+                    'Guided program uninstaller, leftover cleanup and software updates',
+                ],
+                'button' => 'Pay with iDEAL (Mollie)',
+                'note' => 'Need help before paying or prefer personal service?',
+                'contact_link' => 'Contact Shiva Computers',
+            ],
+            'steps' => [
+                'eyebrow' => 'How it works',
+                'title' => 'Three simple steps',
+                'items' => [
+                    ['title' => '1. Pay securely with iDEAL', 'text' => 'Click the button above to complete your one-time payment through Mollie.'],
+                    ['title' => '2. Copy your unlock code', 'text' => 'As soon as Mollie confirms payment, your signed SHIVA-1 unlock code appears.'],
+                    ['title' => '3. Paste in Shiva Assist', 'text' => 'Paste the code in Shiva Assist to immediately unlock and run the extra repairs with verification.'],
+                ],
+            ],
+        ],
     ],
 ];

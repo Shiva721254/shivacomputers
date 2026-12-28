@@ -69,6 +69,8 @@ final class Navigation
             'version' => self::VERSION,
             'language' => $language,
             'homeUrl' => $this->url('main', '', $language),
+            'payUrl' => $this->url('assist', '/unlock', $language),
+            'payLabel' => $language === 'nl' ? 'Online betalen' : 'Pay online',
             'labels' => array_map(fn (array $label): string => $this->text($label, $language), $this->menu['labels']),
             'items' => $items,
             'languages' => $languageLinks,

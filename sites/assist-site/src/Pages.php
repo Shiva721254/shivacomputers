@@ -18,6 +18,7 @@ final class Pages
         'pricing' => 'pricing',
         'security' => 'security',
         'download' => 'download',
+        'unlock' => 'unlock',
     ];
 
     /** Pages shown in the main navigation, in order. */

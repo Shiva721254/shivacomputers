@@ -8,7 +8,8 @@
     --snav-tint: #eff6ff;
     --snav-line: #dbe4ef;
     --snav-muted: #52617a;
-    position: relative;
+    position: sticky;
+    top: 0;
     z-index: 60;
     background: #fff;
     border-bottom: 1px solid var(--snav-line);
@@ -80,6 +81,8 @@
 .snav-panel a[aria-current="page"] { background: var(--snav-tint); }
 .snav-panel a[aria-current="page"] strong { color: var(--snav-blue); }
 
+.snav .snav-pay { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 0.9rem; border-radius: 8px; background: #1f5f3b; color: #fff; font-weight: 700; white-space: nowrap; }
+.snav .snav-pay:hover { background: #17492d; color: #fff; }
 .snav .snav-lang { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; padding: 0 0.5rem; font-weight: 700; color: var(--snav-blue); white-space: nowrap; cursor: pointer; }
 
 /* Phone: one "Menu" button with every link, groups shown as headings */
@@ -120,7 +123,8 @@
 
 @media (max-width: 899px) {
     .snav-main, .snav-inner > .snav-lang, .snav-langs { display: none; }
-    .snav-mobile { display: block; }
+    .snav-inner > .snav-pay { margin-left: auto; padding: 0 0.7rem; font-size: 0.9rem; }
+    .snav-mobile { display: block; margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .snav-dropdown > summary::after { transition: none; } }
 @media print { .snav { display: none; } }
