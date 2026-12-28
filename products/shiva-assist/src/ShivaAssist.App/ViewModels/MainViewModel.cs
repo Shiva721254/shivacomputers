@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Media;
 using Microsoft.Win32;
 using ShivaAssist.Core.Findings;
+using ShivaAssist.Core.Licensing;
 using ShivaAssist.Core.Localization;
 using ShivaAssist.Core.Modules;
 using ShivaAssist.Core.Reporting;
@@ -46,11 +47,13 @@ public sealed partial class MainViewModel : Observable
     private bool reviewingRepairs;
     private readonly Dictionary<string, RepairResult> outcomes = new(StringComparer.Ordinal);
     private readonly RepairContext? repairContext;
+    private readonly IServiceEntitlement entitlement;
 
-    public MainViewModel(string product, bool technicianMode = false)
+    public MainViewModel(string product, bool technicianMode = false, bool fullTechnician = false, IServiceEntitlement? entitlement = null)
     {
         this.product = product;
         TechnicianMode = technicianMode;
+        this.entitlement = entitlement ?? EntitlementStore.CreateDefault(fullTechnician);
         repairContext = technicianMode ? new RepairContext(RepairAsync, OutcomeText, OutcomeColour, () => repairing || reviewingRepairs || State == ScreenState.Scanning) : null;
         Languages = TextCatalog.Available();
         catalog = TextCatalog.For(Settings.LoadLanguage() ?? DefaultLanguage());
@@ -170,7 +173,11 @@ public sealed partial class MainViewModel : Observable
 
     public bool ShowReadOnlyBadge => !TechnicianMode;
 
-    public string TextTechnicianMode => T("Technician mode · repairs enabled");
+    public string TextTechnicianMode => entitlement.IsTechnicianMode
+        ? T("Technician mode · repairs enabled")
+        : entitlement.ActiveTier == ServiceTier.Recovery
+            ? T("Recovery unlocked · all repairs enabled")
+            : T("Free mode · basic repairs enabled");
 
     public ScreenState State
     {
@@ -361,6 +368,7 @@ public sealed partial class MainViewModel : Observable
 
     private IEnumerable<RepairButton> AutomaticRepairs => AllFindings.SelectMany(item => item.Repairs)
         .Where(repair => !repair.Operation.NeedsSelection && !repair.Operation.RestartRequired && !repair.Operation.IsUndo
+            && entitlement.IsUnlocked(repair.Operation)
             && !triedRepairs.Contains(repair.Item.Id + "|" + repair.Operation.Id));
 
     private int ProblemCount => CountOf(Severity.Critical) + CountOf(Severity.Warning);
@@ -794,6 +802,11 @@ public sealed partial class MainViewModel : Observable
     private async Task<RepairResult?> RepairCoreAsync(RepairButton button, IReadOnlyList<string>? approvedItems)
     {
         var operation = button.Operation;
+        if (!EnsureUnlocked(operation))
+        {
+            return null;
+        }
+
         var before = button.Item.Finding;
         var items = approvedItems ?? await ChooseItemsAsync(operation);
         if (items is null)
@@ -837,6 +850,15 @@ public sealed partial class MainViewModel : Observable
         }
         ShowResults();
         return result;
+    }
+
+    private bool EnsureUnlocked(RepairOperation operation)
+    {
+        if (entitlement.IsUnlocked(operation)) return true;
+        if (!UnlockDialog.TryUnlock(entitlement, catalog)) return false;
+        OnPropertyChanged(nameof(TextTechnicianMode));
+        ShowResults();
+        return true;
     }
 
     /// <summary>Items the repair needs: the temp folder, or the startup programs the technician selects.</summary>
