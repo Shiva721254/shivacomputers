@@ -14,7 +14,7 @@ return [
         'locale' => 'nl_NL',
         'date_format' => 'd-m-Y',
     ],
-    'status_badge' => 'In ontwikkeling · nog niet beschikbaar',
+    'status_badge' => 'Technicus-tool · intern gebruik',
     'status_badge_available' => 'Beschikbaar · nu downloaden',
     'nav' => [
         'product_label' => 'Pagina’s van Shiva Assist',
@@ -213,7 +213,7 @@ return [
                 'lead' => 'Staat uw vraag er niet bij? Neem contact op, we helpen u graag.',
                 'available_item' => ['q' => 'Kan ik Shiva Assist al downloaden?', 'a' => 'Ja. Download de gratis installatie via de downloadpagina. Die controleert de handtekening van Shiva Computers voordat er iets wordt geïnstalleerd.'],
                 'items' => [
-                    ['q' => 'Kan ik Shiva Assist al downloaden?', 'a' => 'Nog niet. Shiva Assist is in ontwikkeling. De eerste versie verschijnt op de downloadpagina zodra die grondig is getest op echte computers. Tot die tijd helpt Shiva Computers u graag persoonlijk.'],
+                    ['q' => 'Kan ik Shiva Assist al downloaden?', 'a' => 'Shiva Assist wordt momenteel intern gebruikt door technici van Shiva Computers tijdens computerreparatie en onderhoud. Neem contact op met Shiva Computers als u hulp nodig heeft met uw pc.'],
                     ['q' => 'Verandert de scan iets aan mijn pc?', 'a' => 'Nee. De standaardscan leest alleen informatie. Sommige controles hebben beheerdersrechten nodig; daarvoor wordt eerst om toestemming gevraagd, en ook die veranderen niets.'],
                     ['q' => 'Heb ik een account nodig?', 'a' => 'Nee. Scannen, bevindingen bekijken en een rapport opslaan werken zonder account en zonder internetverbinding.'],
                     ['q' => 'Welke Windows-versies worden ondersteund?', 'a' => 'Windows 11, en Windows 10 22H2 zolang het programma Extended Security Updates van Microsoft loopt (nu tot 12 oktober 2027).'],
@@ -415,8 +415,8 @@ return [
             'title' => 'Gratis diagnose. Eerlijke prijzen voor reparaties.',
             'lead' => 'Weten wat er mis is, hoort geen geld te kosten. U betaalt alleen als Shiva Assist het werk voor u doet.',
             'provisional' => [
-                'title' => 'Voorlopig model.',
-                'text' => 'Shiva Assist is nog in ontwikkeling. Hieronder ziet u het model dat we van plan zijn; de prijzen maken we bekend voordat de eerste betaalde functie beschikbaar is.',
+                'title' => 'Technicus-service.',
+                'text' => 'Shiva Assist wordt momenteel intern gebruikt door technici van Shiva Computers. Hieronder ziet u de opbouw van onze diagnose- en herstelwerkzaamheden.',
             ],
             'tiers_title' => 'Pakketten',
             'popular' => 'Meest complete reparatie',

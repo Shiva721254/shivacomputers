@@ -146,9 +146,9 @@ final class AppTest extends TestCase
         $nl = $this->app()->handle('GET', '/nl')->body;
         $en = $this->app()->handle('GET', '/en')->body;
 
-        self::assertStringContainsString('In ontwikkeling', $nl);
+        self::assertStringContainsString('Technicus-tool', $nl);
         self::assertStringContainsString('fictieve gegevens', $nl);
-        self::assertStringContainsString('In development', $en);
+        self::assertStringContainsString('Technician tool', $en);
         self::assertStringContainsString('fictional data', $en);
     }
 
