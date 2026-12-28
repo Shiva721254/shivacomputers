@@ -802,6 +802,15 @@
     "Size": "Grootte",
     "Get remote help": "Hulp op afstand krijgen",
     "Could not be fixed automatically? Connect with a Shiva Computers technician for safe, consent-based remote help.": "Kon dit niet automatisch worden opgelost? Maak verbinding met een technicus van Shiva Computers voor veilige hulp op afstand met uw toestemming.",
-    "Open Quick Assist or request remote help from Shiva Computers": "Open Snelle hulp of vraag hulp op afstand aan bij Shiva Computers"
+    "Open Quick Assist or request remote help from Shiva Computers": "Open Snelle hulp of vraag hulp op afstand aan bij Shiva Computers",
+    "Recovery unlocked · all repairs enabled": "Herstel ontgrendeld · alle reparaties ingeschakeld",
+    "Free mode · basic repairs enabled": "Gratis modus · basisreparaties ingeschakeld",
+    "Unlock extra repairs": "Extra reparaties ontgrendelen",
+    "This extra repair is part of Shiva Assist Recovery. Basic repairs and undo are always free. Pay online with iDEAL to receive an unlock code, then paste it below.": "Deze extra reparatie maakt deel uit van Shiva Assist Herstel. Basisreparaties en ongedaan maken zijn altijd gratis. Betaal online met iDEAL om een ontgrendelcode te ontvangen en plak die hieronder.",
+    "Pay online with iDEAL": "Online betalen met iDEAL",
+    "Unlock": "Ontgrendelen",
+    "Enter your unlock code first.": "Vul eerst uw ontgrendelcode in.",
+    "This unlock code has expired.": "Deze ontgrendelcode is verlopen.",
+    "This unlock code is not valid. Check the code and try again.": "Deze ontgrendelcode is niet geldig. Controleer de code en probeer het opnieuw."
   }
 }

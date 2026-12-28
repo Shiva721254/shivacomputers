@@ -1,4 +1,5 @@
 using ShivaAssist.Core.Findings;
+using ShivaAssist.Core.Licensing;
 using ShivaAssist.Core.Localization;
 using ShivaAssist.Core.Modules;
 
@@ -47,6 +48,11 @@ public sealed record RepairOperation
 
     /// <summary>Reverses an earlier repair; started from the history page, never offered for a finding.</summary>
     public bool IsUndo { get; init; }
+
+    /// <summary>Service tier required for this repair. Undo operations are always free.</summary>
+    public ServiceTier Tier { get; init; } = ServiceTier.Free;
+
+    public ServiceTier RequiredTier => IsUndo ? ServiceTier.Free : Tier;
 
     public bool NeedsRestorePoint => Risk >= RiskClass.Medium && !IsUndo;
 }
@@ -100,6 +106,7 @@ public static class RepairCatalogue
             Name = "Uninstall selected program",
             Description = "Runs the program's registered uninstaller after creating a restore point. Save your work first. Follow the uninstaller's prompts. A restart may be required. Reinstalling the program may be needed to reverse its removal. Leftover cleanup requires separate approval.",
             Risk = RiskClass.Medium,
+            Tier = ServiceTier.Recovery,
             RequiresAdmin = true,
             Minutes = (1, 30),
             VerifiesFinding = "SOFTWARE-UNINSTALL-001",
@@ -111,6 +118,7 @@ public static class RepairCatalogue
             Name = "Clean selected leftovers",
             Description = "Moves only selected, unchanged installation-folder leftovers to recovery storage and removes selected empty folders. Personal files, settings, shared folders and registry keys are excluded. Recovery copies still use disk space. Undo is available in History.",
             Risk = RiskClass.Low,
+            Tier = ServiceTier.Recovery,
             RequiresAdmin = true,
             Minutes = (1, 5),
             VerifiesFinding = "SOFTWARE-LEFTOVERS-001",
@@ -133,6 +141,7 @@ public static class RepairCatalogue
             Name = "Update selected program",
             Description = "Updates one selected program through Windows Package Manager. Save your work and close that program first. Its installer may ask for permission or licence acceptance.",
             Risk = RiskClass.Low,
+            Tier = ServiceTier.Recovery,
             Minutes = (1, 20),
             VerifiesFinding = "SOFTWARE-UPDATE-001",
             NeedsSelection = true,
@@ -161,6 +170,7 @@ public static class RepairCatalogue
             Name = "Remove old Windows update files",
             Description = "Lets Windows remove superseded versions of its own system files with its built-in cleanup (DISM /StartComponentCleanup). Installed updates keep working.",
             Risk = RiskClass.Low,
+            Tier = ServiceTier.Recovery,
             RequiresAdmin = true,
             Minutes = (5, 20),
             VerifiesFinding = "STORAGE-SPACE-001",
@@ -181,6 +191,7 @@ public static class RepairCatalogue
             Name = "Repair Windows system files",
             Description = "Repairs the damaged Windows component store from Windows Update (DISM /RestoreHealth), then checks and restores the protected system files (sfc /scannow). A restore point is made first. Keep the PC switched on and connected to the charger.",
             Risk = RiskClass.Medium,
+            Tier = ServiceTier.Recovery,
             RequiresAdmin = true,
             Minutes = (15, 45),
             VerifiesFinding = "WIN-INTEGRITY-001",
@@ -299,6 +310,7 @@ public static class RepairCatalogue
             Name = "Reset Windows Update",
             Description = "Stops the update services, sets aside the Windows Update download folder and its signature store (they are renamed, not deleted), and starts the services again. Windows then rebuilds them and checks for updates. A restore point is made first.",
             Risk = RiskClass.Medium,
+            Tier = ServiceTier.Recovery,
             RequiresAdmin = true,
             VerifyLater = true,
             Minutes = (5, 15),
@@ -418,6 +430,7 @@ public static class RepairCatalogue
             Name = "Schedule a Windows disk check on next restart",
             Description = "Schedules Windows' built-in NTFS file system check (chkntfs /c) to repair the Windows drive automatically the next time you restart. A restore point is made first. Your PC is not restarted automatically.",
             Risk = RiskClass.Medium,
+            Tier = ServiceTier.Recovery,
             RequiresAdmin = true,
             RestartRequired = true,
             VerifyLater = true,
@@ -457,6 +470,7 @@ public static class RepairCatalogue
             Name = "Reset the network settings of Windows",
             Description = "Resets the Windows network components (Winsock and TCP/IP) to their default settings, which fixes most damage left by VPNs, security software or malware. A restore point is made first. Fixed IP addresses and VPN adapters may need to be set up again. A restart is needed afterwards.",
             Risk = RiskClass.Medium,
+            Tier = ServiceTier.Recovery,
             RequiresAdmin = true,
             RestartRequired = true,
             VerifyLater = true,
