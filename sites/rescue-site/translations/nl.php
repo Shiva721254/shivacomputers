@@ -25,9 +25,9 @@ return [
     'lang_switch_label' => 'Read this page in English',
 
     'hero' => [
-        'badge' => 'In ontwikkeling',
+        'badge' => 'Technicus-tool · Release 1',
         'title' => 'Start uw pc niet meer op? Eerst uw gegevens veilig.',
-        'lead' => 'Shiva Computers ontwikkelt Shiva Rescue OS: een eigen opstartbare werkomgeving voor diagnose, gegevensherstel en reparatie van Windows-pc\'s. Zo volgt elke reparatie hetzelfde veilige en vastgelegde proces, ook als Windows niet meer start.',
+        'lead' => 'Shiva Computers gebruikt Shiva Rescue OS: een eigen opstartbare werkomgeving voor diagnose, gegevensherstel en reparatie van Windows-pc\'s. Zo volgt elke reparatie hetzelfde veilige en vastgelegde proces, ook als Windows niet meer start.',
         'cta_primary' => 'Neem contact op',
         'cta_secondary' => 'Bekijk de werkwijze',
         'note' => 'Shiva Rescue OS is een interne werkomgeving voor de technici van Shiva Computers. Het is niet te koop en niet te downloaden.',
@@ -111,12 +111,12 @@ return [
         'title' => 'Waar staan we?',
         'lead' => 'Shiva Rescue OS wordt in fasen gebouwd. Elke fase gaat pas in gebruik na uitgebreid testen op echte pc\'s.',
         'items' => [
-            ['title' => 'Prototype', 'text' => 'Opstartbare testversie, getest op virtuele en echte pc\'s.', 'when' => 'Gepland: december 2026', 'state' => 'next'],
-            ['title' => 'Versie 1.0: diagnose en rapport', 'text' => 'Diagnose zonder iets te wijzigen, met een rapport voor de klant.', 'when' => 'Verwacht: 2027', 'state' => 'planned'],
+            ['title' => 'Release 1: alleen-lezen diagnose', 'text' => 'Opstartbare alleen-lezen diagnoseomgeving met hardware- en schijfcontroles en rapportage.', 'when' => 'Actief · december 2026', 'state' => 'next'],
+            ['title' => 'Versie 1.0: uitgebreide rapportage', 'text' => 'Uitgebreide alleen-lezen diagnose met een duidelijk PDF-rapport voor de klant.', 'when' => 'Verwacht: 2027', 'state' => 'planned'],
             ['title' => 'Reparatie en herstel', 'text' => 'Gegevensherstel, Windows-herstel, installatie en veilig wissen.', 'when' => 'Verwacht: eind 2027 tot medio 2028', 'state' => 'planned'],
             ['title' => 'Hulp op afstand', 'text' => 'Via Shiva Remote Support, ook als Windows niet meer start.', 'when' => 'Verwacht: tweede helft 2028', 'state' => 'planned'],
         ],
-        'states' => ['next' => 'Volgende stap', 'planned' => 'Gepland'],
+        'states' => ['next' => 'Actief', 'planned' => 'Volgende fase'],
         'note' => 'De planning is indicatief en kan veranderen.',
     ],
 

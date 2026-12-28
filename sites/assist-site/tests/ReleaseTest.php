@@ -216,8 +216,8 @@ final class ReleaseTest extends TestCase
     {
         $body = self::request('GET', '/en')->body;
 
-        self::assertStringContainsString('In development · not yet available', $body);
-        self::assertStringContainsString('Not yet. Shiva Assist is in development.', $body);
+        self::assertStringContainsString('Technician tool · internal use', $body);
+        self::assertStringContainsString('Shiva Assist is currently used internally by Shiva Computers technicians', $body);
     }
 
     public function testHomePageSwitchesToAvailableOnceAStableReleaseIsPublished(): void
@@ -226,7 +226,7 @@ final class ReleaseTest extends TestCase
 
         self::assertStringContainsString('Beschikbaar · nu downloaden', $body);
         self::assertStringContainsString('Ja. Download de gratis installatie via de downloadpagina.', $body);
-        self::assertStringNotContainsString('nog niet beschikbaar', $body);
-        self::assertStringNotContainsString('Nog niet. Shiva Assist is in ontwikkeling.', $body);
+        self::assertStringNotContainsString('Technicus-tool · intern gebruik', $body);
+        self::assertStringNotContainsString('Shiva Assist wordt momenteel intern gebruikt', $body);
     }
 }
