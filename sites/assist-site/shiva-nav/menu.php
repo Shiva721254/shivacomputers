@@ -42,14 +42,14 @@ return [
                     'site' => 'assist',
                     'path' => '',
                     'label' => ['en' => 'Shiva Assist', 'nl' => 'Shiva Assist'],
-                    'description' => ['en' => 'Windows diagnostics, in development', 'nl' => 'Windows-diagnose, in ontwikkeling'],
+                    'description' => ['en' => 'Windows diagnostics & verified repairs', 'nl' => 'Windows-diagnose en gecontroleerd herstel'],
                 ],
                 [
                     'key' => 'rescue',
                     'site' => 'rescue',
                     'path' => '',
                     'label' => ['en' => 'Shiva Rescue OS', 'nl' => 'Shiva Rescue OS'],
-                    'description' => ['en' => 'Part of Shiva Recovery, in development', 'nl' => 'Onderdeel van Shiva Recovery, in ontwikkeling'],
+                    'description' => ['en' => 'Read-only recovery & diagnostics', 'nl' => 'Alleen-lezen herstel en diagnose'],
                 ],
                 [
                     'key' => 'remote',

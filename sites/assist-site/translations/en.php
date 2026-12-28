@@ -15,7 +15,7 @@ return [
         'locale' => 'en_GB',
         'date_format' => 'j M Y',
     ],
-    'status_badge' => 'In development · not yet available',
+    'status_badge' => 'Technician tool · internal use',
     'status_badge_available' => 'Available · download now',
     'nav' => [
         'product_label' => 'Shiva Assist pages',
@@ -214,7 +214,7 @@ return [
                 'lead' => 'Is your question not listed? Contact us and we will gladly help.',
                 'available_item' => ['q' => 'Can I download Shiva Assist already?', 'a' => 'Yes. Download the free setup from the download page. It checks the signature of Shiva Computers before it installs anything.'],
                 'items' => [
-                    ['q' => 'Can I download Shiva Assist already?', 'a' => 'Not yet. Shiva Assist is in development. The first version will appear on the download page once it has been tested thoroughly on real computers. Until then, Shiva Computers can help you in person.'],
+                    ['q' => 'Can I download Shiva Assist already?', 'a' => 'Shiva Assist is currently used internally by Shiva Computers technicians during computer repair and maintenance. Contact Shiva Computers if you need help with your PC.'],
                     ['q' => 'Does the scan change anything on my PC?', 'a' => 'No. The standard scan only reads information. Some checks need administrator rights; those ask for permission first, and they also change nothing.'],
                     ['q' => 'Do I need an account?', 'a' => 'No. Scanning, viewing findings and exporting a report work without an account and without an internet connection.'],
                     ['q' => 'Which Windows versions are supported?', 'a' => 'Windows 11, and Windows 10 22H2 for as long as Microsoft’s Extended Security Updates programme runs (currently until 12 October 2027).'],
@@ -416,8 +416,8 @@ return [
             'title' => 'Free diagnosis. Fair prices for repairs.',
             'lead' => 'Knowing what is wrong should not cost money. You pay only when Shiva Assist does the work for you.',
             'provisional' => [
-                'title' => 'Provisional model.',
-                'text' => 'Shiva Assist is still in development. The tiers below show our intended model; prices will be published before the first paid feature is available.',
+                'title' => 'Technician service.',
+                'text' => 'Shiva Assist is currently used internally by Shiva Computers technicians. The overview below shows our diagnostic and repair structure.',
             ],
             'tiers_title' => 'Tiers',
             'popular' => 'Most complete repair',

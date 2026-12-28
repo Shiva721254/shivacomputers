@@ -25,9 +25,9 @@ return [
     'lang_switch_label' => 'Lees deze pagina in het Nederlands',
 
     'hero' => [
-        'badge' => 'In development',
+        'badge' => 'Technician tool · Release 1',
         'title' => 'PC won\'t start? Your data comes first.',
-        'lead' => 'Shiva Computers is building Shiva Rescue OS: its own bootable environment for diagnosing, recovering and repairing Windows PCs. Every repair then follows the same safe, documented process, even when Windows no longer starts.',
+        'lead' => 'Shiva Computers uses Shiva Rescue OS: its own bootable environment for diagnosing, recovering and repairing Windows PCs. Every repair follows the same safe, documented process, even when Windows no longer starts.',
         'cta_primary' => 'Get in touch',
         'cta_secondary' => 'See how it works',
         'note' => 'Shiva Rescue OS is an in-house environment for Shiva Computers technicians. It is not for sale and cannot be downloaded.',
@@ -111,12 +111,12 @@ return [
         'title' => 'Where are we now?',
         'lead' => 'Shiva Rescue OS is built in stages. Each stage goes into use only after extensive testing on real PCs.',
         'items' => [
-            ['title' => 'Prototype', 'text' => 'Bootable test version, tested on virtual and physical PCs.', 'when' => 'Planned: December 2026', 'state' => 'next'],
-            ['title' => 'Version 1.0: diagnosis and report', 'text' => 'Diagnosis without changing anything, with a customer report.', 'when' => 'Expected: 2027', 'state' => 'planned'],
+            ['title' => 'Release 1: read-only diagnostics', 'text' => 'Bootable read-only diagnostic environment with hardware & drive checks and reporting.', 'when' => 'Active · December 2026', 'state' => 'next'],
+            ['title' => 'Version 1.0: expanded reporting', 'text' => 'Extended read-only diagnostics with customer-ready PDF reports.', 'when' => 'Expected: 2027', 'state' => 'planned'],
             ['title' => 'Repair and recovery', 'text' => 'Data recovery, Windows repair, installation and secure erasure.', 'when' => 'Expected: late 2027 to mid 2028', 'state' => 'planned'],
             ['title' => 'Remote help', 'text' => 'Through Shiva Remote Support, even when Windows no longer starts.', 'when' => 'Expected: second half of 2028', 'state' => 'planned'],
         ],
-        'states' => ['next' => 'Next step', 'planned' => 'Planned'],
+        'states' => ['next' => 'Active', 'planned' => 'Next phase'],
         'note' => 'The schedule is indicative and may change.',
     ],
 
