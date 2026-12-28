@@ -125,16 +125,20 @@
 .snav .snav-mobile-lang { color: var(--snav-blue); border-bottom: 0; }
 
 @media (max-width: 1099px) {
+    .snav-inner { gap: 0.6rem; }
+    .snav-brand img { width: 120px; height: auto; }
     .snav-main, .snav-inner > .snav-lang, .snav-langs { display: none; }
-    .snav-inner > .snav-pay { margin-left: auto; padding: 0 0.7rem; font-size: 0.9rem; }
+    .snav-inner > .snav-pay { margin-left: auto; padding: 0 0.65rem; font-size: 0.875rem; }
     .snav-mobile { display: block; margin-left: 0; }
+    .snav-mobile > summary { padding: 0 0.7rem; }
 }
 @media (prefers-reduced-motion: reduce) { .snav-dropdown > summary::after { transition: none; } }
 @media print { .snav { display: none; } }
-/* Very narrow screens: keep brand and menu button inside 320 CSS px */
-@media (max-width: 359px) {
-    .snav-inner { gap: 0.5rem; width: calc(100% - 1rem); }
-    .snav-brand { font-size: 1rem; gap: 0.4rem; }
-    .snav-mobile > summary { padding: 0 0.6rem; }
-    .snav-brand img { width: 140px; }
+/* Very narrow screens: keep brand, Pay online and menu button inside 320 CSS px */
+@media (max-width: 380px) {
+    .snav-inner { gap: 0.4rem; width: calc(100% - 1rem); }
+    .snav-brand { font-size: 1rem; gap: 0.35rem; }
+    .snav-brand img { width: 96px; height: auto; }
+    .snav-inner > .snav-pay { padding: 0 0.5rem; font-size: 0.8rem; }
+    .snav-mobile > summary { padding: 0 0.55rem; font-size: 0.85rem; }
 }
