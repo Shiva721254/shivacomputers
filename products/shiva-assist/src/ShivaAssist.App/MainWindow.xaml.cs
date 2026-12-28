@@ -11,8 +11,10 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         var version = typeof(MainWindow).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0.0.0";
-        var technician = !Environment.GetCommandLineArgs().Skip(1).Any(a => a.Equals("--read-only", StringComparison.OrdinalIgnoreCase));
-        DataContext = new MainViewModel($"Shiva Assist {version}", technician);
+        var args = Environment.GetCommandLineArgs().Skip(1).ToArray();
+        var readOnly = args.Any(a => a.Equals("--read-only", StringComparison.OrdinalIgnoreCase));
+        var fullTechnician = args.Any(a => a.Equals("--technician", StringComparison.OrdinalIgnoreCase));
+        DataContext = new MainViewModel($"Shiva Assist {version}", !readOnly, fullTechnician);
     }
 
     /// <summary>Closing during a check-up or repair needs a deliberate second "yes"; the safe answer is the default.</summary>

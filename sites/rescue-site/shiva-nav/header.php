@@ -39,6 +39,7 @@ $languages = $shivaNav['languages'];
 <?php endforeach; ?>
             </ul>
         </nav>
+        <a class="snav-pay" href="<?= $h($shivaNav['payUrl']) ?>"><?= $h($shivaNav['payLabel']) ?></a>
 <?php if (count($languages) === 1): ?>
         <a class="snav-lang" href="<?= $h($languages[0]['url']) ?>" hreflang="<?= $h($languages[0]['code']) ?>" lang="<?= $h($languages[0]['code']) ?>" title="<?= $h($languages[0]['title']) ?>"><?= $h($languages[0]['name']) ?></a>
 <?php elseif (count($languages) > 1): ?>

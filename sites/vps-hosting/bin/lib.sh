@@ -51,6 +51,10 @@ compose() {
         files+=(-f "$HOSTING/compose.janaki-preview.yml")
         env_files+=(--env-file "$WEB_ROOT/config/janaki-preview.env")
     fi
+    if [[ -f "$WEB_ROOT/config/unlock-api.enabled" ]]; then
+        files+=(-f "$HOSTING/compose.unlock-api.yml")
+        env_files+=(--env-file "$WEB_ROOT/config/unlock-api.env")
+    fi
     docker compose -p shiva-web "${files[@]}" "${env_files[@]}" "$@"
 }
 
