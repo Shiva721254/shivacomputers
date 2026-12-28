@@ -1,0 +1,29 @@
+# Opt-in overlay for Shiva Assist Mollie iDEAL Unlock API.
+# Enabled only when /srv/web/config/unlock-api.enabled and /srv/web/config/unlock-api.env exist on the VPS.
+# See sites/vps-hosting/UNLOCK-API.md for owner activation steps.
+services:
+  caddy:
+    networks:
+      edge-unlock: {}
+
+  unlock-api:
+    image: shiva-web/unlock-api:${UNLOCK_API_TAG:-latest}
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:mode=1777,size=16m
+    mem_limit: 256m
+    pids_limit: 128
+    env_file:
+      - ${WEB_ROOT:-/srv/web}/config/unlock-api.env
+    networks: [edge-unlock, unlock-out]
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "3" }
+
+networks:
+  edge-unlock:
+    internal: true
+  unlock-out: {}

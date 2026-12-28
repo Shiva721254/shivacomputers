@@ -542,5 +542,37 @@ return [
                 'text' => 'Het programma zoekt naar updates via een openbare API die alleen leest. Die geeft de nieuwste versie terug als JSON, inclusief het controlegetal.',
             ],
         ],
+
+        // ---------------------------------------------------------------- UNLOCK
+        'unlock' => [
+            'meta_title' => 'Online betalen · Shiva Assist Herstel ontgrendelen',
+            'meta_description' => 'Betaal veilig online met iDEAL via Mollie om extra Shiva Assist Herstel-reparaties te ontgrendelen. Volledige scan, basisreparaties en ongedaan maken zijn altijd gratis.',
+            'crumb' => 'Online betalen',
+            'eyebrow' => 'Online betalen',
+            'title' => 'Ontgrendel extra reparaties met iDEAL.',
+            'lead' => 'Volledige pc-diagnose, basisreparaties en ongedaan maken zijn altijd gratis. Betaal veilig met iDEAL via Mollie om geavanceerde Herstel-reparaties in Shiva Assist te ontgrendelen.',
+            'checkout' => [
+                'title' => 'Shiva Assist Herstel ontgrendelen',
+                'text' => 'Na uw iDEAL-betaling ontvangt u direct een ondertekende ontgrendelcode die u in Shiva Assist kunt plakken:',
+                'included' => [
+                    'Herstel van Windows-systeembestanden (DISM + SFC met automatisch herstelpunt)',
+                    'Windows Update-onderdelen resetten en opschoning van de componentenopslag',
+                    'Netwerkstack resetten en geplande NTFS-schijfcontrole',
+                    'Begeleid programma’s verwijderen, restanten opruimen en software-updates',
+                ],
+                'button' => 'Betalen met iDEAL (Mollie)',
+                'note' => 'Hulp nodig vóór het betalen of liever persoonlijk contact?',
+                'contact_link' => 'Neem contact op met Shiva Computers',
+            ],
+            'steps' => [
+                'eyebrow' => 'Zo werkt het',
+                'title' => 'In drie eenvoudige stappen',
+                'items' => [
+                    ['title' => '1. Betaal veilig met iDEAL', 'text' => 'Klik op de knop hierboven om uw eenmalige betaling via Mollie af te ronden.'],
+                    ['title' => '2. Kopieer uw ontgrendelcode', 'text' => 'Zodra Mollie de betaling bevestigt, verschijnt uw ondertekende SHIVA-1-ontgrendelcode.'],
+                    ['title' => '3. Plak in Shiva Assist', 'text' => 'Plak de code in Shiva Assist om de extra reparaties direct met verificatie uit te voeren.'],
+                ],
+            ],
+        ],
     ],
 ];
