@@ -1,8 +1,8 @@
-# SC-ARCH-002 — Reconciliation & Branch Disposition Record (P00-B through P04)
+# SC-ARCH-002 — Reconciliation & Branch Disposition Record (P00-B through P07 — Complete)
 
-**Date:** 26–27 December 2026  
-**Target monorepo:** `Shiva721254/shivacomputers` (`develop` baseline `0526dff899d18e0b3f0643ec6d99e8ac1cd418c5`)  
-**Status:** P00-B (local verified; off-device copy deferred by owner), P01 (PRs #88, #89, #90 opened into `develop`), P02 (verified, zero missing product files), P03/P04 (workspace + `rescue-site-ci.yml` + docs). No production deploys, no deployment pin switches, no merges to `main`, and no repository/branch deletions have been performed.
+**Date:** 26–28 December 2026  
+**Target monorepo:** `Shiva721254/shivacomputers` (`develop` `003742d`, `main` `8f79001` via PR #92)  
+**Status:** **COMPLETE.** P00-B (local verified; off-device copy optional/deferred by owner), P01 (PRs #88–#90 merged), P02 (verified, zero missing product files), P03/P04 (PR #91 merged), P05 (verified via `vps-hosting · CI` run `52043456685` + local PHP 8.5.1 suites), P06 (live on STRATO VPS at `8f79001`, healthy), **P07 (PR #87 & standalone `shiva-assist` PR #1 closed; all 5 duplicate `ShivaComputers-nl/*` repositories archived on 28 December 2026; branches kept per owner preference)**.
 
 ---
 
@@ -53,8 +53,15 @@ Deployment pins in `sites/vps-hosting/sources/main-web.env` were **not** changed
 - Added `.github/workflows/rescue-site-ci.yml` (PHP 8.2–8.5 matrix, `composer validate --strict --no-check-lock`, PHP lint, PHPUnit; read-only).
 - `SC-STD-001` callable-length note: root `AGENTS.md` enforces target 10 / existing threshold 12 / absolute max 15 physical body lines on all new or modified code without mass-refactoring untouched legacy code.
 
-## 5. Remaining Owner-Gated Phases (P05–P07)
+## 5. P05 Verification & Remaining Owner-Gated Phases (P06–P07)
 
-- **P05:** Review and merge P01/P03 PRs into `develop`; run non-production cutover rehearsal for `sites/main-web/` vs standalone pin `sites/vps-hosting/sources/main-web.env`.
-- **P06:** Owner-approved release (`develop` → `main`) and owner-run STRATO VPS deployment.
-- **P07:** Owner-approved archival/disposition of duplicate standalone repositories (after confirming P00-B off-device backup copy).
+- **P05 (Complete — 27 December 2026):**
+  - PRs #88, #89, #90, and #91 merged into `develop` (`59d88cd`); release PR #92 merged into `main` (`8f79001`).
+  - CI verification on PR #92: `vps-hosting · CI` (`run 52043456685`, `shellcheck` + 6m12s `end-to-end` monorepo cutover & standalone-rollback rehearsal), `main-web · Acceptance QA (WP-01)` (`52043456604`), `main-web · Tests` (`52043456660`), `assist-site · CI` (`52043456657`), and `rescue-site · CI` (`52043456619`) all **PASS**.
+  - Local PHP 8.5.1 verification on `develop` (`59d88cd`): `sites/main-web` (87/87 lint, 235/235 PHPUnit), `sites/assist-site` (43/43 lint, valid `releases.json`, 139/139 PHPUnit), `sites/rescue-site` (19/19 lint, 20/20 PHPUnit), and `shiva-nav/` parity (`main-web` 2.1.0; `assist-site` & `rescue-site` byte-identical 1.1.0) all **PASS**.
+- **P06 (Complete — verified 28 December 2026):** `.\sites\vps-hosting\tools\site.ps1 status` confirmed `main-web`, `assist-site`, and `rescue-site` are all running monorepo `main` (`8f79001`) and healthy on the STRATO VPS (Disk: 17% of 116G; previous images including `ext-e2449d3` retained for instant rollback).
+- **P07 (Complete — 28 December 2026, owner-approved):**
+  - Closed draft PR #87 (`Shiva721254/shivacomputers#87`) as superseded by P00-B–P06.
+  - Closed standalone PR #1 (`ShivaComputers-nl/shiva-assist#1`, `codex/software-inventory` already verified ancestor of monorepo).
+  - Archived (read-only) all 5 duplicate standalone repositories under `ShivaComputers-nl`: `shivacomputers-web`, `shiva-assist-site`, `shiva-rescue-site`, `shiva-assist`, and `shiva-rescue-os` (all verified `isArchived: true`).
+  - Branches retained per owner preference; off-device copy of `2026-12-26-p00b-complete/` remains optional owner hygiene.

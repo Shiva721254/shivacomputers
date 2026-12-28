@@ -30,9 +30,10 @@
 <?php if ($page->structuredData !== null): ?>
     <script type="application/ld+json"><?= $page->structuredData ?></script>
 <?php endif; ?>
-    <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/assets/shiva-nav/shiva-nav.css?v=2.1.1">
-    <link rel="stylesheet" href="/assets/css/site.css?v=12">
+    <meta name="theme-color" content="#263545">
+    <link rel="icon" href="/assets/img/favicon.svg?v=h01" type="image/svg+xml">
+    <link rel="stylesheet" href="/assets/shiva-nav/shiva-nav.css?v=2.1.1-h01">
+    <link rel="stylesheet" href="/assets/css/site.css?v=13-h01">
 </head>
 <body>
 <a class="skip-link" href="#main"><?= e($t->text('nav.skip')) ?></a>

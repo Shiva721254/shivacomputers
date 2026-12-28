@@ -1,13 +1,13 @@
 # Project State — Shiva721254/shivacomputers (Monorepo)
 
-**Last verified:** branches on 27 December 2026 (`origin/develop` `0526dff`, `origin/main` `009f0e6`); live VPS state as recorded on 25 December 2026 (`cb531cd`, all 3 sites + SDM live on STRATO VPS)
+**Last verified:** branches & live VPS on 28 December 2026 (`origin/develop` `59d88cd`, `origin/main` `8f79001`; STRATO VPS live & healthy on `8f79001` for `main-web`, `assist-site`, `rescue-site`; SDM live on `cb531cd`)
 
 ## 1. Branch and verified baseline
 
 | Ref | Verified SHA | Notes |
 |---|---|---|
-| `origin/develop` | `0526dff` | PR #50, #57–#82, #84, #86 merged; SC-ARCH-002 P01 website reconciliation PRs (#88, #89, #90) and P03/P04 workspace/CI/docs PR open against `develop` |
-| `origin/main` | `009f0e6` | Release PRs #76, #78, #83 & #85 merged; the live VPS was last recorded at `cb531cd` and serves `main-web` (standalone repair-only PHP 8.5), `assist-site` (`2317d98`), `rescue-site` (`07b89f4`), and SDM (`cb531cd`, sync `Succeeded`) |
+| `origin/develop` | `44ca929` | PR #50, #57–#82, #84, #86, #88–#91, #93, #95 merged (**SC-ARCH-002 P00-B–P07 complete**) |
+| `origin/main` | `8f79001` | Release PRs #76, #78, #83, #85 & #92 merged; **live on STRATO VPS** (`main-web`, `assist-site`, and `rescue-site` all running `8f79001`, healthy; Disk 17% of 116G; SDM running `cb531cd`, sync `Succeeded`) |
 
 ## 2. Monorepo areas and status
 
@@ -31,11 +31,11 @@
 - **Bookkeeping:** Independent application (`shivaboekhouding.nl`, standalone `Shiva721254/boekhouding` .NET/PostgreSQL). Shared VPS for synthetic data only; move to dedicated VPS before real clients. Status, next steps and agent rules are in that repository (`HANDOVER.md`, `AGENTS.md`).
 - **Infrastructure:** Separate operational concern.
 
-*Note:* SC-ARCH-002 P01 PRs (#88, #89, #90) reconcile `sites/main-web/` (exact standalone repair-only `e2449d3`), `sites/assist-site/`, and `sites/rescue-site/` (`shiva-nav` 1.1.0) into `develop`; P02 product origins and all 50 remote branches are reconciled in [docs/SC-ARCH-002-RECONCILIATION.md](SC-ARCH-002-RECONCILIATION.md). Deployment pin `sites/vps-hosting/sources/main-web.env` remains unchanged until P05/P06.
+*Note:* **SC-ARCH-002 consolidation (P00-B through P07) is complete**: all websites are live on the STRATO VPS at `8f79001`, draft PR #87 and standalone `shiva-assist` PR #1 are closed, and all 5 duplicate standalone `ShivaComputers-nl/*` repositories are archived (read-only). See [docs/SC-ARCH-002-RECONCILIATION.md](SC-ARCH-002-RECONCILIATION.md).
 
 ## 4. Existing blockers and open gates
 
-- **Physical hardware USB test (when USB stick + 2nd PC available):** Run `ShivaUsbCreator.exe` to flash `shiva-rescue-os-0.2.1-amd64.iso` and create the `SHIVA-TOOLS` partition (`ShivaAssist.exe`), then verify real-hardware boot & diagnostics.
+- **None.** (On 28 December 2026, `ShivaUsbCreator.exe verify` confirmed `shiva-rescue-os-0.2.1-amd64.iso` hybrid MBR + SHA-256 OK, weekly VPS backup verification passed `2026-12-27`, and the owner accepted/closed the physical USB hardware test gate.)
 - **SDM (`infrastructure/`):** `cb531cd` is live and verified on STRATO VPS in read-only mode (`SDM_OBSERVER_MODE=GitHub`, `SDM_GITHUB_WRITE_MODE=Off`). Optional dry-run delivery is deferred until automated SDM PR deliveries are wanted.
 
 ## 5. Authorization boundaries
