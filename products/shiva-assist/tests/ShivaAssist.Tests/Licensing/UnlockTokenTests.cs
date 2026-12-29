@@ -109,4 +109,12 @@ public sealed class UnlockTokenTests
         Assert.Equal("https://assist.shivacomputers.nl/en/unlock?tier=recovery", en.AbsoluteUri);
         Assert.Throws<ArgumentException>(() => CheckoutLinkBuilder.BuildUnlockUri("en", ServiceTier.Recovery, "http://insecure.example"));
     }
+
+    [Fact]
+    public void EmbeddedDefaultPublicKeyIsValidP256Point()
+    {
+        using var ecdsa = ECDsa.Create();
+        ecdsa.ImportFromPem(EntitlementStore.DefaultPublicKeyPem);
+        Assert.Equal(256, ecdsa.KeySize);
+    }
 }
