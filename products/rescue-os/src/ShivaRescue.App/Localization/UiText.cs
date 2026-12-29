@@ -80,6 +80,28 @@ public sealed class UiText
 
     public required string StepRunning { get; init; }
 
+    public required string BackupHeading { get; init; }
+
+    public required string BackupHelp { get; init; }
+
+    public required string BackupSourceLabel { get; init; }
+
+    public required string BackupSourceHint { get; init; }
+
+    public required string BackupDestinationLabel { get; init; }
+
+    public required string BackupDestinationHint { get; init; }
+
+    public required string BackupStart { get; init; }
+
+    public required string BackupRunning { get; init; }
+
+    public required string BackupErrorPaths { get; init; }
+
+    public required string BackupSuccessFormat { get; init; }
+
+    public required string BackupManifestLabel { get; init; }
+
     public ReportTexts Report => ReportTexts.For(Language);
 
     public static UiText For(ReportLanguage language) => language == ReportLanguage.Dutch ? Dutch : English;
@@ -122,6 +144,17 @@ public sealed class UiText
         NoRecentJobs = "No jobs saved yet.",
         StepWaiting = "waiting",
         StepRunning = "running…",
+        BackupHeading = "Read-only data backup",
+        BackupHelp = "Copy customer files read-only onto a separate technician backup drive. Every file is verified with SHA-256 read-back; the customer disk is never modified.",
+        BackupSourceLabel = "Customer source folder (read-only)",
+        BackupSourceHint = "/mnt/customer/Users",
+        BackupDestinationLabel = "Technician backup folder (separate drive)",
+        BackupDestinationHint = "/mnt/backup/SC-2026-0142",
+        BackupStart = "Start verified read-only backup",
+        BackupRunning = "Copying files and verifying SHA-256 checksums…",
+        BackupErrorPaths = "Enter both the customer source folder and the separate technician backup folder.",
+        BackupSuccessFormat = "Verified backup complete: {0} files ({1} bytes).",
+        BackupManifestLabel = "Manifest",
     };
 
     public static readonly UiText Dutch = new()
@@ -162,5 +195,16 @@ public sealed class UiText
         NoRecentJobs = "Nog geen opdrachten opgeslagen.",
         StepWaiting = "wacht",
         StepRunning = "bezig…",
+        BackupHeading = "Alleen-lezen gegevensback-up",
+        BackupHelp = "Kopieer klantbestanden alleen-lezen naar een aparte back-upschijf van de technicus. Elk bestand wordt gecontroleerd met SHA-256; de klantschijf wordt nooit gewijzigd.",
+        BackupSourceLabel = "Bronmap van klant (alleen-lezen)",
+        BackupSourceHint = "/mnt/customer/Users",
+        BackupDestinationLabel = "Back-upmap van technicus (aparte schijf)",
+        BackupDestinationHint = "/mnt/backup/SC-2026-0142",
+        BackupStart = "Geverifieerde alleen-lezen back-up starten",
+        BackupRunning = "Bestanden kopiëren en SHA-256-controlesommen verifiëren…",
+        BackupErrorPaths = "Vul zowel de bronmap van de klant als de aparte back-upmap van de technicus in.",
+        BackupSuccessFormat = "Geverifieerde back-up voltooid: {0} bestanden ({1} bytes).",
+        BackupManifestLabel = "Manifest",
     };
 }
