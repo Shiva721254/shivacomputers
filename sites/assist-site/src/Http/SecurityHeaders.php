@@ -16,9 +16,12 @@ final class SecurityHeaders
 
     public function apply(Response $response, Request $request): Response
     {
+        $formAction = str_ends_with($request->path, '/unlock')
+            ? "'self' https://www.mollie.com https://pay.ideal.nl https://*.ideal.nl"
+            : "'none'";
         $csp = $request->isApi()
             ? "default-src 'none'; frame-ancestors 'none'"
-            : "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+            : "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action {$formAction}; frame-ancestors 'none'";
 
         $headers = [
             'Content-Security-Policy' => $csp,
