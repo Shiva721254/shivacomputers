@@ -28,7 +28,6 @@ public sealed class MollieHttpClient : IMollieClient
             description = request.Description,
             redirectUrl = request.RedirectUrl,
             webhookUrl = request.WebhookUrl,
-            method = "ideal",
         });
         using var message = BuildRequest(HttpMethod.Post, PaymentsEndpoint, body);
         return await SendAndParseAsync(message, ct);
