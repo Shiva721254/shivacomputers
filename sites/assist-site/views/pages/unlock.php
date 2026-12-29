@@ -14,7 +14,7 @@ $p = 'pages.unlock.';
                 <li><?= $icon('check') ?><span><?= $e($item) ?></span></li>
 <?php endforeach; ?>
             </ul>
-            <form method="post" action="/api/v1/unlock/checkout">
+            <form method="post" action="/api/v1/unlock/checkout" class="actions mt">
                 <input type="hidden" name="lang" value="<?= $e($lang) ?>">
                 <input type="hidden" name="tier" value="recovery">
                 <button type="submit" class="btn btn-primary"><?= $e($t->text($p . 'checkout.button')) ?></button>
