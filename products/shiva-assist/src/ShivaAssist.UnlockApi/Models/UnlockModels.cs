@@ -34,4 +34,5 @@ public sealed record UnlockOrder(
     string OrderId,
     string PaymentId,
     string Status,
-    string? UnlockToken);
+    string? UnlockToken,
+    int ValidityDays = 30);
