@@ -15,6 +15,28 @@
 
 <section class="section section--white">
     <div class="wrap">
+        <h2 id="pricing" class="section-heading"><?= e($t->text('support.repair.pricing_heading')) ?></h2>
+        <p class="section-intro"><?= e($t->text('support.repair.pricing_intro')) ?></p>
+        <div class="table-scroll" tabindex="0" role="region" aria-labelledby="pricing">
+            <table class="os-table">
+                <thead>
+                    <tr>
+                        <th scope="col"><?= e($t->text('support.repair.pricing_col_service')) ?></th>
+                        <th scope="col"><?= e($t->text('support.repair.pricing_col_price')) ?></th>
+                        <th scope="col"><?= e($t->text('support.repair.pricing_col_details')) ?></th>
+                    </tr>
+                </thead>
+                <tbody>
+<?php foreach ($t->items('support.repair.pricing') as $row): ?>
+                    <tr>
+                        <th scope="row"><?= e($row['service']) ?></th>
+                        <td><strong><?= e($row['price']) ?></strong></td>
+                        <td><?= e($row['details']) ?></td>
+                    </tr>
+<?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
         <h2 id="maintenance" class="section-heading"><?= e($t->text('home.service.maintenance.title')) ?></h2>
         <p><?= e($t->text('home.service.maintenance.text')) ?></p>
         <h2 class="section-heading"><?= e($t->text('support.repair.steps_heading')) ?></h2>

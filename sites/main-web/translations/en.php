@@ -124,7 +124,7 @@ return [
     ],
 
     'remote.title' => 'Remote computer help',
-    'remote.lead' => 'Request remote Windows computer assistance. Remote support is available on request after prior contact and your explicit consent.',
+    'remote.lead' => 'Request remote Windows computer assistance (€30,00 per hour, incl. 21% VAT). Remote support is available on request after prior contact and your explicit consent.',
     'remote.start_title' => 'How to start a session',
     'remote.start_text' => 'Contact Shiva Computers first to describe your issue. If remote assistance fits your situation, we agree the timing and steps together before starting.',
     'remote.start_button' => 'Enter your code',
@@ -230,6 +230,21 @@ return [
         ['title' => 'Agree the scope', 'text' => 'We agree the next steps before any work begins.'],
     ],
     'support.repair.warning' => 'Do not send passwords or sensitive files in your enquiry.',
+    'support.repair.pricing_heading' => 'Transparent rates (incl. 21% VAT)',
+    'support.repair.pricing_intro' => 'All prices include 21% VAT and are agreed upfront before work starts. No hidden fees.',
+    'support.repair.pricing_col_service' => 'Service',
+    'support.repair.pricing_col_price' => 'Rate (incl. 21% VAT)',
+    'support.repair.pricing_col_details' => 'Details',
+    'support.repair.pricing' => [
+        ['service' => 'Shiva Assist — Recovery Unlock', 'price' => '€19,00', 'details' => 'One-time online iDEAL unlock for extra verified repairs (scan & basic repairs free)'],
+        ['service' => 'Remote Computer Help', 'price' => '€30,00 / hour', 'details' => 'Consent-based Windows assistance over the internet; no call-out fee'],
+        ['service' => 'In-Person Diagnosis (Rescue OS)', 'price' => '€30,00', 'details' => 'Read-only hardware & drive check (€0 if you proceed with repair)'],
+        ['service' => 'Windows 11 Clean Install', 'price' => '€35,00', 'details' => 'Fresh Windows 11 installation with drivers and updates (without data backup)'],
+        ['service' => 'Windows 11 Reinstall + Data Backup', 'price' => '€99,00', 'details' => 'Securing your files first, clean Windows 11 install, and restoring your data'],
+        ['service' => 'Logical Data Recovery (Rescue OS)', 'price' => '€69,00', 'details' => 'Read-only file recovery from non-booting PCs (physical damage quoted separately)'],
+        ['service' => 'SSD Upgrade + Data Migration', 'price' => '€79,00', 'details' => 'Labour & data transfer (excluding hardware/SSD cost)'],
+        ['service' => 'On-Site Visit (Almere)', 'price' => '€65,00', 'details' => 'First hour incl. €0 call-out fee inside Almere (€15 per extra 15 min)'],
+    ],
 
     // Home page (SC-MASTER-001 P02)
     'home.support.label' => 'Support',
