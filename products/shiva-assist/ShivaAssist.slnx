@@ -6,6 +6,7 @@
     <Project Path="src/ShivaAssist.App/ShivaAssist.App.csproj" />
     <Project Path="src/ShivaAssist.Agent/ShivaAssist.Agent.csproj" />
     <Project Path="src/ShivaAssist.Setup/ShivaAssist.Setup.csproj" />
+    <Project Path="src/ShivaAssist.Launcher/ShivaAssist.Launcher.csproj" />
     <Project Path="src/ShivaAssist.UnlockApi/ShivaAssist.UnlockApi.csproj" />
   </Folder>
   <Folder Name="/tests/">
