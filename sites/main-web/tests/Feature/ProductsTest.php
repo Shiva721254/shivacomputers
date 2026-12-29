@@ -106,7 +106,8 @@ final class ProductsTest extends TestCase
     public function testDevelopmentStatusIsShownHonestly(): void
     {
         $body = $this->get('/en/computer-support')->body;
-        self::assertSame(2, substr_count($body, '<span class="status-tag">Technician tool</span>'));
+        self::assertSame(1, substr_count($body, '<span class="status-tag">Available · free</span>'));
+        self::assertSame(1, substr_count($body, '<span class="status-tag">Technician tool</span>'));
         self::assertSame(2, substr_count($body, '<span class="status-tag">On request</span>'));
         self::assertStringNotContainsStringIgnoringCase('guarantee', $body);
         self::assertStringNotContainsStringIgnoringCase('download', $body);

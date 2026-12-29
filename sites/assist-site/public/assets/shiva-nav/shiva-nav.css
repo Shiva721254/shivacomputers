@@ -26,7 +26,8 @@
 .snav-inner { display: flex; align-items: center; gap: 1.5rem; width: min(1160px, 100% - 2rem); min-height: 64px; margin: 0 auto; }
 
 .snav-brand { display: inline-flex; align-items: center; gap: 0.6rem; font-size: 1.15rem; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap; }
-.snav-brand img { display: block; }
+.snav-brand img { display: block; height: auto; }
+.snav .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
 .snav-main { margin-left: auto; }
 .snav-list { display: flex; align-items: center; gap: 0.25rem; }

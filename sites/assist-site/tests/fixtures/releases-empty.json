@@ -1,1 +1,4 @@
-{ "schema": "shiva.assist.releases/1.0", "releases": [] }
+{
+  "schema": "shiva.assist.releases/1.0",
+  "releases": []
+}
