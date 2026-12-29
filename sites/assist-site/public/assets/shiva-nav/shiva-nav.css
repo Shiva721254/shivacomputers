@@ -2,14 +2,15 @@
    Identical in all three sites; source of truth: ShivaComputers_26/public/assets/shiva-nav/.
    Every class starts with "snav" and all colours are local, so it never clashes with a site's own styles. */
 
+html { scrollbar-gutter: stable; }
+
 .snav {
-    --snav-navy: #10233e;
-    --snav-blue: #1465df;
-    --snav-tint: #eff6ff;
-    --snav-line: #dbe4ef;
-    --snav-muted: #52617a;
-    position: sticky;
-    top: 0;
+    --snav-navy: #263545;
+    --snav-blue: #945022;
+    --snav-tint: #F5EDE3;
+    --snav-line: #D9D3CA;
+    --snav-muted: #4E5B62;
+    position: relative;
     z-index: 60;
     background: #fff;
     border-bottom: 1px solid var(--snav-line);
@@ -23,10 +24,10 @@
 .snav a { color: inherit; text-decoration: none; }
 .snav :focus-visible { outline: 3px solid var(--snav-navy); outline-offset: 2px; border-radius: 4px; }
 
-.snav-inner { display: flex; align-items: center; gap: 1.5rem; width: min(1160px, 100% - 2rem); min-height: 64px; margin: 0 auto; }
+.snav-inner { display: flex; align-items: center; gap: 1.5rem; width: min(1160px, 100% - 2rem); min-height: 76px; margin: 0 auto; }
 
-.snav-brand { display: inline-flex; align-items: center; gap: 0.6rem; font-size: 1.15rem; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap; }
-.snav-brand img { display: block; height: auto; }
+.snav-brand { display: inline-flex; align-items: center; gap: 0.6rem; font-size: 1.15rem; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap; flex: 0 0 auto; min-height: 44px; }
+.snav-brand img { display: block; width: 165px; height: auto; }
 .snav .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
 .snav-main { margin-left: auto; }
@@ -122,16 +123,18 @@
 .snav-mobile-group ul a { padding-left: 0.75rem; }
 .snav .snav-mobile-lang { color: var(--snav-blue); border-bottom: 0; }
 
-@media (max-width: 899px) {
+@media (max-width: 1099px) {
     .snav-inner { gap: 0.6rem; }
+    .snav-brand img { width: 120px; height: auto; }
     .snav-main, .snav-inner > .snav-lang, .snav-langs { display: none; }
     .snav-inner > .snav-pay { margin-left: auto; padding: 0 0.65rem; font-size: 0.875rem; }
     .snav-mobile { display: block; margin-left: 0; }
     .snav-mobile > summary { padding: 0 0.7rem; }
 }
-@media (max-width: 420px) {
+@media (max-width: 380px) {
     .snav-inner { gap: 0.4rem; width: calc(100% - 1rem); }
-    .snav-brand { font-size: 0.95rem; gap: 0.35rem; }
+    .snav-brand { font-size: 1rem; gap: 0.35rem; }
+    .snav-brand img { width: 96px; height: auto; }
     .snav-inner > .snav-pay { padding: 0 0.5rem; font-size: 0.8rem; }
     .snav-mobile > summary { padding: 0 0.55rem; font-size: 0.85rem; }
 }
