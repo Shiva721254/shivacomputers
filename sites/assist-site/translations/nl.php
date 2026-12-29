@@ -441,8 +441,8 @@ return [
                 [
                     'name' => 'Herstel',
                     'for' => 'Voor een pc die nu gerepareerd moet worden.',
-                    'price' => null,
-                    'note' => 'De prijs staat in het programma voordat een reparatie begint.',
+                    'price' => '€19,00',
+                    'note' => 'Eenmalige betaling via iDEAL (incl. 21% btw).',
                     'features' => [
                         [true, 'Alles uit Gratis'],
                         [true, 'Automatische, gecontroleerde systeemreparaties'],
@@ -552,15 +552,15 @@ return [
             'title' => 'Ontgrendel extra reparaties met iDEAL.',
             'lead' => 'Volledige pc-diagnose, basisreparaties en ongedaan maken zijn altijd gratis. Betaal veilig met iDEAL via Mollie om geavanceerde Herstel-reparaties in Shiva Assist te ontgrendelen.',
             'checkout' => [
-                'title' => 'Shiva Assist Herstel ontgrendelen',
-                'text' => 'Na uw iDEAL-betaling ontvangt u direct een ondertekende ontgrendelcode die u in Shiva Assist kunt plakken:',
+                'title' => 'Shiva Assist Herstel ontgrendelen — €19,00 (incl. 21% btw)',
+                'text' => 'Eenmalige betaling via Mollie iDEAL. Na uw betaling ontvangt u direct een ondertekende ontgrendelcode die u in Shiva Assist kunt plakken:',
                 'included' => [
                     'Herstel van Windows-systeembestanden (DISM + SFC met automatisch herstelpunt)',
                     'Windows Update-onderdelen resetten en opschoning van de componentenopslag',
                     'Netwerkstack resetten en geplande NTFS-schijfcontrole',
                     'Begeleid programma’s verwijderen, restanten opruimen en software-updates',
                 ],
-                'button' => 'Betalen met iDEAL (Mollie)',
+                'button' => 'Betaal €19,00 met iDEAL (Mollie)',
                 'note' => 'Hulp nodig vóór het betalen of liever persoonlijk contact?',
                 'contact_link' => 'Neem contact op met Shiva Computers',
             ],

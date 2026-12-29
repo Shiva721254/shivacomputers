@@ -442,8 +442,8 @@ return [
                 [
                     'name' => 'Recovery',
                     'for' => 'For a PC that needs fixing now.',
-                    'price' => null,
-                    'note' => 'Price shown in the app before any repair starts.',
+                    'price' => '€19,00',
+                    'note' => 'One-time payment via iDEAL (incl. 21% VAT).',
                     'features' => [
                         [true, 'Everything in Free'],
                         [true, 'Automated, verified system repairs'],
@@ -553,15 +553,15 @@ return [
             'title' => 'Unlock extra repairs with iDEAL.',
             'lead' => 'Full PC diagnostics, basic repairs and undo are always free. Pay securely with iDEAL via Mollie to unlock advanced Recovery repairs in Shiva Assist.',
             'checkout' => [
-                'title' => 'Shiva Assist Recovery unlock',
-                'text' => 'After completing your iDEAL payment, you receive a signed unlock code to paste directly into Shiva Assist:',
+                'title' => 'Shiva Assist Recovery unlock — €19,00 (incl. 21% VAT)',
+                'text' => 'One-time payment via Mollie iDEAL. After completing payment, you receive a signed unlock code to paste directly into Shiva Assist:',
                 'included' => [
                     'Windows system file repair (DISM + SFC with automatic restore point)',
                     'Windows Update components reset and component store cleanup',
                     'Network stack reset and scheduled NTFS disk check',
                     'Guided program uninstaller, leftover cleanup and software updates',
                 ],
-                'button' => 'Pay with iDEAL (Mollie)',
+                'button' => 'Pay €19,00 with iDEAL (Mollie)',
                 'note' => 'Need help before paying or prefer personal service?',
                 'contact_link' => 'Contact Shiva Computers',
             ],
