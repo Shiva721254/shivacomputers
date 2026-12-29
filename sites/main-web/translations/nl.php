@@ -124,7 +124,7 @@ return [
     ],
 
     'remote.title' => 'Computerhulp op afstand',
-    'remote.lead' => 'Vraag hulp op afstand voor Windows-computers aan. Hulp op afstand is beschikbaar op aanvraag na voorafgaand contact en uw uitdrukkelijke toestemming.',
+    'remote.lead' => 'Vraag hulp op afstand voor Windows-computers aan (€30,00 per uur, incl. 21% btw). Hulp op afstand is beschikbaar op aanvraag na voorafgaand contact en uw uitdrukkelijke toestemming.',
     'remote.start_title' => 'Zo start u een sessie',
     'remote.start_text' => 'Neem eerst contact op met Shiva Computers om uw probleem te beschrijven. Als hulp op afstand past bij uw situatie, spreken we samen het moment en de stappen af voordat we beginnen.',
     'remote.start_button' => 'Code invullen',
@@ -230,6 +230,21 @@ return [
         ['title' => 'Spreek de omvang af', 'text' => 'We spreken de vervolgstappen af voordat werkzaamheden beginnen.'],
     ],
     'support.repair.warning' => 'Stuur geen wachtwoorden of gevoelige bestanden mee met uw aanvraag.',
+    'support.repair.pricing_heading' => 'Duidelijke tarieven (incl. 21% btw)',
+    'support.repair.pricing_intro' => 'Alle prijzen zijn inclusief 21% btw en worden altijd vooraf afgesproken. Geen verborgen kosten.',
+    'support.repair.pricing_col_service' => 'Dienst',
+    'support.repair.pricing_col_price' => 'Tarief (incl. 21% btw)',
+    'support.repair.pricing_col_details' => 'Toelichting',
+    'support.repair.pricing' => [
+        ['service' => 'Shiva Assist — Herstel ontgrendelen', 'price' => '€19,00', 'details' => 'Eenmalig online met iDEAL voor extra reparaties (scan en basisreparaties zijn gratis)'],
+        ['service' => 'Computerhulp op afstand', 'price' => '€30,00 / uur', 'details' => 'Windows-hulp via internet met uw toestemming; geen voorrijkosten'],
+        ['service' => 'Diagnose aan balie / werkplaats (Rescue OS)', 'price' => '€30,00', 'details' => 'Alleen-lezen hardware- en schijfcontrole (€0 bij akkoord op reparatie)'],
+        ['service' => 'Windows 11 schone installatie', 'price' => '€35,00', 'details' => 'Schone Windows 11-installatie met stuurprogramma’s en updates (zonder back-up)'],
+        ['service' => 'Windows 11 herinstallatie + back-up', 'price' => '€99,00', 'details' => 'Eerst bestanden veiligstellen, schone installatie en gegevens terugzetten'],
+        ['service' => 'Logisch gegevensherstel (Rescue OS)', 'price' => '€69,00', 'details' => 'Alleen-lezen bestandsherstel bij niet-opstartende pc’s (fysieke schade op offerte)'],
+        ['service' => 'SSD-upgrade + gegevens overzetten', 'price' => '€79,00', 'details' => 'Arbeid en overzetten van gegevens (exclusief prijs van de SSD)'],
+        ['service' => 'Hulp aan huis (Almere)', 'price' => '€65,00', 'details' => 'Eerste uur incl. €0 voorrijkosten binnen Almere (€15 per extra kwartier)'],
+    ],
 
     // Home page (SC-MASTER-001 P02)
     'home.support.label' => 'Ondersteuning',
