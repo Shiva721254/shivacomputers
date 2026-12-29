@@ -140,7 +140,11 @@ final class DivisionRoutesTest extends TestCase
 
         self::assertStringContainsString('<span class="status-tag">' . $status . '</span>', $body);
         self::assertStringContainsString('href="' . $origin . '" rel="noopener"', $body);
-        self::assertStringNotContainsString('download', strtolower(strip_tags($body)));
+        if (str_ends_with($path, '/assist')) {
+            self::assertStringContainsString('href="' . $origin . '/download" rel="noopener"', $body);
+        } else {
+            self::assertStringNotContainsString('download', strtolower(strip_tags($body)));
+        }
     }
 
     public function testProductIntroductionUsesTheConfiguredOrigin(): void

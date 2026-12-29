@@ -10,6 +10,9 @@
         <p class="division-label"><a href="<?= e($overviewUrl) ?>"><?= e($t->text('division.support')) ?></a></p>
         <h1><?= e($t->text('support.repair.title')) ?></h1>
         <p class="lead"><?= e($t->text('support.repair.lead')) ?></p>
+        <div class="actions">
+            <a class="button button--support" href="<?= e($page->shivaNav['assistDownloadUrl']) ?>" rel="noopener"><?= e($t->text('cta.download_assist')) ?></a>
+        </div>
     </div>
 </section>
 
