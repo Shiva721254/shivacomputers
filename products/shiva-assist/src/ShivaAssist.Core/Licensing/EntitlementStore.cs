@@ -8,7 +8,11 @@ namespace ShivaAssist.Core.Licensing;
 /// </summary>
 public sealed class EntitlementStore : IServiceEntitlement
 {
-    public const string DefaultPublicKeyPem = "";
+    public const string DefaultPublicKeyPem =
+        "-----BEGIN PUBLIC KEY-----\n" +
+        "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEHdrppBCEXSGbjUXhXgN5AjHAAO3Q\n" +
+        "xAydIgKAHu/mM4LL6vlgrF4vnZZjRfCbla5HqVjiOC0H7/opNOvCgMoySQ==\n" +
+        "-----END PUBLIC KEY-----";
 
     private readonly UnlockTokenVerifier verifier;
     private readonly string tokenPath;
