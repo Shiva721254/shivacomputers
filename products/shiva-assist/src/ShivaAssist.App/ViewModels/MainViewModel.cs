@@ -107,7 +107,7 @@ public sealed partial class MainViewModel : Observable
         CleanTemporaryFilesCommand = new RelayCommand(async _ => await CleanTemporaryFilesAsync(),
             _ => TechnicianMode && !repairing && !reviewingRepairs && State != ScreenState.Scanning);
         FixAllCommand = new RelayCommand(async _ => await FixAllAsync(),
-            _ => TechnicianMode && HasResults && AutomaticRepairs.Any() && !repairing && !reviewingRepairs && State != ScreenState.Scanning);
+            _ => TechnicianMode && HasResults && (AutomaticRepairs.Any() || LockedAutomaticRepairs.Any()) && !repairing && !reviewingRepairs && State != ScreenState.Scanning);
         ConfigureScanCommand = new RelayCommand(_ => Navigate(Modules.First(module => module.IsOverview)));
         SaveReportCommand = new RelayCommand(_ => SaveReport(), _ => report is not null);
         HelpCommand = new RelayCommand(_ => Open(HelpUrl.Replace("{lang}", catalog.Language.Code == "nl" ? "nl" : "en", StringComparison.Ordinal)));
@@ -323,13 +323,17 @@ public sealed partial class MainViewModel : Observable
     public string TextFixAllKeepOn => T("Keep the PC switched on. Shiva Assist checks every repair afterwards.");
 
     /// <summary>The distinct repairs one click will run, in order, so the customer knows what happens.</summary>
-    public IReadOnlyList<string> FixAllPlan => [.. AutomaticRepairs.Select(r => r.Operation).DistinctBy(o => o.Id).Select(o => o.Name.Render(catalog))];
+    public IReadOnlyList<string> FixAllPlan => [.. EffectiveFixAllCandidates.Select(r => r.Operation).DistinctBy(o => o.Id).Select(o => o.Name.Render(catalog))];
 
     public bool HasFixAllPlan => FixAllPlan.Count > 0;
 
-    public string TextFixAllReady => FixAllPlan.Count == 1
-        ? T("1 repair ready · one click")
-        : new Message("{count} repairs ready · one click", ("count", FixAllPlan.Count)).Render(catalog);
+    public string TextFixAllReady => !AutomaticRepairs.Any() && LockedAutomaticRepairs.Any()
+        ? (FixAllPlan.Count == 1
+            ? T("1 Recovery repair ready · unlock to fix")
+            : new Message("{count} Recovery repairs ready · unlock to fix", ("count", FixAllPlan.Count)).Render(catalog))
+        : FixAllPlan.Count == 1
+            ? T("1 repair ready · one click")
+            : new Message("{count} repairs ready · one click", ("count", FixAllPlan.Count)).Render(catalog);
 
     public string TextFixAllPlanTitle => T("What Fix it all will do");
 
@@ -370,6 +374,14 @@ public sealed partial class MainViewModel : Observable
         .Where(repair => !repair.Operation.NeedsSelection && !repair.Operation.RestartRequired && !repair.Operation.IsUndo
             && entitlement.IsUnlocked(repair.Operation)
             && !triedRepairs.Contains(repair.Item.Id + "|" + repair.Operation.Id));
+
+    private IEnumerable<RepairButton> LockedAutomaticRepairs => AllFindings.SelectMany(item => item.Repairs)
+        .Where(repair => !repair.Operation.NeedsSelection && !repair.Operation.RestartRequired && !repair.Operation.IsUndo
+            && !entitlement.IsUnlocked(repair.Operation)
+            && !triedRepairs.Contains(repair.Item.Id + "|" + repair.Operation.Id));
+
+    private IEnumerable<RepairButton> EffectiveFixAllCandidates =>
+        AutomaticRepairs.Any() ? AutomaticRepairs : LockedAutomaticRepairs;
 
     private int ProblemCount => CountOf(Severity.Critical) + CountOf(Severity.Warning);
 
@@ -739,6 +751,13 @@ public sealed partial class MainViewModel : Observable
         }
 
         var batch = AutomaticRepairs.ToArray();
+        if (batch.Length == 0 && LockedAutomaticRepairs.Any())
+        {
+            if (!UnlockDialog.TryUnlock(entitlement, catalog)) return;
+            OnPropertyChanged(nameof(TextTechnicianMode));
+            batch = AutomaticRepairs.ToArray();
+        }
+        if (batch.Length == 0) return;
         var completed = new List<(RepairOperation Operation, RepairResult? Result)>();
         reviewingRepairs = true;
         fixAllTotal = batch.Length;

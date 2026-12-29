@@ -2,17 +2,17 @@
   "schema": "shiva.assist.releases/1.0",
   "releases": [
     {
-      "version": "0.1.0",
+      "version": "0.1.1",
       "channel": "stable",
       "published": "2026-12-29",
       "minimumWindows": "10.0.19045",
       "architectures": ["x64"],
-      "downloadUrl": "https://assist.shivacomputers.nl/downloads/shiva-assist/ShivaAssist-0.1.0-win-x64.exe",
-      "sha256": "f1c47333e4331dea9a644882a695797a1df92fd6cc8c3b6cefab77f0ca30733d",
-      "sizeBytes": 140713563,
+      "downloadUrl": "https://assist.shivacomputers.nl/downloads/shiva-assist/ShivaAssistLauncher-0.1.1.exe",
+      "sha256": "c6d53d05bdcca2c74d56e93e3ebcfb42f59e1fc775e955b44cb1c92d8327e47d",
+      "sizeBytes": 22016,
       "notes": {
-        "en": "First public release: free full Windows scan, free basic repairs and undo, and optional €19,00 online Recovery unlock via Mollie iDEAL.",
-        "nl": "Eerste publieke versie: gratis volledige Windows-scan, gratis basisreparaties en ongedaan maken, en optioneel €19,00 online Herstel-ontgrendeling via Mollie iDEAL."
+        "en": "Tiny 22 KB auto-updating launcher: automatically downloads and verifies the latest Shiva Assist (0.1.1) on every run, with improved Fix it all unlock flow.",
+        "nl": "Kleine launcher van 22 KB met automatische updates: downloadt en controleert bij elke start automatisch de nieuwste Shiva Assist (0.1.1), inclusief verbeterde Alles herstellen-ontgrendeling."
       }
     }
   ]
