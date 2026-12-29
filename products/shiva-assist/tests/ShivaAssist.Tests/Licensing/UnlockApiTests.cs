@@ -57,6 +57,19 @@ public sealed class UnlockApiTests
     }
 
     [Fact]
+    public async Task YearlyPlanIssues365DayToken()
+    {
+        var (service, verifier, key) = CreateHarness("paid");
+        using (key)
+        {
+            await service.StartCheckoutAsync("en", "yearly", CancellationToken.None);
+            var updated = await service.ProcessWebhookAsync("tr_test_123", CancellationToken.None);
+            var check = verifier.Verify(updated?.UnlockToken, FixedNow.AddDays(364));
+            Assert.True(check.IsValid);
+        }
+    }
+
+    [Fact]
     public async Task UnconfiguredMollieFailsClosed()
     {
         var options = new UnlockApiOptions(string.Empty, string.Empty, "19.00", "https://assist.shivacomputers.nl", 30);

@@ -17,11 +17,22 @@ app.MapGet("/api/v1/unlock/health", (UnlockApiOptions cfg) => Results.Ok(new
     signingConfigured = cfg.IsSigningConfigured,
 }));
 
+app.MapPost("/api/v1/unlock/start", async (HttpRequest req, UnlockCheckoutService svc, CancellationToken ct) =>
+{
+    var lang = req.Query["lang"].ToString();
+    var plan = req.Query["plan"].ToString();
+    var started = await svc.StartCheckoutWithOrderAsync(lang, plan, ct);
+    return started is null
+        ? Results.StatusCode(StatusCodes.Status503ServiceUnavailable)
+        : Results.Ok(new { orderId = started.Value.OrderId, checkoutUrl = started.Value.CheckoutUrl });
+});
+
 app.MapPost("/api/v1/unlock/checkout", async (HttpRequest req, UnlockCheckoutService svc, CancellationToken ct) =>
 {
     var form = req.HasFormContentType ? await req.ReadFormAsync(ct) : null;
     var lang = form?["lang"].ToString() ?? "en";
-    var url = await svc.StartCheckoutAsync(lang, ct);
+    var plan = form?["plan"].ToString() ?? "onetime";
+    var url = await svc.StartCheckoutAsync(lang, plan, ct);
     return url is null ? Results.StatusCode(StatusCodes.Status503ServiceUnavailable) : Results.Redirect(url);
 });
 
