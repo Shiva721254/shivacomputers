@@ -35,7 +35,7 @@ h3 { font-size: 1.1rem; font-weight: 700; }
 p { margin: 0 0 1em; }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; border-radius: 4px; }
 
-.container { width: min(1160px, 100% - 2.5rem); margin-inline: auto; }
+.container { width: min(1160px, 100% - 2rem); margin-inline: auto; }
 .skip { position: absolute; left: 1rem; top: -4rem; z-index: 100; background: var(--navy); color: #fff; padding: .6rem 1rem; border-radius: 8px; }
 .skip:focus { top: 1rem; }
 .icon { width: 1.25em; height: 1.25em; flex: none; }
