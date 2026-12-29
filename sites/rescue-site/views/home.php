@@ -134,6 +134,25 @@ $tel = $phone !== null ? preg_replace('/[^0-9+]/', '', $phone) : null;
     </div>
 </section>
 
+<section class="section section-tint" id="pricing" aria-labelledby="pricing-title">
+    <div class="container">
+        <div class="section-head">
+            <p class="eyebrow"><?= $e($t->text('pricing.kicker')) ?></p>
+            <h2 id="pricing-title"><?= $e($t->text('pricing.title')) ?></h2>
+            <p class="lead"><?= $e($t->text('pricing.lead')) ?></p>
+        </div>
+        <ul class="grid grid-3">
+<?php foreach ($t->get('pricing.items') as $item): ?>
+            <li class="card">
+                <p class="eyebrow"><?= $e($item['price']) ?></p>
+                <h3><?= $e($item['title']) ?></h3>
+                <p><?= $e($item['text']) ?></p>
+            </li>
+<?php endforeach; ?>
+        </ul>
+    </div>
+</section>
+
 <section class="section" id="status" aria-labelledby="status-title">
     <div class="container status-layout">
         <div class="section-head">
