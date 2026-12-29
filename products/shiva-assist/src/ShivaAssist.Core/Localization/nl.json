@@ -811,6 +811,8 @@
     "Unlock": "Ontgrendelen",
     "Enter your unlock code first.": "Vul eerst uw ontgrendelcode in.",
     "This unlock code has expired.": "Deze ontgrendelcode is verlopen.",
-    "This unlock code is not valid. Check the code and try again.": "Deze ontgrendelcode is niet geldig. Controleer de code en probeer het opnieuw."
+    "This unlock code is not valid. Check the code and try again.": "Deze ontgrendelcode is niet geldig. Controleer de code en probeer het opnieuw.",
+    "1 Recovery repair ready · unlock to fix": "1 Herstel-reparatie klaar · ontgrendel om te herstellen",
+    "{count} Recovery repairs ready · unlock to fix": "{count} Herstel-reparaties klaar · ontgrendel om te herstellen"
   }
 }
