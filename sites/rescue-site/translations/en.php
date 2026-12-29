@@ -106,15 +106,29 @@ return [
         'limits' => 'Software cannot fix physically broken parts, so data recovery can never be guaranteed. We improve the odds by always making a copy first.',
     ],
 
+    'pricing' => [
+        'kicker' => 'Rates (incl. 21% VAT)',
+        'title' => 'Transparent recovery & repair prices',
+        'lead' => 'All prices include 21% VAT and are agreed upfront before work begins. No hidden fees.',
+        'items' => [
+            ['title' => 'In-Person Diagnosis (Rescue OS)', 'price' => '€30,00', 'text' => 'Read-only hardware & drive check (€0 if you proceed with repair).'],
+            ['title' => 'Logical Data Recovery & Backup', 'price' => '€69,00', 'text' => 'Read-only SHA-256 verified file backup from non-booting PCs (physical damage quoted separately).'],
+            ['title' => 'Windows 11 Clean Install', 'price' => '€35,00', 'text' => 'Fresh Windows 11 installation with drivers and updates (without data backup).'],
+            ['title' => 'Windows 11 Reinstall + Backup', 'price' => '€99,00', 'text' => 'Securing your files first, clean Windows 11 install, and restoring your data.'],
+            ['title' => 'SSD Upgrade + Data Migration', 'price' => '€79,00', 'text' => 'Labour and data transfer (excluding hardware/SSD cost).'],
+            ['title' => 'On-Site Visit (Almere)', 'price' => '€65,00', 'text' => 'First hour incl. €0 call-out fee inside Almere (€15 per extra 15 min).'],
+        ],
+    ],
+
     'status' => [
         'kicker' => 'Status',
         'title' => 'Where are we now?',
         'lead' => 'Shiva Rescue OS is built in stages. Each stage goes into use only after extensive testing on real PCs.',
         'items' => [
             ['title' => 'Release 1: read-only diagnostics', 'text' => 'Bootable read-only diagnostic environment with hardware & drive checks and reporting.', 'when' => 'Active · December 2026', 'state' => 'next'],
-            ['title' => 'Version 1.0: expanded reporting', 'text' => 'Extended read-only diagnostics with customer-ready PDF reports.', 'when' => 'Expected: 2027', 'state' => 'planned'],
-            ['title' => 'Repair and recovery', 'text' => 'Data recovery, Windows repair, installation and secure erasure.', 'when' => 'Expected: late 2027 to mid 2028', 'state' => 'planned'],
-            ['title' => 'Remote help', 'text' => 'Through Shiva Remote Support, even when Windows no longer starts.', 'when' => 'Expected: second half of 2028', 'state' => 'planned'],
+            ['title' => 'Release 2 (Stage 1): verified read-only backup', 'text' => 'Consent-gated read-only customer data backup engine with SHA-256 read-back verification.', 'when' => 'Active · December 2026', 'state' => 'next'],
+            ['title' => 'Repair and recovery tools', 'text' => 'Guided Windows startup repair, installation and verifiable secure erasure.', 'when' => 'Expected: 2027', 'state' => 'planned'],
+            ['title' => 'Remote help', 'text' => 'Through Shiva Remote Support, even when Windows no longer starts.', 'when' => 'Expected: 2028', 'state' => 'planned'],
         ],
         'states' => ['next' => 'Active', 'planned' => 'Next phase'],
         'note' => 'The schedule is indicative and may change.',
