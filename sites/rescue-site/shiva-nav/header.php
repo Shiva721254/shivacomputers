@@ -16,8 +16,8 @@ $languages = $shivaNav['languages'];
 <div class="snav" data-snav-version="<?= $h($shivaNav['version']) ?>">
     <div class="snav-inner">
         <a class="snav-brand" href="<?= $h($shivaNav['homeUrl']) ?>" aria-label="<?= $h($shivaNav['labels']['home']) ?>">
-            <img src="/assets/shiva-nav/logo.svg" alt="" width="32" height="32">
-            <span>Shiva Computers</span>
+            <img src="/assets/shiva-nav/logo.svg?v=h01" alt="" width="150" height="58">
+            <span class="visually-hidden">Shiva Computers</span>
         </a>
         <nav class="snav-main" aria-label="<?= $h($shivaNav['labels']['navigation']) ?>">
             <ul class="snav-list">
