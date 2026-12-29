@@ -73,6 +73,7 @@ return [
     'cta.title' => 'Need help with your computer?',
     'cta.text' => 'Describe the symptoms and your device. We’ll discuss the next step.',
     'cta.button' => 'Request computer help',
+    'cta.download_assist' => 'Download Shiva Assist (Free)',
 
     'about.title' => 'About Shiva Computers',
     'about.lead' => 'An IT business from Almere, with one point of contact.',

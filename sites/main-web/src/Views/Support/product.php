@@ -25,7 +25,10 @@
 <?php endforeach; ?>
         </ul>
         <div class="actions">
-            <a class="button button--support" href="<?= e($productUrl) ?>" rel="noopener"><?= e($t->text($textKey . '.link')) ?><span aria-hidden="true"> &#8599;</span></a>
+<?php if ($textKey === 'support.assist'): ?>
+            <a class="button button--support" href="<?= e($productUrl . '/download') ?>" rel="noopener"><?= e($t->text('cta.download_assist')) ?><span aria-hidden="true"> &#8599;</span></a>
+<?php endif; ?>
+            <a class="button<?= $textKey === 'support.assist' ? '' : ' button--support' ?>" href="<?= e($productUrl) ?>" rel="noopener"><?= e($t->text($textKey . '.link')) ?><span aria-hidden="true"> &#8599;</span></a>
             <a class="text-link" href="<?= e($page->url('/contact')) ?>"><?= e($t->text('cta.button')) ?></a>
         </div>
         <p class="more-link"><a class="text-link" href="<?= e($overviewUrl) ?>"><?= e($t->text('division.support_back')) ?></a></p>

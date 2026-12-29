@@ -73,6 +73,7 @@ return [
     'cta.title' => 'Hulp nodig met je computer?',
     'cta.text' => 'Beschrijf de klachten en je apparaat. We bespreken samen de volgende stap.',
     'cta.button' => 'Computerhulp aanvragen',
+    'cta.download_assist' => 'Download Shiva Assist (Gratis)',
 
     'about.title' => 'Over Shiva Computers',
     'about.lead' => 'Een IT-bedrijf uit Almere, met één aanspreekpunt.',

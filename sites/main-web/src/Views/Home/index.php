@@ -14,7 +14,10 @@ $services = [
         <div class="hero-main">
             <h1><?= e($t->text('home.title')) ?></h1>
             <p class="lead"><?= e($t->text('home.lead')) ?></p>
-            <p><a class="button button--primary" href="<?= e($page->url('/contact')) ?>"><?= e($t->text('cta.button')) ?></a></p>
+            <div class="actions">
+                <a class="button button--primary" href="<?= e($page->url('/contact')) ?>"><?= e($t->text('cta.button')) ?></a>
+                <a class="button button--support" href="<?= e($page->shivaNav['assistDownloadUrl']) ?>" rel="noopener"><?= e($t->text('cta.download_assist')) ?></a>
+            </div>
         </div>
         <div class="hero-contact">
             <h2><?= e($t->text('contact.details')) ?></h2>

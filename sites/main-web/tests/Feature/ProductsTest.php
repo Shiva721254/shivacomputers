@@ -110,7 +110,7 @@ final class ProductsTest extends TestCase
         self::assertSame(1, substr_count($body, '<span class="status-tag">Technician tool</span>'));
         self::assertSame(2, substr_count($body, '<span class="status-tag">On request</span>'));
         self::assertStringNotContainsStringIgnoringCase('guarantee', $body);
-        self::assertStringNotContainsStringIgnoringCase('download', $body);
+        self::assertStringContainsString('href="https://assist.shivacomputers.nl/en/download"', $body);
     }
 
     public static function currentPages(): array
