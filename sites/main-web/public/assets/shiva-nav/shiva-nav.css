@@ -2,6 +2,8 @@
    Historical source of truth: ShivaComputers_26/public/assets/shiva-nav/; 2.0.0 is a local candidate in the main site only.
    Every class starts with "snav" and all colours are local, so it never clashes with a site's own styles. */
 
+html { scrollbar-gutter: stable; }
+
 .snav {
     --snav-navy: var(--brand-navy, #263545);
     --snav-blue: var(--brand-copper-text, #945022);
@@ -23,10 +25,10 @@
 .snav a { color: inherit; text-decoration: none; }
 .snav :focus-visible { outline: 3px solid var(--snav-navy); outline-offset: 2px; border-radius: 4px; }
 
-.snav-inner { display: flex; align-items: center; gap: 1.5rem; width: min(1160px, 100% - 2rem); min-height: 64px; margin: 0 auto; }
+.snav-inner { display: flex; align-items: center; gap: 1.5rem; width: min(1160px, 100% - 2rem); min-height: 76px; margin: 0 auto; }
 
 .snav-brand { display: inline-flex; align-items: center; gap: 0.6rem; font-size: 1.15rem; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap; }
-.snav-brand img { display: block; width: clamp(150px, 17vw, 200px); height: auto; }
+.snav-brand img { display: block; width: 165px; height: auto; }
 .snav-brand { flex: 0 0 auto; min-height: 44px; }
 
 .snav-main { margin-left: auto; }
@@ -133,7 +135,9 @@
     .snav-mobile > summary { padding: 0 0.7rem; }
 }
 @media (prefers-reduced-motion: reduce) { .snav-dropdown > summary::after { transition: none; } }
-@media print { .snav { display: none; } }
+@media print { html { scrollbar-gutter: stable; }
+
+.snav { display: none; } }
 /* Very narrow screens: keep brand, Pay online and menu button inside 320 CSS px */
 @media (max-width: 380px) {
     .snav-inner { gap: 0.4rem; width: calc(100% - 1rem); }
