@@ -106,15 +106,29 @@ return [
         'limits' => 'Software kan geen fysiek kapotte onderdelen repareren. Gegevensherstel kan daarom nooit worden gegarandeerd. Wel vergroten we de kans erop door altijd eerst een kopie te maken.',
     ],
 
+    'pricing' => [
+        'kicker' => 'Tarieven (incl. 21% btw)',
+        'title' => 'Duidelijke prijzen voor herstel & reparatie',
+        'lead' => 'Alle prijzen zijn inclusief 21% btw en worden altijd vooraf afgesproken. Geen verborgen kosten.',
+        'items' => [
+            ['title' => 'Diagnose aan balie / werkplaats', 'price' => '€30,00', 'text' => 'Alleen-lezen hardware- en schijfcontrole (€0 bij akkoord op reparatie).'],
+            ['title' => 'Logisch gegevensherstel & back-up', 'price' => '€69,00', 'text' => 'Alleen-lezen bestandsback-up met SHA-256-verificatie bij niet-opstartende pc\'s (fysieke schade op offerte).'],
+            ['title' => 'Windows 11 schone installatie', 'price' => '€35,00', 'text' => 'Schone Windows 11-installatie met stuurprogramma\'s en updates (zonder back-up).'],
+            ['title' => 'Windows 11 herinstallatie + back-up', 'price' => '€99,00', 'text' => 'Eerst bestanden veiligstellen, schone installatie en gegevens terugzetten.'],
+            ['title' => 'SSD-upgrade + gegevens overzetten', 'price' => '€79,00', 'text' => 'Arbeid en overzetten van gegevens (exclusief prijs van de SSD).'],
+            ['title' => 'Hulp aan huis (Almere)', 'price' => '€65,00', 'text' => 'Eerste uur incl. €0 voorrijkosten binnen Almere (€15 per extra kwartier).'],
+        ],
+    ],
+
     'status' => [
         'kicker' => 'Status',
         'title' => 'Waar staan we?',
         'lead' => 'Shiva Rescue OS wordt in fasen gebouwd. Elke fase gaat pas in gebruik na uitgebreid testen op echte pc\'s.',
         'items' => [
             ['title' => 'Release 1: alleen-lezen diagnose', 'text' => 'Opstartbare alleen-lezen diagnoseomgeving met hardware- en schijfcontroles en rapportage.', 'when' => 'Actief · december 2026', 'state' => 'next'],
-            ['title' => 'Versie 1.0: uitgebreide rapportage', 'text' => 'Uitgebreide alleen-lezen diagnose met een duidelijk PDF-rapport voor de klant.', 'when' => 'Verwacht: 2027', 'state' => 'planned'],
-            ['title' => 'Reparatie en herstel', 'text' => 'Gegevensherstel, Windows-herstel, installatie en veilig wissen.', 'when' => 'Verwacht: eind 2027 tot medio 2028', 'state' => 'planned'],
-            ['title' => 'Hulp op afstand', 'text' => 'Via Shiva Remote Support, ook als Windows niet meer start.', 'when' => 'Verwacht: tweede helft 2028', 'state' => 'planned'],
+            ['title' => 'Release 2 (Fase 1): geverifieerde back-up', 'text' => 'Alleen-lezen klantback-up met toestemming en SHA-256-controle na kopiëren.', 'when' => 'Actief · december 2026', 'state' => 'next'],
+            ['title' => 'Reparatie- en herstelfuncties', 'text' => 'Begeleid Windows-opstartherstel, installatie en aantoonbaar veilig wissen.', 'when' => 'Verwacht: 2027', 'state' => 'planned'],
+            ['title' => 'Hulp op afstand', 'text' => 'Via Shiva Remote Support, ook als Windows niet meer start.', 'when' => 'Verwacht: 2028', 'state' => 'planned'],
         ],
         'states' => ['next' => 'Actief', 'planned' => 'Volgende fase'],
         'note' => 'De planning is indicatief en kan veranderen.',
