@@ -128,7 +128,7 @@ final class DivisionRoutesTest extends TestCase
     public static function productPages(): array
     {
         return [
-            'assist' => ['/en/computer-support/assist', 'https://assist.shivacomputers.nl/en', 'Technician tool'],
+            'assist' => ['/en/computer-support/assist', 'https://assist.shivacomputers.nl/en', 'Available · free'],
             'recovery' => ['/nl/computer-support/recovery', 'https://rescue.shivacomputers.nl/nl', 'Technicus-tool'],
         ];
     }

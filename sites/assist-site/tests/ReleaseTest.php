@@ -214,7 +214,7 @@ final class ReleaseTest extends TestCase
 
     public function testHomePageSaysNotYetAvailableWhileThereIsNoRelease(): void
     {
-        $body = self::request('GET', '/en')->body;
+        $body = self::request('GET', '/en', ['releases_file' => self::fixture('releases-empty')])->body;
 
         self::assertStringContainsString('Technician tool · internal use', $body);
         self::assertStringContainsString('Shiva Assist is currently used internally by Shiva Computers technicians', $body);
