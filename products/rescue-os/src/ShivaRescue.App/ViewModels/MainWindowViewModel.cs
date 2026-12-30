@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using ShivaRescue.App.Localization;
 using ShivaRescue.Application.Abstractions;
+using ShivaRescue.Application.Backup;
 using ShivaRescue.Application.Reporting.Pdf;
 using ShivaRescue.Application.Security;
 using ShivaRescue.Application.Workflows;
@@ -64,10 +65,17 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
 
     /// <param name="service">The engine door; null when the host could not be built (see <paramref name="startupError"/>).</param>
     /// <param name="startupError">Shown instead of the intake form, for example "needs administrator rights".</param>
-    public MainWindowViewModel(ITechnicianService? service, string? startupError = null)
+    public MainWindowViewModel(
+        ITechnicianService? service,
+        string? startupError = null,
+        IReadOnlyBackupEngine? backupEngine = null)
     {
         _service = service;
         _message = startupError;
+        Backup = new BackupPanelViewModel(
+            backupEngine ?? new ReadOnlyBackupEngine(),
+            () => Text,
+            () => (JobNumber.Trim(), _result is not null || ConsentConfirmed));
         StartCommand = new RelayCommand(() => _ = StartAsync(), () => CanStart);
         CancelCommand = new RelayCommand(() => _cancel?.Cancel());
         SaveDutchPdfCommand = new RelayCommand(() => SavePdf(ReportLanguage.Dutch), () => _result is not null);
@@ -76,6 +84,8 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
         SwitchLanguageCommand = new RelayCommand(SwitchLanguage);
         LoadRecentJobs();
     }
+
+    public BackupPanelViewModel Backup { get; }
 
     public RelayCommand StartCommand { get; }
 
@@ -373,6 +383,7 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
         Message = null;
         SavedFile = null;
         Steps.Clear();
+        Backup.Reset();
         RefreshResultTexts();
         SelectedRecentJob = null;
         LoadRecentJobs();

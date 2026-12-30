@@ -172,6 +172,25 @@
           </StackPanel>
         </Border>
 
+        <!-- 4. Read-only data backup (Release 2 Stage 2): consent already recorded above -->
+        <Border Classes="card" IsVisible="{Binding IsResults}">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="h2" Margin="0,0,0,4" Text="{Binding Text.BackupHeading}" />
+            <TextBlock Text="{Binding Text.BackupHelp}" TextWrapping="Wrap" Foreground="#4A5260" />
+            <TextBlock Classes="label" Text="{Binding Text.BackupSourceLabel}" />
+            <TextBox Text="{Binding Backup.SourcePath}" PlaceholderText="{Binding Text.BackupSourceHint}" MaxWidth="520" HorizontalAlignment="Left" Width="520" />
+            <TextBlock Classes="label" Text="{Binding Text.BackupDestinationLabel}" />
+            <TextBox Text="{Binding Backup.DestinationPath}" PlaceholderText="{Binding Text.BackupDestinationHint}" MaxWidth="520" HorizontalAlignment="Left" Width="520" />
+            <Button Margin="0,12,0,0" Classes="accent" Content="{Binding Text.BackupStart}" Command="{Binding Backup.StartBackupCommand}" HorizontalAlignment="Left" Padding="18,8" />
+            <ProgressBar IsIndeterminate="True" IsVisible="{Binding Backup.IsRunning}" Margin="0,6,0,0" />
+            <TextBlock Text="{Binding Backup.StatusMessage}" IsVisible="{Binding Backup.HasStatus}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="#2F3540" Margin="0,6,0,0" />
+            <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding Backup.HasManifest}">
+              <TextBlock Text="{Binding Text.BackupManifestLabel}" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding Backup.ManifestPath}" Foreground="#4A5260" TextWrapping="Wrap" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
       </StackPanel>
     </ScrollViewer>
   </DockPanel>
