@@ -1,24 +1,24 @@
 # Project State — Shiva721254/shivacomputers (Monorepo)
 
-**Last verified:** branches & live VPS on 28 December 2026 (`origin/develop` `59d88cd`, `origin/main` `8f79001`; STRATO VPS live & healthy on `8f79001` for `main-web`, `assist-site`, `rescue-site`; SDM live on `cb531cd`)
+**Last verified:** branches & live VPS on 30 December 2026 (`origin/develop` `ba0647c`, `origin/main` `6383d65`; STRATO VPS live & healthy: `main-web` `4a9e429`, `assist-site` `53d1741`, `rescue-site` `6383d65`, `unlock-api` healthy, `caddy` healthy, SDM `cb531cd` healthy)
 
 ## 1. Branch and verified baseline
 
 | Ref | Verified SHA | Notes |
 |---|---|---|
-| `origin/develop` | `44ca929` | PR #50, #57–#82, #84, #86, #88–#91, #93, #95 merged (**SC-ARCH-002 P00-B–P07 complete**) |
-| `origin/main` | `8f79001` | Release PRs #76, #78, #83, #85 & #92 merged; **live on STRATO VPS** (`main-web`, `assist-site`, and `rescue-site` all running `8f79001`, healthy; Disk 17% of 116G; SDM running `cb531cd`, sync `Succeeded`) |
+| `origin/develop` | `ba0647c` | Includes PRs #93–#121: SC-ARCH-002 complete, H01 brand identity, unified layout across all 3 sites, public Shiva Assist `0.1.2` + 22 KB auto-updating launcher, Mollie worldwide `unlock-api`, transparent pricing on all 3 sites, and Shiva Rescue OS Release 2 (Stages 1 & 2: read-only backup engine + Avalonia UI). |
+| `origin/main` | `6383d65` | Release PRs through #120 merged; **live on STRATO VPS** (`main-web` `4a9e429`, `assist-site` `53d1741`, `rescue-site` `6383d65`, `unlock-api` live, `caddy` live; Disk 17% of 116G; SDM running `cb531cd`, sync `Succeeded`). |
 
 ## 2. Monorepo areas and status
 
 | Folder | What it is | Stack | Current status |
 |---|---|---|---|
-| `sites/vps-hosting/` | STRATO VPS hosting stack (`shiva-web`): Caddy + per-site Docker containers, deploy/rollback, backup verifier | Docker, Caddy, Bash, PowerShell | **Live** on STRATO VPS (`main-web`, `assist-site`, `rescue-site` all live with TLS; `preview-*` subdomains retired; weekly Windows Task `ShivaComputers-VPS-Backup-Verify` scheduled). |
-| `sites/main-web/` | `shivacomputers.nl` bilingual PHP MVC site (monorepo copy) | PHP 8.5, PHPUnit | Live `shivacomputers.nl` runs standalone repair-only `ShivaComputers-nl/shivacomputers-web` `main` (PHP 8.5, WCAG 2.2 AA clean). |
-| `sites/assist-site/` | `assist.shivacomputers.nl` + read-only `data/releases.json` API | PHP 8.2+, no DB, no JS | **Live** on STRATO VPS (`2317d98`, EN/NL internal technician-only notice, `releases.json` intentionally empty). |
-| `sites/rescue-site/` | `rescue.shivacomputers.nl` product page | PHP | **Live** via `sites/vps-hosting/`. |
-| `products/shiva-assist/` | **Shiva Assist** Windows diagnose-and-safe-repair app | C# / .NET 10, WPF, xUnit | **Internal technician-only tool (21 Dec 2026 decision):** unsigned, `win-x64` single-file `.exe` + `SHA256SUMS` published locally for technician USB. |
-| `products/rescue-os/` | **Shiva Rescue OS** read-only Linux diagnostics | C# / .NET 10, Avalonia, SQLite, shell | Stage C + D (`jobs prune`) on `main`; Release 1 ISO (`0.2.1`, 900 MB) + VM disk-safety CI **PASS** (`run 50861412811`), downloaded & SHA-256 verified locally. |
+| `sites/vps-hosting/` | STRATO VPS hosting stack (`shiva-web`): Caddy + per-site Docker containers + `unlock-api`, deploy/rollback, backup verifier | Docker, Caddy, Bash, PowerShell | **Live** on STRATO VPS (`main-web`, `assist-site`, `rescue-site`, `unlock-api`, `caddy` all healthy with TLS; weekly Windows Task `ShivaComputers-VPS-Backup-Verify` scheduled). |
+| `sites/main-web/` | `shivacomputers.nl` bilingual PHP MVC site | PHP 8.5, PHPUnit | **Live** on STRATO VPS (`4a9e429`): H01 brand identity, unified layout, transparent service rates (incl. 21% VAT/btw), context-relevant `Download Shiva Assist (Free)` buttons, sticky `Pay online` CTA. |
+| `sites/assist-site/` | `assist.shivacomputers.nl` + `/en/unlock` & `/nl/unlock` Mollie checkout + `data/releases.json` + `app-latest.json` | PHP 8.2+, no DB, no JS | **Live** on STRATO VPS (`53d1741`): H01 brand identity, 22 KB `ShivaAssistLauncher-0.1.1.exe` download + `ShivaAssist-0.1.2-win-x64.exe` auto-update feed, 3-plan Mollie checkout (One-time €19,00 / Monthly €4,95 / Yearly €39,00) with iDEAL, Visa & Mastercard icons. |
+| `sites/rescue-site/` | `rescue.shivacomputers.nl` product & pricing page | PHP 8.5, PHPUnit | **Live** on STRATO VPS (`6383d65`): H01 brand identity, transparent service rates (`€30,00`–`€99,00` incl. 21% VAT/btw), Release 2 Stage 1 status active, 20/20 PHPUnit tests passing. |
+| `products/shiva-assist/` | **Shiva Assist** Windows diagnose-and-safe-repair app + 22 KB auto-updating launcher + `ShivaAssist.UnlockApi` | C# / .NET 10, WPF, ASP.NET Core, xUnit | **Live & downloadable**: `ShivaAssistLauncher-0.1.1.exe` (`22,016` bytes) auto-downloads verified `ShivaAssist-0.1.2-win-x64.exe` (`62.2 MB`); in-app Mollie checkout + auto-polling offline ECDSA P-256 `SHIVA-1` unlock; `UnlockApi` running live on VPS (`/srv/web/config/unlock-api.env`, `mollieConfigured: true`, `signingConfigured: true`). Unsigned (Windows SmartScreen prompt until code-signed). |
+| `products/rescue-os/` | **Shiva Rescue OS** read-only Linux diagnostics & verified backup | C# / .NET 10, Avalonia, SQLite, shell | Release 1 ISO (`0.2.1`, 900 MB) + VM disk-safety CI **PASS**; Release 2 Stage 1 (read-only SHA-256 backup engine, PR #118) + Stage 2 (Avalonia technician UI integration + 4 unit tests, PR #121) merged to `develop` with Linux CI **PASS**. |
 | `products/usb-creator/` | **Shiva USB Creator** standalone technician USB flasher | C# / .NET 10, Win32 P/Invoke, xUnit | 100%-owned, zero-GPL, zero-NuGet Windows CLI (hybrid MBR + `SHA256SUMS` + read-back SHA-256 + `SHIVA-TOOLS` partition); 8/8 tests pass; published locally (`ShivaUsbCreator.exe`). |
 | `infrastructure/` | **Shiva DevOps Manager (SDM)** private control plane | .NET 10 API + worker, EF Core/PostgreSQL, Vue 3 SPA | **Live & verified on STRATO VPS (`cb531cd`)** (`31.70.201.179`, 5/5 runtime containers up, SSH tunnel only, GitHub read-only sync `Succeeded`, daily `pg_dump` backups verified). |
 | `engineering/` | Engineering notes, standards, historical evidence | Markdown / JSON | Reference archive (exclude from routine scans). |
@@ -31,12 +31,15 @@
 - **Bookkeeping:** Independent application (`shivaboekhouding.nl`, standalone `Shiva721254/boekhouding` .NET/PostgreSQL). Shared VPS for synthetic data only; move to dedicated VPS before real clients. Status, next steps and agent rules are in that repository (`HANDOVER.md`, `AGENTS.md`).
 - **Infrastructure:** Separate operational concern.
 
-*Note:* **SC-ARCH-002 consolidation (P00-B through P07) is complete**: all websites are live on the STRATO VPS at `8f79001`, draft PR #87 and standalone `shiva-assist` PR #1 are closed, and all 5 duplicate standalone `ShivaComputers-nl/*` repositories are archived (read-only). See [docs/SC-ARCH-002-RECONCILIATION.md](SC-ARCH-002-RECONCILIATION.md).
+*Note:* **SC-ARCH-002 consolidation (P00-B through P07) is complete**: all websites are live on the STRATO VPS, draft PR #87 and standalone `shiva-assist` PR #1 are closed, and all 5 duplicate standalone `ShivaComputers-nl/*` repositories are archived (read-only). See [docs/SC-ARCH-002-RECONCILIATION.md](SC-ARCH-002-RECONCILIATION.md).
 
 ## 4. Existing blockers and open gates
 
-- **None.** (On 28 December 2026, `ShivaUsbCreator.exe verify` confirmed `shiva-rescue-os-0.2.1-amd64.iso` hybrid MBR + SHA-256 OK, weekly VPS backup verification passed `2026-12-27`, and the owner accepted/closed the physical USB hardware test gate.)
-- **SDM (`infrastructure/`):** `cb531cd` is live and verified on STRATO VPS in read-only mode (`SDM_OBSERVER_MODE=GitHub`, `SDM_GITHUB_WRITE_MODE=Off`). Optional dry-run delivery is deferred until automated SDM PR deliveries are wanted.
+- **No engineering blockers.**
+- **Owner-only operational items (when ready):**
+  - Switch `/srv/web/config/unlock-api.env` to Mollie `live_...` API key once Mollie live profile is approved and verify one live checkout.
+  - Optional Windows code-signing certificate for `ShivaAssistLauncher` / `ShivaAssist` to remove the Windows SmartScreen prompt.
+  - **SDM (`infrastructure/`):** `cb531cd` is live and verified in read-only mode (`SDM_OBSERVER_MODE=GitHub`, `SDM_GITHUB_WRITE_MODE=Off`). Optional write-mode dry-run delivery is deferred until automated SDM PR deliveries are wanted.
 
 ## 5. Authorization boundaries
 
@@ -45,6 +48,4 @@
 
 ## Review-only Janaki Dental proxy integration — 25 December 2026
 
-**Update 26 December 2026:** the integration was merged through PR #84 and released to `main` through PR #85. It stays off by default, and no activation on the VPS is recorded here. The text below describes the state before those merges.
-
-Owner approved an isolated branch from develop `d61d5cbfcb205cb567e68430c157cf44c4754252` for the opt-in Janaki Dental restricted synthetic preview Caddy integration. Read-only live inventory verified the existing source checkout at `cb531cd`; the app remains in `Shiva721254/janaki-dental`. The proposed dedicated external internal-only edge, dedicated credentials and protected route are off by default. Added isolated stub integration/rollback regression checks and [owner-gated runbook](../sites/vps-hosting/JANAKI-PREVIEW.md). No merge, live modification, DNS activation or production approval; actual Janaki image, current exact CI and release/operational gates remain separately required.
+**Update 26 December 2026:** the integration was merged through PR #84 and released to `main` through PR #85. It stays off by default, and no activation on the VPS is recorded here. See [owner-gated runbook](../sites/vps-hosting/JANAKI-PREVIEW.md).
